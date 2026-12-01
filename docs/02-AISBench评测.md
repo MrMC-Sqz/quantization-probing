@@ -1,10 +1,10 @@
-# 用 AISBench 跑精度
+# 用 AISBench 发一道题，再看它为什么得这个分
 
-以 GPQA 为例：AISBench 读取题干和四个选项，按模板要求模型在最后输出 `Answer: B` 这样的答案。数据集后处理取最后一个符合格式的选项，评分器把它与标准答案比较。最终准确率为答对数除以参与评分的题数。
+假设一道选择题的标准答案是 B。模型写了一大段推理，最后一句是 `Answer: B`。AISBench 发出题目，收到整段文字，按这套 GPQA 配置提取最后一个符合格式的选项，再和标准答案比。**评分器看到的那个字母，决定了这一题得几分。**
 
-## 跑一道题
+## 先跑这一题
 
-服务启动后，在能访问服务的容器里执行。以下路径变量按本机部署填写；评测进程需要读到对应的数据集。
+模型服务先启动。在能访问服务、也能读到题库的环境中，从本仓库根目录执行。把前两个路径换成已有实验里的实际位置。
 
 ~~~bash
 export AISBENCH_SRC=/path/to/experiment/src/aisbench
@@ -15,11 +15,32 @@ curl -fsS "http://${MODEL_HOST}:${MODEL_PORT}/v1/models"
 BATCH_SIZE=1 ./scripts/run-aisbench.sh gpqa results/try-gpqa 1
 ~~~
 
-`--models vllm_api_general_chat` 选择聊天 API 客户端，`--model-name dsv41` 指定服务端已注册的模型名，`--datasets` 决定题库、模板和评分器。用 `--num-prompts 1` 可以先走通一题，`--num-warmups 0` 避免额外请求。脚本要求新输出目录，以保留每次实验。
+第一条 curl 的返回里应当能找到服务名 `dsv41`。最后一条命令里的 `gpqa` 选题库、提示模板和评分器；末尾的 `1` 只发一道题。脚本通过聊天接口访问服务，把实际命令和日志保存在新的输出目录。服务到底是原生还是 HiF4，看[启动时的两个开关](01-建立对照.md)。[运行脚本](../scripts/run-aisbench.sh)
 
-## 三套题全量
+## 答错了，先读哪份文件？
 
-正式 A/B 要逐题记录结束原因。本项目已有的审计代理默认监听 8001 并转发到 8000。示例在每套题期间启动一个代理，让每个数据集单独保留 http.jsonl。运行以下代码前，把 EXP_ROOT 设为含 audit_api.py 的实验目录，并确保本机这两个端口的用途与示例一致。
+仍在仓库根目录运行下面的命令，就能找到刚才那一道题的文件。
+
+~~~bash
+find results/try-gpqa -type f \( -path '*/predictions/*' -o -path '*/results/*' -o -name command.txt \) | sort
+~~~
+
+先在 `predictions/` 读模型原话，再打开 `results/` 下评分 JSON 的 `details`，对照同一题的提取结果、参考选项和判分。还是那道答案为 B 的题，下面三种情况都值得分开看：
+
+| 模型最后写了什么 | 下一步看哪里 |
+| --- | --- |
+| `Answer: A` | 明细也取到 A、参考是 B，这题就是模型选错了 |
+| `Answer: B` | 明细若没取到 B，检查这道题的输出格式和提取函数 |
+| “所以我最后选择……” | 看服务记录的 `finish_reason`。如果是 `length`，模型用完了这次允许生成的 token，可能还没来得及写最后一行 |
+
+这解释了为什么要保存原文。HTTP 200 只说明收到了响应。模型有没有答完、评分器取到了什么、答案对不对，还要分别看。直连 8000 的单题命令保存 AISBench 结果；下面的代理会额外记录 HTTP 状态、提示词哈希、结束原因、token 用量和输出上限。
+
+<details>
+<summary>开始全量评测时，展开三套题的命令</summary>
+
+GPQA Diamond 有 198 题，AIME 2026 有 30 题，MATH-500 有 500 题。原生和 HiF4 使用相同的题库文件、模板、采样设置、批量、上下文及输出上限。每组各留一份逐题结果和数据文件校验值。
+
+这段命令需要实验目录中的 `audit_api.py`。在本仓库根目录用 Bash 运行，服务监听 8000，并给代理留出 8001。每套题单独生成一份 `http.jsonl`。切到另一组时，先切换服务，再改 `PHASE` 作为输出目录名。
 
 ~~~bash
 export EXP_ROOT=/path/to/experiment
@@ -46,27 +67,8 @@ export PHASE=baseline  # 切到完整 HiF4 服务后改为 hif4
 )
 ~~~
 
-GPQA Diamond 应有 198 题，AIME 2026 有 30 题，MATH-500 有 500 题。两组固定权重来源、数据文件校验值、提示模板、采样设置、批量、上下文和输出上限。温度 0 也应保留逐题明细，便于解释变化。
+`command.txt` 保存客户端参数，`summary/` 是汇总成绩。把请求和答卷对应起来时，看题号和提示词哈希；并发时返回顺序可能变化。想核对 GPQA 的判分细节，在 AISBench 源目录中查看组题文件 `ais_bench/benchmark/configs/datasets/gpqa/gpqa_gen_0_shot_cot_chat_prompt.py`，以及 `ais_bench/benchmark/datasets/gpqa.py` 里的 `GPQA_Simple_Eval_postprocess` 和 `GPQAEvaluator.score`。
 
-## 读结果
+</details>
 
-- `predictions/` 保存模型回答。先读一题，看推理和最终答案是否完整。
-- `results/` 下数据集 JSON 的 details 包含逐题参考答案和判分，`summary/` 包含汇总成绩。
-- 代理写的 `http.jsonl` 记录提示词哈希、HTTP 状态、finish_reason、token 用量和 max_tokens。它独立于 AISBench 输出。
-- 只有 HTTP 200 仍不足以证明答对。请求可能正常结束但答错，也可能触及长度上限。请求失败、返回截断和正常完成分别统计。
-
-源码阅读顺序：先开 AISBench 的 `ais_bench/benchmark/configs/datasets/gpqa/gpqa_gen_0_shot_cot_chat_prompt.py` 看如何组题，再开 `ais_bench/benchmark/datasets/gpqa.py` 看 GPQA_Simple_Eval_postprocess 和 GPQAEvaluator.score。
-
-## 跟一份答卷走完全程
-
-第一次跑完一题，在**刚刚指定的输出目录**执行下面的命令。它列出这个 run 实际生成的路径，免去猜测 AISBench 中间那层时间戳目录。
-
-~~~bash
-find results/try-gpqa -type f \( -path '*/predictions/*' -o -path '*/results/*' -o -name command.txt \) | sort
-~~~
-
-1. 打开 command.txt，确认数据集、模型名、端口、题数上限和输出预算。这里能确认客户端请求了什么。原生 / HiF4 身份要再对服务启动配置。
-2. 在 predictions 中读原始回答，记下最后一个符合模板的选项。在对应 results JSON 的 details 中找同一题，比较评分器提取值与参考选项。如果只跑了一题，总分就应与该题判分相符。
-3. 要追问“为什么回答停在这里”，用上节的审计代理为该次运行保存 http.jsonl。直接请求 8000 的单题示例只保存 AISBench 产物。连续运行多题时按数据集和提示词标识关联记录，避免把请求返回的先后顺序当题号。
-
-例如同一题的参考答案为 B，原始回答写“先考虑 A……最后得到 B。Answer: B”。若明细取到 B，这题应计对。若明细取到空值，先看最终答案的格式和提取函数；若原文中途断在“最后得到”，再到同一次请求看 finish_reason 与 token 用量。三种观察分别落在模型回答、答案提取和生成预算，下一步排查的位置也不同。这个例子用来说明读法，实际成绩以运行生成的明细为准。
+如果两组都有题还没写完，接着看[哪些题该给双方再答一次](03-成对补测.md)。
