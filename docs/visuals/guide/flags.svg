@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="212" viewBox="0 0 920 212" role="img"><title>服务别名相同，启动配置和运行日志分别说明什么</title><rect width="920" height="212" fill="#fbfcfb"/><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif"><rect x="16" y="18" width="888" height="76" rx="3" fill="#eff4f4"/>
+<text x="33" y="62" font-size="20" fill="#216a6a" text-anchor="start" font-weight="600">原生组</text>
+<text x="289.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">别名 dsv41</text>
+<text x="410.0" y="62" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="530.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">完整穿刺开关关闭</text>
+<text x="651.0" y="62" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="771.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">原生 W4A8 方法</text>
+<rect x="16" y="106" width="888" height="76" rx="3" fill="#f4f1ec"/>
+<text x="33" y="150" font-size="20" fill="#216a6a" text-anchor="start" font-weight="600">实验组</text>
+<text x="289.5" y="150" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">别名 dsv41</text>
+<text x="410.0" y="150" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="530.5" y="150" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">完整穿刺开关开启</text>
+<text x="651.0" y="150" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="771.5" y="140" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">四个 worker 查日志</text>
+<text x="771.5" y="164" font-size="16" fill="#203746" text-anchor="middle" font-weight="400">分别核对 w13 和 w2</text></g></svg>

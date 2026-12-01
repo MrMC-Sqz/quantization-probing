@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="300" viewBox="0 0 920 300" role="img"><title>BFCL 三类任务的工具供给与预期调用</title><rect width="920" height="300" fill="#fbfcfb"/><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif"><rect x="16" y="18" width="888" height="76" rx="3" fill="#eff4f4"/>
+<text x="33" y="62" font-size="20" fill="#216a6a" text-anchor="start" font-weight="600">simple</text>
+<text x="289.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">给出天气工具</text>
+<text x="410.0" y="62" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="530.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">查北京天气</text>
+<text x="651.0" y="62" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="771.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">天气（北京）</text>
+<rect x="16" y="106" width="888" height="76" rx="3" fill="#f4f1ec"/>
+<text x="33" y="150" font-size="20" fill="#216a6a" text-anchor="start" font-weight="600">multiple</text>
+<text x="289.5" y="150" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">给出天气、日历</text>
+<text x="410.0" y="150" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="530.5" y="150" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">查北京天气</text>
+<text x="651.0" y="150" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="771.5" y="150" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">选天气（北京）</text>
+<rect x="16" y="194" width="888" height="76" rx="3" fill="#eff4f4"/>
+<text x="33" y="238" font-size="20" fill="#216a6a" text-anchor="start" font-weight="600">parallel</text>
+<text x="289.5" y="238" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">给出天气工具</text>
+<text x="410.0" y="238" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="530.5" y="238" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">查北京和上海</text>
+<text x="651.0" y="238" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="771.5" y="228" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">天气（北京）</text>
+<text x="771.5" y="252" font-size="16" fill="#203746" text-anchor="middle" font-weight="400">天气（上海）</text></g></svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="300" viewBox="0 0 920 300" role="img"><title>穿刺实验的运行、数值和任务证据各自回答的问题</title><rect width="920" height="300" fill="#fbfcfb"/><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif"><rect x="16" y="18" width="888" height="76" rx="3" fill="#eff4f4"/>
+<text x="33" y="62" font-size="20" fill="#216a6a" text-anchor="start" font-weight="600">是否走到</text>
+<text x="289.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">服务启动命令</text>
+<text x="410.0" y="62" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="530.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">对照 worker 日志</text>
+<text x="651.0" y="62" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="771.5" y="62" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">w13、w2 分支命中</text>
+<rect x="16" y="106" width="888" height="76" rx="3" fill="#f4f1ec"/>
+<text x="33" y="150" font-size="20" fill="#216a6a" text-anchor="start" font-weight="600">改了多少</text>
+<text x="289.5" y="150" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">同一专家和输入</text>
+<text x="410.0" y="150" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="530.5" y="150" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">与参考输出比对</text>
+<text x="651.0" y="150" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="771.5" y="150" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">相对 L2 误差</text>
+<rect x="16" y="194" width="888" height="76" rx="3" fill="#eff4f4"/>
+<text x="33" y="238" font-size="20" fill="#216a6a" text-anchor="start" font-weight="600">答题影响</text>
+<text x="289.5" y="238" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">同一批题和预算</text>
+<text x="410.0" y="238" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="530.5" y="238" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">成对读取评分明细</text>
+<text x="651.0" y="238" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
+<text x="771.5" y="238" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">变对、变错的题号</text></g></svg>

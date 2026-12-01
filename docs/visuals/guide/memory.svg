@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="247" viewBox="0 0 920 247" role="img"><title>四卡容量的理想权重均分与实机观测</title><rect width="920" height="247" fill="#fbfcfb"/><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif"><text x="24" y="41" font-size="18" fill="#203746" text-anchor="start" font-weight="400">全部 BF16 · 均分</text>
+<rect x="205" y="22" width="527" height="22" rx="3" fill="#e7eeee"/>
+<rect x="205" y="22" width="527.0" height="22" rx="3" fill="#56898a"/>
+<text x="750" y="41" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">257.0 GiB</text>
+<text x="24" y="87" font-size="18" fill="#203746" text-anchor="start" font-weight="400">全部 MXFP4 · 均分</text>
+<rect x="205" y="68" width="527" height="22" rx="3" fill="#e7eeee"/>
+<rect x="205" y="68" width="140.05486381322956" height="22" rx="3" fill="#56898a"/>
+<text x="750" y="87" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">68.3 GiB</text>
+<text x="24" y="133" font-size="18" fill="#203746" text-anchor="start" font-weight="400">模型加载 · worker</text>
+<rect x="205" y="114" width="527" height="22" rx="3" fill="#e7eeee"/>
+<rect x="205" y="114" width="161.6885214007782" height="22" rx="3" fill="#56898a"/>
+<text x="750" y="133" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">78.85 GiB</text>
+<text x="24" y="179" font-size="18" fill="#203746" text-anchor="start" font-weight="400">板卡快照 · 每卡</text>
+<rect x="205" y="160" width="527" height="22" rx="3" fill="#e7eeee"/>
+<rect x="205" y="160" width="184.34747081712064" height="22" rx="3" fill="#56898a"/>
+<text x="750" y="179" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">89.5–89.9 GiB</text>
+<text x="24" y="225" font-size="16" fill="#203746" text-anchor="start" font-weight="400">前两行只算权重；后两行取自部署记录，快照条长取范围上端。</text></g></svg>

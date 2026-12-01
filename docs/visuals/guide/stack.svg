@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="285" viewBox="0 0 920 285" role="img"><title>从模型、路由专家模块到执行投影的 Python 函数</title><rect width="920" height="285" fill="#fbfcfb"/><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif"><rect x="19" y="15" width="881" height="44" rx="3" fill="#f0f3f3"/>
+<text x="34" y="44" font-size="17" fill="#216a6a" text-anchor="start" font-weight="600">模型</text>
+<text x="117" y="44" font-size="20" fill="#203746" text-anchor="start" font-weight="400">DeepSeek-V4.1-Flash-1017</text>
+<rect x="47" y="66" width="853" height="44" rx="3" fill="#e4eeee"/>
+<text x="62" y="95" font-size="17" fill="#216a6a" text-anchor="start" font-weight="600">模块</text>
+<text x="145" y="95" font-size="20" fill="#203746" text-anchor="start" font-weight="400">MoE → 路由专家 → gate/up 或 down 投影</text>
+<rect x="75" y="117" width="825" height="44" rx="3" fill="#f0f3f3"/>
+<text x="90" y="146" font-size="17" fill="#216a6a" text-anchor="start" font-weight="600">方法</text>
+<text x="173" y="146" font-size="20" fill="#203746" text-anchor="start" font-weight="400">apply_gmm1（w13）或 apply_gmm2（w2）</text>
+<rect x="103" y="168" width="797" height="44" rx="3" fill="#f0f3f3"/>
+<text x="118" y="197" font-size="17" fill="#216a6a" text-anchor="start" font-weight="600">函数</text>
+<text x="201" y="197" font-size="20" fill="#203746" text-anchor="start" font-weight="400">grouped_linear：舍入本次激活，按活跃专家分段</text>
+<rect x="131" y="219" width="769" height="44" rx="3" fill="#e4eeee"/>
+<text x="146" y="248" font-size="17" fill="#216a6a" text-anchor="start" font-weight="600">计算</text>
+<text x="229" y="248" font-size="20" fill="#203746" text-anchor="start" font-weight="400">expert_linear：重建本专家权重，交给 F.linear</text></g></svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="247" viewBox="0 0 920 247" role="img"><title>同一专家回放中，相对 L2 误差随舍入对象变化</title><rect width="920" height="247" fill="#fbfcfb"/><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif"><text x="24" y="41" font-size="18" fill="#203746" text-anchor="start" font-weight="400">参考</text>
+<rect x="205" y="22" width="527" height="22" rx="3" fill="#e7eeee"/>
+<text x="750" y="41" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">0</text>
+<text x="24" y="87" font-size="18" fill="#203746" text-anchor="start" font-weight="400">只改权重</text>
+<rect x="205" y="68" width="527" height="22" rx="3" fill="#e7eeee"/>
+<rect x="205" y="68" width="333.4381699999999" height="22" rx="3" fill="#56898a"/>
+<text x="750" y="87" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">0.126542</text>
+<text x="24" y="133" font-size="18" fill="#203746" text-anchor="start" font-weight="400">只改激活</text>
+<rect x="205" y="114" width="527" height="22" rx="3" fill="#e7eeee"/>
+<rect x="205" y="114" width="367.71161500000005" height="22" rx="3" fill="#56898a"/>
+<text x="750" y="133" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">0.139549</text>
+<text x="24" y="179" font-size="18" fill="#203746" text-anchor="start" font-weight="400">权重与激活</text>
+<rect x="205" y="160" width="527" height="22" rx="3" fill="#e7eeee"/>
+<rect x="205" y="160" width="506.94765" height="22" rx="3" fill="#56898a"/>
+<text x="750" y="179" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">0.192390</text>
+<text x="24" y="225" font-size="16" fill="#203746" text-anchor="start" font-weight="400">横向满刻度为 0.20。参考使用解码后的 MXFP4 权重和 BF16 输入。</text></g></svg>

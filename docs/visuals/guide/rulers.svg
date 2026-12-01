@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="201" viewBox="0 0 920 201" role="img"><title>同一横轴上，激活的 1.5 取 2，权重的 1.5 取 1.75</title><rect width="920" height="201" fill="#fbfcfb"/><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif"><text x="22" y="60" font-size="18" fill="#216a6a" text-anchor="start" font-weight="600">激活 · 间隔 1</text>
+<path d="M235 54 L871.0 54" fill="none" stroke="#879da6" stroke-width="2"/>
+<path d="M235 47 L235 61" fill="none" stroke="#879da6" stroke-width="2"/>
+<text x="235" y="84" font-size="17" fill="#203746" text-anchor="middle" font-weight="400">0</text>
+<path d="M535 47 L535 61" fill="none" stroke="#879da6" stroke-width="2"/>
+<text x="535" y="84" font-size="17" fill="#203746" text-anchor="middle" font-weight="400">1</text>
+<path d="M835 47 L835 61" fill="none" stroke="#879da6" stroke-width="2"/>
+<text x="835" y="84" font-size="17" fill="#203746" text-anchor="middle" font-weight="400">2</text>
+<text x="685.0" y="37" font-size="16" fill="#a45331" text-anchor="middle" font-weight="400">输入 1.5</text>
+<path d="M685.0 47 L835 47" fill="none" stroke="#a45331" stroke-width="3"/>
+<text x="835" y="53" font-size="22" fill="#a45331" text-anchor="middle" font-weight="400">▸</text>
+<text x="22" y="160" font-size="18" fill="#216a6a" text-anchor="start" font-weight="600">权重 · 间隔 0.875</text>
+<path d="M235 154 L871.0 154" fill="none" stroke="#879da6" stroke-width="2"/>
+<path d="M235 147 L235 161" fill="none" stroke="#879da6" stroke-width="2"/>
+<text x="235" y="184" font-size="17" fill="#203746" text-anchor="middle" font-weight="400">0</text>
+<path d="M497.5 147 L497.5 161" fill="none" stroke="#879da6" stroke-width="2"/>
+<text x="497.5" y="184" font-size="17" fill="#203746" text-anchor="middle" font-weight="400">0.875</text>
+<path d="M760.0 147 L760.0 161" fill="none" stroke="#879da6" stroke-width="2"/>
+<text x="760.0" y="184" font-size="17" fill="#203746" text-anchor="middle" font-weight="400">1.75</text>
+<text x="685.0" y="137" font-size="16" fill="#a45331" text-anchor="middle" font-weight="400">输入 1.5</text>
+<path d="M685.0 147 L760.0 147" fill="none" stroke="#a45331" stroke-width="3"/>
+<text x="760.0" y="153" font-size="22" fill="#a45331" text-anchor="middle" font-weight="400">▸</text></g></svg>

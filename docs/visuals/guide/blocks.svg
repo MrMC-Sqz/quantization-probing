@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="215" viewBox="0 0 920 215" role="img"><title>64 元素块逐层细分为 8 元素组和 4 元素组</title><rect width="920" height="215" fill="#fbfcfb"/><g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif"><text x="20" y="42" font-size="18" fill="#203746" text-anchor="start" font-weight="400">64 个数 / 组</text>
+<rect x="196.0" y="22" width="508.0" height="24" rx="3" fill="#548584"/>
+<text x="739" y="42" font-size="18" fill="#203746" text-anchor="start" font-weight="400">公共尺度 S</text>
+<text x="20" y="88" font-size="18" fill="#203746" text-anchor="start" font-weight="400">8 个数 / 组</text>
+<rect x="196.0" y="68" width="61.75" height="24" rx="3" fill="#548584"/>
+<rect x="259.75" y="68" width="61.75" height="24" rx="3" fill="#dce8e7"/>
+<rect x="323.5" y="68" width="61.75" height="24" rx="3" fill="#dce8e7"/>
+<rect x="387.25" y="68" width="61.75" height="24" rx="3" fill="#dce8e7"/>
+<rect x="451.0" y="68" width="61.75" height="24" rx="3" fill="#dce8e7"/>
+<rect x="514.75" y="68" width="61.75" height="24" rx="3" fill="#dce8e7"/>
+<rect x="578.5" y="68" width="61.75" height="24" rx="3" fill="#dce8e7"/>
+<rect x="642.25" y="68" width="61.75" height="24" rx="3" fill="#dce8e7"/>
+<text x="739" y="88" font-size="18" fill="#203746" text-anchor="start" font-weight="400">局部倍率 s8</text>
+<text x="20" y="134" font-size="18" fill="#203746" text-anchor="start" font-weight="400">4 个数 / 组</text>
+<rect x="196.0" y="114" width="29.875" height="24" rx="3" fill="#548584"/>
+<rect x="227.875" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="259.75" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="291.625" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="323.5" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="355.375" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="387.25" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="419.125" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="451.0" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="482.875" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="514.75" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="546.625" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="578.5" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="610.375" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="642.25" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<rect x="674.125" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
+<text x="739" y="134" font-size="18" fill="#203746" text-anchor="start" font-weight="400">局部倍率 s4</text>
+<text x="20" y="193" font-size="17" fill="#203746" text-anchor="start" font-weight="400">同一行的 64 个位置。左端高亮展示第一个元素在每一级所共享的范围。</text></g></svg>

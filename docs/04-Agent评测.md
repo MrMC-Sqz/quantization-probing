@@ -11,11 +11,15 @@
 
 上面是说明读法的例子。这次实验计划用 AISBench 的 BFCL v3 跑三类题：simple 给一个工具，multiple 让模型从多个工具里选，parallel 要它给出多个可并行的调用。两组每类先取相同的 3 题，看整套流程能否正确判分。报告时分别写每类答对几题、实际评了几题。
 
+![BFCL 三类任务的工具供给与预期调用](visuals/guide/tools.svg)
+
 ## DeepSWE 为什么还需要一台能跑任务镜像的机器？
 
 把题目换成“修好仓库里的一个 bug”。这次得给 agent 一个真实工作目录，让它读代码、改文件、运行测试，再由任务程序验收。**模型跑在哪里，和这个工作目录跑在哪里，可以分开。** 模型可以继续在 ARM 昇腾机上提供 API，另一台机器运行装有题目环境的容器。
 
 本次查到的 AISBench DeepSWE 预构建镜像标注为 x86_64，这个架构要求落在运行任务容器的机器上。已有 ARM 环境可以先测上述 BFCL，也可以针对多步任务查看提供 aarch64 镜像的 Terminal-Bench 2.0。多步任务要同时记下 agent、任务镜像、题目、步数上限和超时；环境启动失败也要单列。[AISBench 环境与架构支持表](https://ais-bench-benchmark.readthedocs.io/en/latest/base_tutorials/scenes_intro/agent_benchmark.html)
+
+![DeepSWE 的模型服务与任务容器分工](visuals/guide/hosts.svg)
 
 <details>
 <summary>运行 BFCL 小样本时展开</summary>
