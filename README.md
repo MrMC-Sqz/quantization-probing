@@ -4,25 +4,23 @@
 
 这就是这次“穿刺”要弄清的事。我们选中 DeepSeek-V4.1-Flash-1017 的路由专家，改变它做乘法时用到的数，再让原生模型和改过的模型做同一套题。
 
+## 总目录
+
+第一次读，可以顺着表格往下走：先在 CPU 上算清一个数，再跟进专家源码，最后看一次舍入怎样影响整套题的得分。配套 HTML 可下载到本地用浏览器打开。
+
+| 主题 | 知识文档 | 配套图解与代码 |
+| --- | --- | --- |
+| 数值入门 | [同一个 1.5，为什么分别舍入为 2 和 1.75？](docs/06-在CPU上看懂一次穿刺.md) | [CPU 点积示例](examples/one_projection.py) |
+| 模型与部署 | [552B 模型怎样在四卡运行？从词嵌入到专家投影](docs/hif4/four-card.md) | [模型模块图](docs/hif4/transformer-module-map.png) · [模块精度交互表](docs/hif4/inference-precision-explained.html) · [四卡实践交互图](docs/hif4/four-card.html) |
+| 源码与算子 | [沿一个 token 找到 w13 和 w2 的两次舍入](docs/05-路由专家伪量化源码.md) | [穿刺调用路径交互图](docs/visuals/probe-map.html) · [路由专家实现](implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py) |
+| 实验对照 | [从启动开关和日志认出原生组、HiF4 组](docs/01-建立对照.md) | [框架接入补丁](implementation/routing.patch) · [单专家数值回放](implementation/validation/validate_routed_hif4.py) |
+| 答题评测 | [从 AISBench 发题追到逐题判分](docs/02-AISBench评测.md) | [评测启动脚本](scripts/run-aisbench.sh) |
+| 截断与补测 | [哪些题需要双方重答？怎样合并两轮成绩？](docs/03-成对补测.md) | [按题号配对示意图](docs/visuals/guide/paired.svg) |
+| Agent 评测 | [BFCL 如何检查工具调用？DeepSWE 如何验收代码？](docs/04-Agent评测.md) | [BFCL 模型配置](configs/models/bfcl_prompt_chat.py) |
+| 格式与论文 | [HiF4 学习索引与五篇论文导读](docs/hif4/README.md) | [三级缩放、分位数校准与双路 GEMM 交互算例](docs/hif4/hif4-explained.html) |
+
+## 从评测请求到专家算子
+
 ![从 AISBench 发题到路由专家的两次乘法。两次乘法前，激活由 MXFP8 改按 HiF4 舍入，权重从发布的 MXFP4 解码后改按 HiF4 舍入。](docs/visuals/probe-map.png)
 
 [交互图 · 从原生切到完整 HiF4](docs/visuals/probe-map.html)。在 GitHub 上先看上图；要操作，下载 HTML 或在本地仓库用浏览器打开。点击 w13 或 w2，就能沿着本次投影查看启动开关、框架分派、专家实现和乘法前的两处舍入。
-
-先看一个数。把 **1.5** 交给这套 HiF4 代码，有时会得到 **2**，有时会得到 **1.75**。为什么同一个数能有两个结果？因为同组的数共用刻度，和谁分在一起，会影响它能取什么值。弄懂这个例子，再看几千维的矩阵，道理就一样了。
-
-**第一次读，从[《同一个 1.5，为什么一边变成 2，另一边变成 1.75？》](docs/06-在CPU上看懂一次穿刺.md)开始。** 纸笔就能跟上；想亲眼看结果，也可以在普通电脑上跑。
-
-接下来按这个顺序读：
-
-1. [去源码里找这两次乘法](docs/05-路由专家伪量化源码.md)。看一个 token 进了专家以后，在哪两行代码改了数。
-2. [把原生模型和实验模型认清楚](docs/01-建立对照.md)。同样叫 `dsv41` 的服务，要看启动开关才能认出是哪一组。
-3. [用 AISBench 发一道题](docs/02-AISBench评测.md)。从模型的最后一句回答，一直查到评分器给的分。
-4. [遇到没答完的题，怎样公平补测](docs/03-成对补测.md)。原生和 HiF4 可能卡在不同的题上。
-
-如果关心模型会不会调用工具、能不能自己修代码，再读[《查天气和修代码，各测什么？》](docs/04-Agent评测.md)。
-
-## HIF4 项目的补充资料
-
-- [四卡实践问答](docs/hif4/four-card.md)从“552B 为什么装得进四张 96 GiB 卡”讲到 w13、门控和 w2 的算子对照。
-- [模型模块位置图](docs/hif4/transformer-module-map.png)与[交互精度表](docs/hif4/inference-precision-explained.html)把 Attention、缓存和专家投影对应到 W、A、C。
-- [HiF4 学习索引](docs/hif4/README.md)收录三级缩放、校准、预训练、视频推理的交互算例，以及五篇论文的版本和图表入口。
