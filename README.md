@@ -20,3 +20,9 @@
 4. [遇到没答完的题，怎样公平补测](docs/03-成对补测.md)。原生和 HiF4 可能卡在不同的题上。
 
 如果关心模型会不会调用工具、能不能自己修代码，再读[《查天气和修代码，各测什么？》](docs/04-Agent评测.md)。
+
+## HIF4 项目的补充资料
+
+- [四卡实践问答](docs/hif4/four-card.md)从“552B 为什么装得进四张 96 GiB 卡”讲到 w13、门控和 w2 的算子对照。
+- [模型模块位置图](docs/hif4/transformer-module-map.png)与[交互精度表](docs/hif4/inference-precision-explained.html)把 Attention、缓存和专家投影对应到 W、A、C。
+- [HiF4 学习索引](docs/hif4/README.md)收录三级缩放、校准、预训练、视频推理的交互算例，以及五篇论文的版本和图表入口。

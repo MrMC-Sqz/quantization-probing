@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>量化穿刺实践 · 从一个 token 到四张卡</title>
+<style>
+:root{color-scheme:light;--paper:#f5f4ee;--card:#fffefa;--ink:#172e2a;--muted:#526963;--line:#c8d3cb;--teal:#116553;--pale:#dceee6;--rust:#994420;--peach:#f8e7da;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 "Inter","PingFang SC","Microsoft YaHei",sans-serif}a{color:var(--teal);text-underline-offset:4px}button,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #007ca0;outline-offset:3px}header,main,footer{max-width:1150px;margin:auto;padding:0 32px}nav{display:flex;align-items:center;gap:22px;border-bottom:1px solid var(--line);padding:18px 0;font-size:.87rem;flex-wrap:wrap}nav strong{margin-right:auto}nav a{text-decoration:none}
+h1{font-size:clamp(2.05rem,5vw,4rem);letter-spacing:-.055em;line-height:1.15;margin:32px 0 12px}h2{font-size:clamp(1.45rem,2.6vw,2rem);letter-spacing:-.04em;margin:0}h3{font-size:1.08rem;margin:0}p{margin:8px 0}header>p,.sub,.note,small{color:var(--muted)}section{margin:34px 0 50px;scroll-margin-top:16px}.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 15px}.panel{border:1px solid var(--line);border-radius:15px;background:var(--card);overflow:hidden}.path{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:18px 22px;background:#193e35;color:white}.path span{font-size:.85rem}.path b{color:#a2e4bb;font:500 .86rem var(--mono)}.path i{font-style:normal;color:#9fbaae}.tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.switch{display:inline-flex;background:#e5eae4;border-radius:8px;padding:3px;gap:3px}.switch button{padding:7px 13px;border:0;background:transparent;border-radius:6px;min-height:40px;font-weight:600;font-size:.9rem}.switch [aria-pressed=true]{background:var(--ink);color:white}.work{display:grid;grid-template-columns:minmax(180px,.65fr) minmax(0,1.65fr)}.stages{padding:18px;background:#f0f3ec;display:grid;align-content:start;gap:7px}.stages button{display:flex;align-items:center;gap:12px;border:1px solid transparent;border-radius:7px;text-align:left;background:transparent;padding:9px;color:var(--muted)}.stages button::before{content:"";width:8px;height:8px;border-radius:50%;border:1px solid var(--muted);flex:none}.stages button[aria-pressed=true]{background:white;border-color:var(--line);color:var(--ink);font-weight:650}.stages button[aria-pressed=true]::before{background:var(--teal);border-color:var(--teal)}.detail{padding:24px;min-height:245px}.detail h3{font-size:1.45rem}.tags{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0}.tag{border:1px solid var(--line);padding:4px 9px;border-radius:5px;font:600 .94rem/1.45 var(--mono);overflow-wrap:anywhere}.tag.changed{background:var(--peach);color:var(--rust);border-color:#d9ad92}.note{font-size:.9rem}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pad{padding:22px}.overline{font:.8rem var(--mono);color:var(--muted);margin-bottom:8px}.pad h3{font-size:1.25rem}.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}.filters label{display:grid;gap:2px;font-size:.8rem;color:var(--muted)}select{background:white;border:1px solid var(--line);border-radius:6px;padding:7px}.big{color:var(--teal);font:650 clamp(1.65rem,4vw,2.7rem)/1.25 var(--mono)}.sum{font-size:.9rem;color:var(--muted)}.rail{height:13px;background:#e2e8e1;border-radius:4px;overflow:hidden}.rail span{display:block;height:100%;background:var(--teal)}.est{position:relative;margin:18px 0 4px}.est .rail{height:20px}.est::after{content:"";position:absolute;left:34.2857%;height:28px;top:-4px;border-left:2px dashed var(--ink)}.axis{display:flex;justify-content:space-between;font: .72rem var(--mono);color:var(--muted);position:relative}.axis .limit{position:absolute;left:34.2857%;transform:translateX(-50%)}.cardrow{display:grid;grid-template-columns:42px 1fr 90px;align-items:center;gap:9px;margin:10px 0;font:.82rem var(--mono)}.cardrow .rail{height:10px}.cardrow output{text-align:right}.legend{border-top:1px solid var(--line);padding-top:10px;margin-top:16px}.math{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:14px;margin-top:14px}.math>div{padding:12px 14px;background:var(--pale);border-radius:7px}.math b{display:block;font:600 1.35rem var(--mono)}.math small{display:block}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.93rem}th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--muted);background:#edf1e9}tr:last-child td{border-bottom:0}tr.target{background:var(--peach)}td strong{color:var(--rust)}.notearea{margin-top:12px}details{padding:16px 0;border-bottom:1px solid var(--line)}summary{font-weight:650}footer{padding-bottom:30px;color:var(--muted);font-size:.9rem}
+@media(max-width:720px){header,main,footer{padding-left:16px;padding-right:16px}nav{gap:12px}.pair,.work{grid-template-columns:1fr}.stages{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:10px}.stages button{display:block;text-align:center;padding:6px 3px;font-size:.87rem;min-height:44px}.stages button::before{display:none}.detail,.pad{padding:16px}.detail{min-height:0}.math{gap:5px}.math>div{padding:8px}.path{padding:12px 14px;gap:6px}td,th{padding:9px 7px}nav strong{width:100%}.sectionhead{align-items:start}}
+.op-compare{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.op-compare h4{margin:0 0 8px;font-size:.96rem}.op-compare dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.op-compare dl>div{padding:10px;border-radius:6px;background:#f3f4ef}.op-compare [data-active=true]{box-shadow:inset 0 0 0 1px var(--teal);background:var(--pale)}.op-compare dt{font-weight:650;font-size:.85rem}.op-compare dd{margin:5px 0 0}.op-compare code{font:.83rem/1.5 var(--mono);overflow-wrap:anywhere}.op-compare small{display:block;margin-top:6px}.op-compare p{font-size:.85rem}@media(max-width:580px){.op-compare dl{grid-template-columns:1fr}}</style></head>
+<body><header><nav aria-label="页面导航"><strong>量化穿刺实践</strong><a href="#flow">Token 路径</a><a href="#memory">四卡显存</a><a href="#modules">模块精度</a><a href="four-card.md">对话笔记 ↗</a></nav>
+<h1>从一个 token 到四张卡</h1><p>DeepSeek-V4.1-Flash-1017 · 552B　/　沿着实际四卡服务，看权重怎么存、激活怎么算。</p></header>
+<main>
+<section id="flow"><div class="sectionhead"><h2>跟着一个 token 走</h2><div class="switch" id="modes" role="group" aria-label="选择实验组"><button data-mode="native" aria-pressed="true">原生基准</button><button data-mode="hif" aria-pressed="false">HiF4 穿刺</button></div></div>
+<div class="panel"><div class="path"><span>整数 ID</span><i>→</i><span>BF16 向量</span><i>→</i><span>路由选专家</span><i>→</i><b id="overview"></b></div><div class="work"><div class="stages" id="stages" role="group" aria-label="选择数据流位置"></div><article class="detail" aria-live="polite"><div class="overline" id="location"></div><h3 id="stageTitle"></h3><div class="tags" id="tags"></div><p id="description"></p><p class="note" id="evidence"></p>
+<div id="operatorCompare" class="op-compare" hidden><h4>这个位置调用什么？</h4><dl><div id="nativeOps"><dt>原生基准</dt><dd><code></code><small></small></dd></div><div id="hifOps"><dt>HiF4 穿刺</dt><dd><code></code><small></small></dd></div></dl><p class="note">据运行配置与源码分支整理。四卡日志确认两次 HiF4 投影均命中；底层内核和调用次数未做 profiler 追踪。</p></div></article></div></div></section>
+<section id="memory"><div class="sectionhead"><h2>552B 到底占多少显存？</h2></div><div class="pair">
+<article class="panel pad"><h3>按权重格式估算</h3><p class="sub">假设全模型同一种格式，全部权重均分到卡上。</p>
+<div class="filters"><label>假设的权重格式<select id="format"><option value="16">BF16 · 16 位</option><option value="4.25">MXFP4 · 含共享刻度</option></select></label><label>均分卡数<select id="cards"><option value="4">4 张卡</option><option value="8">8 张卡</option></select></label></div>
+<div aria-live="polite"><div class="big" id="per"></div><div class="sum" id="total"></div><div class="est" aria-hidden="true"><div class="rail"><span id="estbar"></span></div></div><div class="axis" aria-hidden="true"><span>0</span><span class="limit">96 GiB 单卡</span><span>280 GiB</span></div><p id="capacity"></p></div><p class="note">仅计权重。MXFP4 每 32 个编码共享 8 位刻度，平均每参数 4.25 位。</p></article>
+<article class="panel pad"><h3>这台机器上的实际占用</h3><p class="sub">Ascend 950DT · 四张卡每张 96 GiB</p><div class="big">78.85 GiB</div><div class="sum">每个 worker 在服务日志中报告的模型加载占用</div><p class="note legend">推理期间的一次整卡 HBM 快照，含运行时分配</p><div id="hbm"></div><p class="note">专家跨卡分布，按需展开当前专家权重。Engram 大表放在主机内存，日志中一张表为 94.42 GiB。</p></article>
+</div></section>
+<section id="decode"><h2>一个权重怎样参与计算？</h2><div class="panel pad" style="margin-top:15px"><p>以原生 MXFP4 为例，读一个编码，还要读它所在组的刻度。</p><div class="math" aria-label="元素值 1.5 乘共享刻度 0.5，得到有效权重 0.75"><div><small>编码代表的值</small><b>1.5</b></div><div><small>× 共享刻度</small><b>0.5</b></div><div><small>＝ 有效权重</small><b>0.75</b></div></div><details open><summary>原生 W4A8 怎样使用 0.75？</summary><p>软件把打包权重和刻度交给量化算子。计算要体现 0.75 对点积的贡献，调用方无需预先展开整张 BF16 权重矩阵。芯片内部应用刻度的指令顺序未追踪。</p></details><details><summary>切到 HiF4 后，多了哪一步？</summary><p>计算当前专家投影时，先从原生编码和刻度还原数值，再按 HiF4 的分组与舍入规则取近似值，用 BF16 承载后做线性计算。BF16 能精确装下已舍入的结果，先前损失的信息仍然丢失。这里比较的是现有 MXFP4 再转 HiF4 的效果。</p></details></div></section>
+<section id="modules"><div class="sectionhead"><h2>把 W、A、C 放回对应模块</h2></div><p class="sub">W 是固定权重，A 是当前算子的输入激活，C 是写入缓存、留给后续读取的数据。</p>
+<div class="panel tablewrap"><table><thead><tr><th>模块</th><th>原生基准</th><th>本轮穿刺</th></tr></thead><tbody>
+<tr><td>词嵌入</td><td>BF16 查表</td><td>同基准</td></tr><tr><td>QKV 主投影</td><td>W8A8（MXFP8）</td><td>同基准</td></tr><tr><td>Indexer Proj</td><td>表中为 W8A8，投影范围待确认</td><td>同基准</td></tr><tr><td>Indexer QK／缓存</td><td>A4C4（MXFP4）</td><td>同基准</td></tr><tr><td>CSA／SWA 缓存</td><td>CSA 为 KV FP4，SWA 为 KV FP8</td><td>同基准</td></tr><tr><td>O-Proj</td><td>W8A8，本次走 MXFP8 路径</td><td>同基准</td></tr><tr class="target"><td><strong>MoE 路由专家</strong></td><td>W4（MXFP4）A8（MXFP8）</td><td><strong>W4A4（HiF4）</strong></td></tr><tr><td>MoE 共享专家</td><td>W8A8（MXFP8）</td><td>同基准</td></tr><tr><td>独立 Dense MLP</td><td>表中为「–」</td><td>同基准</td></tr></tbody></table></div><p class="notearea note">CSA、SWA 的原生表仅指定位宽给 KV。Indexer 中 wq_b 走 W8A8，wk 和 weights_proj 保留 BF16；“Proj”具体指哪项仍待确认。</p></section></main>
+<footer><a href="four-card.md">阅读六个原始问题的整理与证据索引 ↗</a></footer>
+<script>
+const byId = id => document.getElementById(id);
+const steps = [
+  {label:'Token ID',title:'分词后得到整数编号',tags:['整数 ID'],description:'分词器把文本拆成 token，每个 token 对应词表中的一个编号。这个整数用来查表。',evidence:'两组使用同一份词表和模型。'},
+  {label:'词嵌入',title:'一个编号取出一行 BF16 向量',tags:['129280 行','5120 维','BF16'],description:'embed.weight 有 129280 行。按 token ID 取出其中一行，就得到 5120 个 BF16 数，共 10 KiB。',evidence:'证据来自实际权重分片张量头，以及 self.embed_tokens(input_ids) 查表代码。'},
+  {label:'路由选专家',title:'Router 给当前 token 选择专家',tags:['隐藏状态','专家编号','路由系数'],description:'词向量经过前面网络的变换，Router 根据此时的隐藏状态选择专家。不同卡负责不同专家，token 被送往相应的卡。',evidence:'本轮只改选中专家的计算；打分 Router 和共享专家沿用原生配置。'},
+  {label:'第一次乘法',title:'gate/up 同时投影，权重记为 w13',
+   native:{tags:['W · MXFP4','A · MXFP8'],description:'激活按 MXFP8 动态量化。原生 W4A8 算子接收它和打包的 MXFP4 专家权重及刻度，算出 gate、up 两支结果。',evidence:'W4 指该专家权重的存储格式；前面查到的词向量仍然是 BF16。'},
+   hif:{tags:['W · HiF4','A · HiF4','BF16 承载'],description:'取本次选中专家的 w13，从 MXFP4 解码并按 HiF4 舍入。当前输入也按 HiF4 舍入，再用 BF16 张量做线性计算。',evidence:'四个 worker 都记录了 reference projection w13。'}},
+  {label:'门控激活',title:'gate 与 up 产生新的一份激活',tags:['gate','up','中间激活'],description:'gate 分支经激活函数后，与 up 分支逐元素相乘，产生 down 要用的中间向量。因此第一次乘法前的激活舍入覆盖不到这份新数据。',evidence:'参考分支若收到 topk_scales，会在第二次投影前按原位置乘入。'},
+  {label:'第二次乘法',title:'down 输出投影，权重记为 w2',
+   native:{tags:['W · MXFP4','A · MXFP8'],description:'刚产生的中间激活进入原生 MXFP8 量化路径，和该专家的 MXFP4 down 权重一起完成第二次矩阵乘。',evidence:'原生两次投影都用 W4A8，输入激活分别产生。'},
+   hif:{tags:['W · HiF4','A · HiF4','BF16 承载'],description:'将中间激活单独按 HiF4 舍入。当前专家的 w2 也从 MXFP4 解码、按 HiF4 舍入，再完成第二次矩阵乘。',evidence:'四个 worker 都记录了 reference projection w2；旧入口开关关闭，完整 W4A4 开关开启。'}}
+];
+const operatorStages = {
+  3: {
+    native:['torch_npu.npu_grouped_matmul','w13 按专家分组计算。使用上游的 MXFP8 和刻度；若缺少刻度，先调 npu_dynamic_mx_quant。'],
+    hif:['fake_quant_hif4_bf16 → reconstruct_hif4_weight → F.linear','激活做 HiF4 舍入。每个活跃专家的 w13 由 Triton 内核 _reconstruct 解码、重新舍入，再用 BF16 张量做投影。']
+  },
+  4: {
+    native:['torch.ops._C_ascend.npu_swiglu_group_quant','同一次调用完成带限幅的门控和 MXFP8 量化，同时产出 down 要用的刻度。'],
+    hif:['clamp_ → torch_npu.npu_swiglu','先限幅再做门控。若有 topk_scales 则乘入；中间激活到 down 入口再做 HiF4 舍入。']
+  },
+  5: {
+    native:['torch_npu.npu_grouped_matmul','w2 接收上一步准备好的 MXFP8 激活与刻度，以及打包的 MXFP4 down 权重和权重刻度。'],
+    hif:['fake_quant_hif4_bf16 → reconstruct_hif4_weight → F.linear','这次舍入的是门控后产生的新激活；Triton 重建的也是另一组权重 w2。F.linear 是 PyTorch 的线性计算入口。']
+  }
+};
+function drawOperators(){
+  const ops=operatorStages[position];
+  byId('operatorCompare').hidden=!ops;
+  if(!ops)return;
+  for(const key of ['native','hif']){
+    const cell=byId(key+'Ops');
+    cell.dataset.active=String(key===mode);
+    cell.querySelector('code').textContent=ops[key][0];
+    cell.querySelector('small').textContent=ops[key][1];
+  }
+}
+let mode='native', position=3;
+function drawStep(){
+  const step=steps[position], content=step[mode] || step;
+  drawOperators();
+  byId('overview').textContent=mode==='native'?'两次专家乘法 · W4A8':'两次专家乘法 · HiF4 W4A4';
+  byId('location').textContent=(mode==='native'?'原生基准':'HiF4 穿刺')+'　/　'+step.label;
+  byId('stageTitle').textContent=step.title;
+  byId('tags').replaceChildren(...content.tags.map(label=>{
+    const tag=document.createElement('span');tag.className='tag'+(step.hif && mode==='hif'?' changed':'');tag.textContent=label;return tag;
+  }));
+  byId('description').textContent=content.description;byId('evidence').textContent=content.evidence;
+  [...byId('stages').children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===position)));
+  byId('modes').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
+}
+steps.forEach((step,i)=>{
+  const button=document.createElement('button');button.textContent=step.label;button.onclick=()=>{position=i;drawStep()};byId('stages').append(button);
+});
+byId('modes').querySelectorAll('button').forEach(button=>{button.onclick=()=>{mode=button.dataset.mode;drawStep()}});
+function drawMemory(){
+  const bits=Number(byId('format').value), cards=Number(byId('cards').value);
+  const bytes=552e9*bits/8, per=bytes/2**30/cards;
+  byId('per').textContent=per.toFixed(1)+' GiB / 卡';
+  byId('total').textContent='总权重 '+(bytes/1e9).toLocaleString('en-US',{maximumFractionDigits:2})+' GB，均分 '+cards+' 卡';
+  byId('estbar').style.width=(per/280*100)+'%';
+  byId('estbar').style.background=per>96?'var(--rust)':'var(--teal)';
+  byId('capacity').textContent=per>96?'仅权重就超过每卡容量 '+(per-96).toFixed(1)+' GiB。':'仅按这一假设，装入权重后每卡余 '+(96-per).toFixed(1)+' GiB。';
+}
+[91773,91766,91656,92042].forEach((used,i)=>{
+  const gib=used/1024,row=document.createElement('div');row.className='cardrow';
+  const name=document.createElement('span');name.textContent='NPU '+i;
+  const rail=document.createElement('div');rail.className='rail';rail.setAttribute('aria-hidden','true');
+  const bar=document.createElement('span');bar.style.width=(gib/96*100)+'%';rail.append(bar);
+  const value=document.createElement('output');value.textContent=gib.toFixed(2)+' GiB';row.append(name,rail,value);byId('hbm').append(row);
+});
+byId('format').onchange=drawMemory;byId('cards').onchange=drawMemory;drawStep();drawMemory();
+</script></body></html>

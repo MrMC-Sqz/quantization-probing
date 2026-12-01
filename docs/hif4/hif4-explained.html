@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="HiFloat4 五篇论文的中文精读。手算三级缩放，理解量化校准、Ascend 预训练与 Wan2.2。">
+<title>HiFloat4 从数字到模型 · 五篇论文精读</title>
+<style>
+:root{color-scheme:light;--ink:#202641;--muted:#535d76;--paper:#fbfaf6;--white:#fff;--line:#dce0e8;--violet:#483399;--lav:#eeebfa;--dark:#191d38;--mint:#d9f3e9;--teal:#135f50;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;overflow-wrap:break-word}
+a{color:var(--violet);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #885ee6;outline-offset:3px}
+h1,h2,h3,h4,p,figure,dl{margin:0}
+h2,h3,h4{line-height:1.3}
+h2{font-size:clamp(1.75rem,4vw,2.6rem);letter-spacing:-.045em}
+h3{font-size:1.25rem;margin-top:1.75rem;margin-bottom:.55rem}
+h4{font-size:1.05rem;margin-bottom:.5rem}
+p+p{margin-top:.75rem}
+ul,ol{padding-left:1.5rem}
+li+li{margin-top:.35rem}
+small,.caption,.source{color:var(--muted);font-size:.88rem}
+code,.num,.equation,.bitset,.tile,output{font-family:var(--mono)}
+strong{font-weight:720}
+.skip{position:absolute;top:-5rem;background:white;padding:.5rem;z-index:5}
+.skip:focus{top:.5rem;left:.5rem}
+.hero{background:var(--dark);color:#f8f7ff;border-bottom:5px solid #a394e1}
+.hero-inner,.layout,.foot-inner{width:min(1260px,calc(100% - 64px));margin:auto}
+.hero-inner{padding:clamp(2rem,5vw,4.9rem) 0;display:grid;grid-template-columns:minmax(0,1.27fr) minmax(270px,.73fr);gap:clamp(1.5rem,7vw,7rem);align-items:center}
+.hero-kicker{color:#cfc5f7;font-size:.9rem;font-weight:650;letter-spacing:.09em}
+h1{font-size:clamp(2.55rem,6.2vw,5.15rem);letter-spacing:-.065em;line-height:1.08;margin:.42rem 0 1.1rem}
+h1 span{display:block;color:#d9ccff;font-size:.59em;letter-spacing:-.045em;margin-top:.15em}
+.hero p{max-width:41ch;color:#e1e2f5}
+.hero-link{display:inline-block;margin-top:1.25rem;padding:.5rem .85rem;background:#e1d8ff;color:#242044;border-radius:7px;text-decoration:none;font-weight:700}
+.hero-diagram{--highlight:#a8e6d4;display:grid;gap:.7rem;padding:clamp(1rem,2vw,1.65rem);border:1px solid #525670;border-radius:14px;background:#232742}
+.hero-diagram figcaption{font-size:.85rem;color:#d3d8ee}
+.block-label,.zoom-label{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.block-label strong{font:650 1.65rem var(--mono);color:white}
+.block-label span,.zoom-label{font-size:.84rem;color:#dfdef0}
+.group-strip,.zoom-pair{display:grid;gap:.28rem;grid-template-columns:repeat(8,minmax(0,1fr))}
+.group-strip b{border-radius:4px;text-align:center;background:#434963;color:#e9ebf4;font:600 .86rem/2.2 var(--mono)}
+.group-strip b:first-child{background:var(--highlight);color:#153e36}
+.zoom-label{color:var(--highlight);margin-top:.25rem;border-left:2px solid;padding-left:.65rem}
+.zoom-pair{grid-template-columns:1fr 1fr;gap:.55rem}
+.zoom-pair span{padding:.45rem;text-align:center;border-radius:5px;background:var(--highlight);color:#153e36;font-size:.85rem;font-weight:650}
+.layout{display:grid;grid-template-columns:186px minmax(0,910px);gap:clamp(2rem,5vw,4.3rem);align-items:start;padding:2.5rem 0 4rem}
+aside{position:sticky;top:1.35rem;max-height:calc(100vh - 2.7rem);overflow:auto}
+nav{border-left:1px solid var(--line);padding-left:.7rem}
+nav a{display:block;text-decoration:none;color:var(--muted);padding:.31rem .48rem;border-radius:5px;font-size:.91rem;line-height:1.55}
+nav a:hover,nav a[aria-current]{background:var(--lav);color:var(--violet)}
+nav .sub{padding-left:1rem;font-size:.84rem}
+.nav-title{font-size:.86rem;color:var(--ink);font-weight:700;margin:0 0 .42rem 1.15rem}
+article{min-width:0}
+.chapter{padding:0 0 2.5rem;margin:0 0 2.45rem;border-bottom:1px solid var(--line)}
+.chapter:last-child{border:0;padding-bottom:0;margin-bottom:0}
+.chapter:target h2{color:var(--violet)}
+.lead{margin:.8rem 0 1.2rem;font-size:1.12rem;line-height:1.75}
+.source{margin:.45rem 0 1rem}
+.cards{display:grid;gap:.7rem;grid-template-columns:repeat(3,minmax(0,1fr));margin:1rem 0}
+.card,.note,.lab,.formula-details{border:1px solid var(--line);border-radius:10px;padding:.95rem 1.05rem;background:var(--white)}
+.card p{font-size:.93rem}
+.note{background:var(--lav);border-color:#dad2f2;margin:1rem 0}
+.note.green{background:#e9f7f1;border-color:#c8e6da}
+.equation{overflow:auto;background:#f0f2f8;border-left:3px solid #9c8ad3;padding:.6rem .83rem;margin:.65rem 0;font-size:.92rem;line-height:1.7}
+.equation span{display:block;min-width:max-content}
+.table-wrap{overflow:auto;margin:.85rem 0 1.1rem;border:1px solid var(--line);border-radius:9px;background:white}
+.table-wrap:focus-visible{outline-offset:1px}
+table{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.55}
+caption{text-align:left;padding:.63rem .72rem;font-weight:700;color:var(--muted)}
+th,td{padding:.52rem .72rem;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+thead th{background:#f0edf9;color:#31265b}
+tbody tr:nth-child(even){background:#f8f9fc}
+td.num,th.num{text-align:right;white-space:nowrap}
+.formula-details{margin:.9rem 0;padding:.63rem .85rem}
+summary{cursor:pointer;font-weight:700;color:var(--violet)}
+details[open] summary{margin-bottom:.6rem}
+.lab{margin:1.15rem 0;padding:clamp(.8rem,2.6vw,1.35rem);border-color:#c8bce8;background:#fff}
+.lab h3{margin:0 0 .5rem}
+.lab fieldset{margin:.72rem 0 0;border:0;padding:0;min-inline-size:0}
+.lab legend{font-weight:700;margin-bottom:.35rem}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem .9rem;margin:.65rem 0}
+select,button{font:inherit;color:var(--ink);background:white;border:1px solid #aab2c9;border-radius:6px;padding:.25rem .5rem}
+button{cursor:pointer}
+input{accent-color:var(--violet)}
+input[type=number]{font:inherit;width:4.5rem;padding:.12rem .26rem;border:1px solid #aab2c9;border-radius:6px}
+input[type=range]{width:min(175px,100%);margin:0}
+.block-summary{font-weight:650;margin:.65rem 0 .45rem}
+.block-view{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.cluster{background:#e8f4f0;border:1px solid #c6e4d8;border-radius:7px;padding:.48rem}
+.cluster-head,.quartet-head{display:block;font-size:.72rem;color:#1e564b;line-height:1.35;margin-bottom:.28rem}
+.quartet{background:#f6f3ff;border:1px solid #e3daf8;border-radius:6px;padding:.32rem;margin-top:.3rem}
+.quartet-head{color:#584789}
+.bitset{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.22rem}
+.tile{display:grid;place-content:center;text-align:center;min-height:2.65rem;background:white;border-radius:4px;border:1px solid #e5e0f4;font-size:clamp(.61rem,1.1vw,.77rem);line-height:1.35}
+.tile b{color:#39267d}
+.tile span{color:#535d76}
+.tile.peak{background:#e1d6ff;border-color:#b5a1ed}
+.readout{border-left:3px solid #876bd4;padding:.5rem .72rem;background:#f3effc;margin:.65rem 0}
+.readout output{font-weight:700}
+.flow{display:flex;gap:.6rem;list-style:none;margin:.9rem 0;padding:0}
+.flow li{min-width:0;flex:1;margin:0;background:var(--lav);padding:.6rem .72rem;border-radius:7px}
+.flow li:nth-child(2){background:var(--mint)}
+.flow li b{display:block}
+.bar-chart{padding:.9rem;background:#f4f2fb;border-radius:8px;margin:1rem 0}
+.bar-line{display:grid;grid-template-columns:minmax(5rem,9rem) minmax(0,1fr) 4.7rem;gap:.55rem;align-items:center;margin:.4rem 0;font-size:.87rem}
+.track{height:.58rem;border-radius:1rem;background:#e1dcef}
+.fill{height:100%;display:block;width:var(--width);background:#6b50b0;border-radius:1rem}
+.fill.ref{background:#2c7364}
+.quant-movie{margin:1.25rem 0;border:1px solid #c8bce8;border-radius:12px;background:white;overflow:hidden}
+.movie-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:1rem 1.1rem;background:var(--dark);color:#f8f7ff}
+.movie-head h3{margin:0 0 .3rem;color:inherit}
+.movie-head p{font-size:.9rem;color:#e1e2f5}
+.movie-badge{flex:none;padding:.2rem .55rem;border:1px solid #796da0;border-radius:1rem;font-size:.78rem;color:#e9e3ff}
+.movie-stage{padding:1rem}
+.movie-step-title{font-weight:720;font-size:1.05rem;margin:.7rem 0 .3rem}
+.movie-caption{color:var(--muted);min-height:3.2em}
+.movie-ruler{margin:.8rem 0;padding:.65rem .75rem;background:#f3effc;border-left:3px solid #876bd4}
+.ruler-ticks{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.4rem}
+.ruler-ticks span{min-width:2rem;padding:.1rem .3rem;border-top:2px solid #876bd4;text-align:center;font-family:var(--mono);font-size:.8rem}
+.movie-lanes{display:grid;gap:.55rem;margin:.85rem 0}
+.movie-lane{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;background:#fafaff}
+.movie-cell{min-width:0;min-height:6.6rem;margin:.35rem;padding:.45rem .3rem;border:1px solid #e5e0f4;border-radius:6px;background:white;display:flex;flex-direction:column;align-items:center;text-align:center;opacity:0}
+.movie-cell.done{opacity:1}
+.movie-cell.active{border-color:#876bd4;background:#f6f2ff}
+.movie-cell small{font-size:.72rem;line-height:1.3}
+.movie-cell b{margin-top:.25rem;font-family:var(--mono);font-size:1.02rem}
+.movie-cell span{margin-top:auto;font-size:.69rem;line-height:1.35;color:var(--muted)}
+.movie-token{position:absolute;inset:0 auto 0 0;width:25%;padding:.35rem;display:flex;justify-content:center;align-items:flex-start;pointer-events:none;will-change:transform;transform:translateX(0)}
+.movie-token span{margin-top:1.65rem;padding:.15rem .4rem;border-radius:5px;background:var(--violet);color:white;font-family:var(--mono);font-size:.88rem;line-height:1.4;white-space:nowrap}
+.movie-errors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:.8rem 0}
+.movie-error{padding:.45rem .55rem;border-radius:6px;background:#fff4e8;border:1px solid #f0d4b3;text-align:center;font-size:.8rem}
+.movie-error b{display:block;font-family:var(--mono);font-size:.95rem}
+.movie-compare{margin-top:1rem;padding:.85rem;border:1px solid #c8e6da;border-radius:8px;background:#eef8f4}
+.movie-compare h4{margin-bottom:.4rem}
+.movie-block-strip{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;margin:.65rem 0}
+.movie-block-strip i{height:12px;border-radius:2px;background:#d7dce5}
+.movie-block-strip i.group-a{background:#7658bd}
+.movie-block-strip i.group-b{background:#27967d}
+.movie-block-legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.78rem;color:var(--muted)}
+.movie-block-legend b{color:var(--ink)}
+.quant-movie [hidden]{display:none!important}
+@media(max-width:670px){.movie-head{padding:.85rem}.movie-stage{padding:.75rem}.movie-badge{display:none}.movie-cell{min-height:7.2rem;padding:.4rem .2rem}.movie-cell small{font-size:.65rem}.movie-cell b{font-size:.85rem}.movie-cell span{font-size:.62rem}.movie-token span{margin-top:1.55rem;padding:.12rem .25rem;font-size:.72rem}.movie-errors{gap:.3rem}.movie-error{padding:.4rem .25rem;font-size:.68rem}}
+footer{background:var(--dark);color:#e5e1f8}
+.foot-inner{padding:1rem 0}
+footer a{color:#e4d7ff}
+@media(max-width:880px){.layout{grid-template-columns:147px minmax(0,1fr);gap:1.7rem}.hero-inner,.layout,.foot-inner{width:calc(100% - 40px)}.cards{grid-template-columns:1fr}.flow{flex-wrap:wrap}.flow li{min-width:145px}}
+@media(max-width:670px){.hero-inner{grid-template-columns:1fr}.hero-diagram{max-width:420px}.layout{display:block;padding-top:1rem}.nav-title{margin-left:0}.layout aside{position:static;max-height:none;margin-bottom:1.5rem;overflow:visible}nav{border:0;background:#eeeafb;border-radius:8px;display:flex;flex-wrap:wrap;padding:.35rem}nav a,nav .sub{padding:.3rem .47rem}.chapter{margin-bottom:1.75rem;padding-bottom:1.75rem}.block-view{grid-template-columns:1fr}.bitset .tile{font-size:.75rem}}
+.chapter>p:not(.source){max-width:43em}
+.max-tree{max-width:43em;margin:1rem 0;background:#e9f7f1;border-radius:10px;padding:.85rem}
+.max-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}
+.max-pair>div,.max-eight{padding:.6rem .75rem;background:white;border-radius:6px}
+.max-pair strong,.max-pair code{display:block}
+.max-pair code{font-size:.88rem}
+.max-eight{margin:.6rem 0;background:var(--mint)}
+.scale-walk{max-width:43em}.scale-walk li+li{margin-top:.8rem}
+.chapter>h3{margin-top:2.1rem}
+.lab{border-top:3px solid #9984cc}
+.paper-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem;padding:0;list-style:none}
+.paper-map li{margin:0;border-top:2px solid #b6a8dc;padding:.6rem .2rem}
+.paper-map a,.paper-map span{display:block}
+.paper-map span{color:var(--muted);font-size:.9rem}
+#toc-toggle{width:100%;text-align:left;font-weight:700;padding:.55rem .8rem}
+#toc-toggle::after{content:"＋";float:right}
+#toc-toggle[aria-expanded=true]::after{content:"−"}
+@media(max-width:670px){
+  aside:has(#toc-toggle:not([hidden])) .nav-title{display:none}
+  #chapter-nav{display:grid;gap:.1rem;margin-top:.35rem}
+  #toc-toggle:not([hidden])[aria-expanded=false]+nav{display:none}
+  .table-wrap table{min-width:32rem}
+}
+@media(max-width:350px){.hero-inner,.layout,.foot-inner{width:calc(100% - 24px)}.bar-line{grid-template-columns:5.4rem 1fr 3.4rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{aside,.hero-link,.controls,.skip{display:none}.layout,.hero-inner,.foot-inner{width:100%;display:block}body,.hero,footer{background:white;color:black}.hero p,h1 span,.hero-kicker,.hero-diagram figcaption{color:black}.chapter{break-before:page}.chapter:first-child{break-before:auto}.table-wrap{overflow:visible}table{font-size:.76rem}a{color:black}}
+</style>
+</head>
+<body>
+<a class="skip" href="#intro">跳到正文</a>
+<header class="hero" id="top">
+<div class="hero-inner">
+<div>
+<div class="hero-kicker">五篇论文精读 · 数值格式 / 推理 / 训练</div>
+<h1>HiFloat4<span>从一个数字到整个模型</span></h1>
+<p>每个数只用 4 bit 编码。64 个数先共用一个基础刻度，再按 8 个、4 个逐层调整。沿着图中高亮的一组，看一个数最后能落在哪个格点上。</p>
+<a class="hero-link" href="#quant-movie">看动画：数字怎样被压缩 ↓</a>
+</div>
+<figure class="hero-diagram" aria-label="HiF4 分组调整量化刻度的示意">
+<div class="block-label"><strong>64</strong><span>整块共用一个基础刻度</span></div>
+<div class="group-strip" aria-label="整块分成八组，每组八个元素" role="img"><b>8</b><b>8</b><b>8</b><b>8</b><b>8</b><b>8</b><b>8</b><b>8</b></div>
+<div class="zoom-label">展开第一组 · 元素 1–8</div>
+<div class="zoom-pair"><span>元素 1–4</span><span>元素 5–8</span></div>
+<figcaption>每个 8 元素组先调整一次刻度。组内前后两组各有 4 个数，还可以分别微调。</figcaption>
+</figure>
+</div>
+</header>
+<div class="layout">
+<aside>
+<p class="nav-title">本页目录</p>
+<button id="toc-toggle" type="button" aria-controls="chapter-nav" aria-expanded="false" hidden>本页目录</button>
+<nav id="chapter-nav" aria-label="教程章节">
+<a href="#intro">先懂压缩和刻度</a>
+<a class="sub" href="#quant-movie">动画 · 数字怎样被压缩</a>
+<a href="#format">再看论文符号</a>
+<a class="sub" href="#block-lab">动手 · 64 个数一组</a>
+<a href="#inference">LLM 推理</a>
+<a href="#calibration">LLM 校准</a>
+<a href="#training">Ascend 预训练</a>
+<a href="#video">Wan2.2 量化</a>
+<a class="sub" href="#tail-aware">动手 · 分位数校准</a>
+<a class="sub" href="#mixed-precision">动手 · 双路点积</a>
+<a href="#synthesis">对照与原文</a>
+</nav>
+</aside>
+<main>
+<article>
+<section class="chapter" id="intro">
+<h2>先说清楚：HiF4 在解决什么问题</h2>
+<p class="lead">AI 模型里有大量数字：有些是模型学到的权重，有些是处理输入时产生的中间结果。保存和计算这些数字都要付出成本。HiF4 就是一种压缩格式，目标是用更少的存储空间记下这些数字，同时尽量保住模型的计算结果。</p>
+<p>计算机用 bit 记录 0 和 1。4 bit 只有 16 种组合，所以“把每个数压到 4 bit”并不是把 0.631245 这样的原数完整塞进去，而是只能用很短的编码，记下它最接近哪个可表示的数字。</p>
+<h3>第一步：把数字放到附近的格子上</h3>
+<p>先假设我们只能使用一排固定格子：<code>0、0.25、0.50、0.75、1.00……</code>。原值 0.63 不在格子上，就选离它最近的 0.75 来代替。这个“从原数改成附近格子”的过程，就叫<strong>量化</strong>。</p>
+<div class="equation"><span>可选格子：0、0.25、0.50、0.75、1.00……</span><span>0.63 → 0.75，因为两者相差 0.12；如果选 0.50，则相差 0.13。</span></div>
+<p>本文说“刻度”或“尺子”时，指的是<strong>这些格子按多大间隔排列</strong>；相邻两个格子之间的距离叫步长。同一批格子编号，换上不同间距的尺子，代表的实际数值就不同：</p>
+<div class="equation"><span>每格 0.25：编号 0、1、2、3 → 数值 0、0.25、0.50、0.75</span><span>每格 1：同样的编号 0、1、2、3 → 数值 0、1、2、3</span></div>
+<p>所以，压缩时既要记住“选了哪个格子”，也要知道“这组数字使用哪把尺”。前者是格子编号，后者就是共享刻度要提供的信息。</p>
+<h3>第二步：为什么一次说 64 个数</h3>
+<p><strong>元素就是一个数，块就是一组数。</strong>HiF4 规定每 64 个数组成一个处理块，所以“64 元素块”无非就是“一组 64 个数”。64 是这种格式选定的分组大小，不是需要读者推导出来的数学结论。</p>
+<p>如果每个数都单独保存一把尺，额外开销太大；如果一整块只用一把尺，又可能照顾不了各组数字的大小差异。HiF4 采用折中办法：64 个数先共用一把基础尺，再让每 8 个数、每 4 个数按需要把尺子的间距保持为 1 倍或放大为 2 倍。这样，组里出现较大数值时，这组会用粗一些的格子；组内数值都较小时，有机会保留细一些的格子。</p>
+<div class="note green"><strong>先记住这三句话就够了。</strong><p>元素＝一个数；块＝64 个数；刻度＝格子按多大间隔排列。下一节的 S₁、e₂、e₃、S1P2，只是给这些概念配上的论文符号，不是另一套新知识。</p></div>
+<div class="quant-movie" id="quant-movie" data-step="0" role="region" aria-labelledby="movie-heading" aria-describedby="movie-caption">
+<div class="movie-head"><div><h3 id="movie-heading">动画 · 一组数字怎样被压缩</h3><p>不看公式，跟着 4 个真实数字走一遍。可以自动播放，也可以一步一步点。</p></div><span class="movie-badge">约 20 秒</span></div>
+<div class="controls" style="padding:0 1rem;margin-bottom:0">
+<button type="button" id="movie-prev" disabled>← 上一步</button>
+<button type="button" id="movie-play">▶ 播放动画</button>
+<button type="button" id="movie-next">下一步 →</button>
+<label for="movie-progress">拖动查看</label><input id="movie-progress" type="range" min="0" max="6" step="1" value="0"><output id="movie-progress-value" for="movie-progress">1 / 7</output>
+</div>
+<div class="movie-stage">
+<p class="movie-step-title" id="movie-step-title">第 1 步｜先看 4 个原始数字</p>
+<p class="movie-caption" id="movie-caption" aria-live="polite">这 4 个数是 7、1.13、−0.63、0.24。接下来每个数都会经过同一条流水线，紫色标签表示它走到哪一步。</p>
+<div class="movie-ruler" id="movie-ruler" hidden><strong>本例使用的尺子：步长 Δ = 1，也就是每格 1。</strong><div class="ruler-ticks" aria-label="从负 1 到 7，每隔 1 一个格子"><span>−1</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div></div>
+<div class="movie-lanes">
+<div class="movie-lane">
+<div class="movie-cell done"><small>原数</small><b>7</b><span>输入</span></div>
+<div class="movie-cell" aria-hidden="true"><small>就近落格</small><b>7</b><span>已经在格子上</span></div>
+<div class="movie-cell" aria-hidden="true"><small>4 bit 编码</small><b>0 111</b><span>正数，q = 7</span></div>
+<div class="movie-cell" aria-hidden="true"><small>还原</small><b>7</b><span>7 × 1 = 7</span></div>
+<div class="movie-token" aria-hidden="true"><span>7</span></div>
+</div>
+<div class="movie-lane">
+<div class="movie-cell done"><small>原数</small><b>1.13</b><span>输入</span></div>
+<div class="movie-cell" aria-hidden="true"><small>就近落格</small><b>1</b><span>距 1 只有 0.13</span></div>
+<div class="movie-cell" aria-hidden="true"><small>4 bit 编码</small><b>0 001</b><span>正数，q = 1</span></div>
+<div class="movie-cell" aria-hidden="true"><small>还原</small><b>1</b><span>1 × 1 = 1</span></div>
+<div class="movie-token" aria-hidden="true"><span>1.13</span></div>
+</div>
+<div class="movie-lane">
+<div class="movie-cell done"><small>原数</small><b>−0.63</b><span>输入</span></div>
+<div class="movie-cell" aria-hidden="true"><small>就近落格</small><b>−1</b><span>距 −1 为 0.37</span></div>
+<div class="movie-cell" aria-hidden="true"><small>4 bit 编码</small><b>1 001</b><span>负数，q = 1</span></div>
+<div class="movie-cell" aria-hidden="true"><small>还原</small><b>−1</b><span>−(1 × 1) = −1</span></div>
+<div class="movie-token" aria-hidden="true"><span>−0.63</span></div>
+</div>
+<div class="movie-lane">
+<div class="movie-cell done"><small>原数</small><b>0.24</b><span>输入</span></div>
+<div class="movie-cell" aria-hidden="true"><small>就近落格</small><b>0</b><span>距 0 为 0.24</span></div>
+<div class="movie-cell" aria-hidden="true"><small>4 bit 编码</small><b>0 000</b><span>编号为 0</span></div>
+<div class="movie-cell" aria-hidden="true"><small>还原</small><b>0</b><span>0 × 1 = 0</span></div>
+<div class="movie-token" aria-hidden="true"><span>0.24</span></div>
+</div>
+</div>
+<div class="movie-errors" id="movie-errors" hidden aria-label="四个数的还原误差">
+<div class="movie-error">7 的误差<b>0</b></div><div class="movie-error">1.13 的误差<b>−0.13</b></div><div class="movie-error">−0.63 的误差<b>−0.37</b></div><div class="movie-error">0.24 的误差<b>−0.24</b></div>
+</div>
+<div class="movie-compare" id="movie-compare" hidden>
+<h4>把镜头拉远：它们都在同一个 64 数块里</h4>
+<p>下面每个小格代表一个数。紫色是刚才的 4 个，绿色是紧接着的另一组 4 个，灰色是其余 56 个。</p>
+<div class="movie-block-strip" id="movie-block-strip" aria-hidden="true"></div>
+<div class="movie-block-legend"><span><b>紫色</b>：第 1 组，步长 1</span><span><b>绿色</b>：第 2 组，步长 0.5</span><span><b>灰色</b>：其余 56 个数</span></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="同一八数小组中两个四数组的量化对照">
+<table><thead><tr><th>小组</th><th>原始数据</th><th class="num">步长</th><th>落格结果</th></tr></thead><tbody>
+<tr><th scope="row">第 1 组 4 个数</th><td>[7, 1.13, −0.63, 0.24]</td><td class="num">1</td><td>[7, 1, −1, 0]</td></tr>
+<tr><th scope="row">第 2 组 4 个数</th><td>[0.92, −0.63, 0.42, 0.12]</td><td class="num">0.5</td><td>[1, −0.5, 0.5, 0]</td></tr>
+</tbody></table></div>
+<p>两组仍共用整块基础刻度 S₁ = 1，但小组开关不同：第一组 e₂ = 1、e₃ = 1，第二组 e₂ = 1、e₃ = 0。</p>
+<div class="equation"><span>第一组：Δ = 1 × 2 × 2 ÷ 4 = 1</span><span>第二组：Δ = 1 × 2 × 1 ÷ 4 = 0.5</span></div>
+<p><strong>这就是分组调刻度的意义：</strong>不必让所有数都用同样粗的格子。动画只展开前 8 个数，其余 56 个数仍按同一套规则处理。</p>
+</div>
+</div>
+<noscript><p style="padding:0 1rem 1rem">启用 JavaScript 可播放动画。核心过程是：[7, 1.13, −0.63, 0.24] → 按每格 1 落格为 [7, 1, −1, 0] → 编码为 [0 111, 0 001, 1 001, 0 000] → 再乘步长 1 还原。</p></noscript>
+</div>
+<h3>第三步：这些数字在模型里做什么</h3>
+<p>模型中的线性层会做大量“乘法再相加”。输入有几项特征，线性层就用几项权重决定它们各占多大分量。量化发生在这些数字进入乘加之前。</p>
+<div class="equation"><span>x = [1, 1.5], w = [1, 1], b = 0</span><span>y = x₁w₁ + x₂w₂ + b = 1 + 1.5 = 2.5</span></div>
+<p>这里把两组数对应相乘，再把乘积加起来：1 × 1 + 1.5 × 1 = 2.5。这叫<strong>点积</strong>。加上偏置 b（本例是 0），就得到这个输出。实际模型会同时处理许多输入，也会同时算出许多输出，因此需要把数字排成表格统一计算，这就是矩阵乘法（GEMM）。权重 <var>W</var> 是模型训练时学到的参数，激活 <var>X</var> 是当前输入经过前面各层后得到的数据。本文把 <var>W</var> 的每一行看作“负责计算一个输出的一组权重”，所以写成 <code>Y = XWᵀ</code>；上标 ᵀ 表示把矩阵的行列互换。有些论文把 <var>W</var> 的行列方向反过来，因此写成 <code>XW</code>，表达的是同一类计算。</p>
+<div class="cards">
+<div class="card"><h4>量化</h4><p>把原值改成附近的可表示格子。例如前面的 0.63 被改成 0.75，会产生 0.12 的误差。</p></div>
+<div class="card"><h4>反量化</h4><p>需要参与后续计算时，根据格子编号和刻度恢复出近似值。恢复出的 0.75 不是原始的 0.63，这个误差会继续参与乘加。</p></div>
+<div class="card"><h4>W4A4</h4><p>指定路径上权重和激活各用 4 位元素编码。共享刻度、累加器、输出及其他模块各有自己的精度。</p></div>
+</div>
+<p>训练后量化（PTQ）从现成模型出发。校准用少量有代表性的输入观察激活，或优化量化后的层输出。预训练则从训练循环出发，每一步的权重、激活和梯度都可能变化。</p>
+</section>
+<section class="chapter" id="format">
+<h2>把白话和论文符号对上</h2>
+<p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=4">推理论文 · §4、图 5、表 2</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=10">附录 D · 式 13–18</a> · <a href="https://arxiv.org/pdf/2610.41112v2#page=2">校准论文 · 图 1、式 1</a></p>
+<p class="lead">动画里，1.13 最后存成了 1。如果只把旁边的 7 换成 9，1.13 又会存成多少？我们从原始数字开始算。</p>
+<h3>先找出整块里离零最远的数</h3>
+<p>下面是这一块的前 8 个数，其余 56 个数的绝对值都不超过 1.13。绝对值只看离零有多远，例如 −0.63 离零 0.63。我们先在每四个数里找最大绝对值，再把各组的结果合起来。</p>
+<figure class="max-tree">
+<div class="max-pair"><div><strong>第 1–4 个</strong><code>9，1.13，−0.63，0.24</code>最大绝对值 A₃ = 9</div><div><strong>第 5–8 个</strong><code>0.92，−0.63，0.42，0.12</code>最大绝对值 A₃ = 0.92</div></div>
+<div class="max-eight">前 8 个取较大值　<strong>A₂ = max(9, 0.92) = 9</strong></div>
+<figcaption>整块 64 个数再取最大值。其余各组都没有超过 9，所以 <strong>A₁ = 9</strong>。即使第一个数换成 −9，结果也一样。</figcaption>
+</figure>
+<h3>从 A₁ = 9 算出能存下来的刻度 S₁</h3>
+<ol class="scale-walk">
+<li><strong>先求理想刻度。</strong>假设基础刻度是 1。一个数的编码最大能表示 1.75 倍，两层局部刻度又各能翻一倍，最多就能表示 1.75 × 2 × 2 = 7。要让最大值够到 9，理想的基础刻度就是 <strong>9 ÷ 7 ≈ 1.286</strong>。</li>
+<li><strong>检查有没有越界。</strong>下限 2⁻⁴⁸ 是一个非常接近零的正数，上限 1.5 × 2¹⁵ 等于 49,152。低于下限就取下限，高于上限就取上限。假如刚除出来的是 50,000，这一步就改取 49,152。我们的 9 ÷ 7 在范围之内，原样进入下一步。</li>
+<li><strong>挑最近的可保存刻度。</strong>HiF4 只用 8 bit 保存整块的基础刻度，这种编码叫 UE6M2。它在 1 到 2 之间每隔 0.25 才有一个刻度。1.286 夹在 1.25 和 1.50 之间，到两边的距离分别约为 0.036 和 0.214，因此写入 <strong>S₁ = 1.25</strong>。论文里的“投影到 UE6M2”，在这里就是从能保存的刻度里挑最近的一个。</li>
+</ol>
+<h3>用这把尺子重新量一次 1.13</h3>
+<p>1.13 在前 8 个数里。这组的最大绝对值 9 达到了第一道门槛 4 × S₁ = 5，所以 8 数组的开关 e₂ 取 1，刻度翻倍。再看它所在的前 4 个数，最大绝对值 9 也达到了第二道门槛 2 × S₁ × 2 = 5，所以 4 数组的开关 e₃ 也取 1，再翻一倍。</p>
+<p>单值编码从 0、0.25、0.50 一格格递增，每格是调整后刻度的四分之一。现在<strong>每格 = 1.25 × 2 × 2 ÷ 4 = 1.25</strong>。1.13 落在 0 和 1.25 之间，更靠近 1.25，因此记为正号、第 1 格。读回时得到 <strong>1 × 1.25 = 1.25</strong>，比原值大 0.12。</p>
+<button id="try-nine" type="button" hidden>试算上面的例子 · 查看第 2 个数</button>
+<h3>把手算中的量对应到存储字段</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="HiF4 字段">
+<table><thead><tr><th scope="col">存什么</th><th scope="col">作用范围</th><th scope="col">每块开销</th><th scope="col">数值含义</th></tr></thead><tbody>
+<tr><th scope="row">整块基础刻度 S₁</th><td>全 64 个值</td><td>8 bit</td><td>整块基础尺子的缩放值，本身是正数。UE6M2 的 6 位指数、2 位尾数和指数偏置 48 属于具体编码细节，首次阅读可略过。</td></tr>
+<tr><th scope="row">8 数组的倍率 e₂</th><td>每 8 个一组</td><td>8 × 1 bit</td><td>一个二选一开关：0 表示刻度乘 1，1 表示刻度乘 2。</td></tr>
+<tr><th scope="row">4 数组的倍率 e₃</th><td>每 4 个一组</td><td>16 × 1 bit</td><td>又是一个二选一开关：0 表示刻度乘 1，1 表示刻度乘 2。</td></tr>
+<tr><th scope="row">单值编码 S1P2</th><td>单独一个值</td><td>64 × 4 bit</td><td>格式名先不用拆。1 bit 记正负，3 bit 记录格子编号 q。q ∈ {0,…,7}，对应幅值 q/4，也就是 0、0.25……1.75。</td></tr>
+</tbody></table></div>
+<p><strong>每块总共 288 bit，即平均 4.5 bit/值。</strong> 64 个数本身占 256 bit，它们共用的刻度信息另外占 32 bit。所谓“平摊”，就是把公共的 32 bit 分给 64 个数计算。实际存储整组数据时还可能有对齐或填充成本。</p>
+<details class="formula-details">
+<summary>展开 · 具体计算规则（首次阅读可跳过）</summary>
+<ol>
+<li>沿选定维度切成 64 元素块。先求每 4 个的最大绝对值 <code>A₃</code>，再把相邻两组聚合成每 8 个的 <code>A₂</code>，最后得到整块的 <code>A₁</code>。附录 D 推导假设该维长度能被 64 整除。</li>
+<li>用整块最大绝对值除以 7 得到候选刻度，把越界的结果拉回最近的边界，再取最近的 UE6M2 刻度作为 <code>S₁</code>。上面的手算依次得到 9/7、9/7、1.25。</li>
+<li>当 <code>A₂ ≥ 4S₁</code> 时该 8 元素组设 <code>e₂ = 1</code>。当 <code>A₃ ≥ 2S₁·2^e₂</code> 时该 4 元素组设 <code>e₃ = 1</code>。其余微指数为 0。</li>
+<li>把每个值除以有效刻度 <code>S = S₁·2^(e₂+e₃)</code>，幅值截到 <code>[0, 1.75]</code>，再用 <code>floor(4·幅值 + 0.5)</code> 得到 q。重建时乘回尺度并恢复符号。</li>
+</ol>
+<div class="equation"><span>步长 Δ = S₁ · 2^(e₂ + e₃) / 4</span><span>重建值 x̂ = sign(x) · q · Δ</span></div>
+<p>本页演示有限数值。若写 <code>S₁ = M₁·2^(E₁−2)</code>，便得到附录式 18。校准论文另外说明，UE6M2 顶层字段全 1 表示 NaN（“不是有效数字”的特殊标记），此时整块都按 NaN 处理。如果一级刻度恰好位于两个可表示值的正中间，论文式 14c 没有进一步规定选哪一个；本页算例统一选择较大的那个。</p>
+</details>
+<div class="lab" id="block-lab">
+<h3>动手 · 改一个离群值，观察 64 个数</h3>
+<p>每个小格上排是原值，下排是重建值。调整第一个值，看看同组的第 2–4 个数中，哪些数的重建值会跟着变。</p>
+<div class="controls">
+<label for="distribution">块分布</label><select id="distribution"><option value="tail">稀疏离群</option><option value="dense">较均匀</option><option value="zero">全零</option></select>
+<label for="peak">第一个值 <output id="peak-value" for="peak">7</output></label><input id="peak" type="range" min="0" max="11" step="1" value="5">
+<button type="button" id="reset-block">恢复默认</button>
+</div>
+<p class="block-summary" id="block-summary" aria-live="polite">A₁ = 7，S₁ = 1</p>
+<p class="readout" id="block-observation" aria-live="polite" hidden></p>
+<div class="controls"><label for="inspect-index">查看第几个元素</label><input id="inspect-index" type="number" min="1" max="64" step="1" value="1"><output id="cell-info" for="inspect-index" aria-live="polite"></output></div>
+<div class="block-view" id="block-view"></div>
+<p class="caption">滑块范围覆盖负值、零和会引发饱和的极端值。上排和下排数值为便于阅读做了显示舍入。</p>
+<p class="readout"><strong>手算核对</strong> · 默认第一组 4 个值为 <code>[7, 1.13, −0.63, 0.24]</code>，上两级微指数均为 1，步长为 1。重建成 <code>[7, 1, −1, 0]</code>。步长为 1 时，归一到码值单位的 ±0.5 恰好位于两个格点中间，分别重建为 ±1。同一 8 元素组的后 4 个值共用 e₂ = 1，自己的 e₃ = 0，步长降为 0.5。</p>
+<noscript><p>启用 JavaScript 可调整块分布和离群值。上面的默认算例可以直接手算。</p></noscript>
+</div>
+<h3>同样的位宽，刻度花在哪里</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="数值格式对照">
+<table><thead><tr><th scope="col">格式</th><th scope="col">元素表示</th><th scope="col">共享缩放</th><th scope="col">摊销位数</th></tr></thead><tbody>
+<tr><th scope="row">MXFP4</th><td>E2M1</td><td>每 32 个值一个 E8M0，刻度为 2 的幂。</td><td>4.25</td></tr>
+<tr><th scope="row">NVFP4</th><td>E2M1</td><td>每 16 个值一个 E4M3，外加每张量一个 FP32 刻度。</td><td>4.5，另计张量刻度</td></tr>
+<tr><th scope="row">HiF4</th><td>S1P2，未缩放幅值每 0.25 一格</td><td>UE6M2/64，再加 1 bit/8 和 1 bit/4。</td><td>4.5</td></tr>
+<tr><th scope="row">HiF8</th><td>单值用前缀调整指数和尾数字段，最多 3 位尾数。</td><td>格式自身按单值编码。</td><td>8 位元素</td></tr>
+</tbody></table></div>
+<p>HiF4 单个元素的 8 个幅值格点是等间距的，表示很大或很小的数主要靠共享刻度把整组格子放大或缩小。HiF8 则会根据数值范围重新分配指数位和尾数位：需要表示的数越大，留给精细小数部分的位通常越少。“次正规值”是非常接近 0 时启用的特殊表示，用来表示普通规则覆盖不到的细小数值。</p>
+<p>E2M1 的非负可表示点是 <code>{0, 0.5, 1, 1.5, 2, 3, 4, 6}</code>。HiF8 的正规值（可按普通规则解码的数）写成 <code>(−1)^s·(1+m)·2^e</code>，靠前缀给不同指数区间分配位数；前缀就像“路标”，告诉解码器后面的位该怎样划分。附录 C 的转换伪代码依据绝对指数范围选择尾数位数，|e| ≤ 3 时用 3 位，随后在 |e| ≤ 7 和 |e| ≤ 15 两个区间依次减为 2 位和 1 位，更大时为 0。推理论文表 1 给出的 HiF8 最大正规值为 <code>2¹⁵</code>，最小正次正规值为 <code>2⁻²²</code>。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=2">推理论文 · 表 1、图 1</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=9">附录 A–C · MX、NVFP4、HiF8 转换</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=13">预训练论文 · 附录 B</a></p>
+</section>
+<section class="chapter" id="inference">
+<h2>LLM 推理 · 为什么权重和激活的最佳格式会变</h2>
+<p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=1">《Unleashing Low-Bit Inference on Ascend NPUs》 · Zhao 等</a></p>
+<p class="lead">论文先测同一批数字被压缩后走样多少，再测压缩后的 Qwen3-8B 和 openPangu-7B 会不会答错。两层实验分别回答表示精度和任务质量的问题。</p>
+<p>模型生成文字时，是一个 token 一个 token 地往外写；token 可以粗略理解为模型处理文字的基本小片段。Q 表示“当前想查找什么”，K 像历史内容的标签，V 是历史内容本身。模型用 Q 和 K 的匹配程度决定该关注哪些 V。为了避免每生成一个 token 都重新计算历史内容，模型会把过去的 K、V 缓存起来。</p>
+<ol class="flow">
+<li><b>线性投影</b>W 和当前激活 X 进入点积，W4A4 降低这里的输入精度。</li>
+<li><b>缓存历史</b>K 和 V 是注意力投影结果；保存过去的 K/V，后续 token 直接复用，避免重复计算。</li>
+<li><b>读取与注意力</b>量化 K/V 主要是在压缩历史缓存；连 Q 也量化，则会进一步影响当前内容与历史内容的匹配。</li>
+</ol>
+<div class="equation"><span>Attention(Q, K, V) = softmax(QKᵀ / √dₖ) V</span></div>
+<p><strong>量化信噪比（SQNR）</strong>用原值平方和除以重建误差平方和，再取 <code>10·log₁₀</code>。例如 <code>[1, 1.5]</code> 变成 <code>[1, 1.25]</code>，信号平方和为 3.25，误差平方和为 0.0625，SQNR 约 17.16 dB。值越高说明这批数保得越好。PPL 可以粗略理解为模型续写文本时的“意外程度”：越拿不准，PPL 越高，因此通常越低越好；它不是答题准确率。下游准确率则来自问答等任务。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Qwen3-8B 的局部量化观察">
+<table><caption>怎么读图 2、图 6 与附录 E–F</caption><thead><tr><th>Qwen3-8B 张量</th><th>8 位观察</th><th>4 位观察</th></tr></thead><tbody>
+<tr><th scope="row">权重</th><td>按通道 INT8 的 SQNR 领先。图 3 的示例权重大多落在很窄的幅值区间。</td><td>HiF4 &gt; NVFP4 &gt; MXFP4 &gt; 按通道 INT4。分层刻度能让小组适配局部范围。</td></tr>
+<tr><th scope="row">输入激活</th><td>有尖峰，浮点的动态范围更有用。图 2b 中 MXFP8（E4M3）领先。</td><td>图 6b 中 NVFP4 &gt; HiF4 &gt; MXFP4 &gt; 按 token INT4。NVFP4 的张量刻度与 16 元素块一起适配变化。</td></tr>
+<tr><th scope="row">Key / Value</th><td>该实验里按 token INT8 对 K 和 V 都有较高 SQNR。</td><td>K 的早层常见 NVFP4 领先，深层 HiF4 较强。V 上 HiF4 优于 NVFP4，按通道 INT4 有时优于 MXFP4。</td></tr>
+</tbody></table></div>
+<p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=3">图 2–4 · 按操作数观察 8 位格式</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=5">图 6 · 4 位 SQNR</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=11">附录 E · 按层、子模块拆解</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=16">附录 F · 分布和块内码点</a></p>
+<h3>模型效果还取决于量化前做了什么</h3>
+<ul>
+<li><strong>RTN 就近舍入</strong>直接把数字放到量化格点，作为基础对照。</li>
+<li><strong>SmoothQuant</strong>像跷跷板：把激活中特别大的通道压小，同时把对应权重放大。两者相乘的结果不变，但激活更容易量化。具体做法是沿输入通道把激活除以 <code>s</code>、把对应权重乘 <code>s</code>。论文按 0.1 步长搜索 <code>α = 0.1…0.9</code>。</li>
+<li><strong>SVDQuant</strong>把一部分难压缩的信息单独拿出来，用额外的小矩阵处理，剩下的主体再走低比特。rank 16 可以暂时理解为：这条额外支路只保留 16 个主要成分，而不是完整复制原矩阵。</li>
+</ul>
+<div class="table-wrap" tabindex="0" role="region" aria-label="推理论文端到端代表性结果">
+<table><caption>W4A4 代表性结果 · WikiText-2 PPL ↓ 与论文归一化任务均值 ↑</caption><thead><tr><th>模型</th><th>配置</th><th class="num">PPL</th><th class="num">归一化均值</th></tr></thead><tbody>
+<tr><th scope="row">Qwen3-8B</th><td>BF16 / INT4 RTN / HiF4 RTN</td><td class="num">9.72 / 3.6×10⁴ / 10.30</td><td class="num">1.000 / 0.277 / 0.965</td></tr>
+<tr><th scope="row">Qwen3-8B</th><td>HiF4 + SVDQuant / NVFP4 + SVDQuant</td><td class="num">9.98 / 9.92</td><td class="num">0.980 / 0.980</td></tr>
+<tr><th scope="row">openPangu-7B</th><td>BF16 / HiF4 RTN / HiF4 + SmoothQuant</td><td class="num">34.95 / 41.32 / 39.69</td><td class="num">1.000 / 0.970 / 0.973</td></tr>
+<tr><th scope="row">openPangu-7B</th><td>NVFP4 + SmoothQuant / HiF4 + SVDQuant</td><td class="num">38.68 / 38.85</td><td class="num">0.952 / 0.973</td></tr>
+</tbody></table></div>
+<p>归一化均值以 BF16 为 1，再按论文规则汇总各任务。openPangu-7B 的 HiF4 + SmoothQuant 得到 0.973，表示综合分数约为基准的 97.3%，并不表示原始准确率是 97.3%；它的 WikiText-2 PPL 仍从 34.95 升到 39.69。两项指标衡量的事情不同，因此保留论文原口径。W8A8 的差距小得多，例如 Qwen3-8B 的 HiF8 RTN 得分 0.997，采用 SmoothQuant 后为 1.001。小幅波动应结合任务与实验设置看。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=6">表 3、表 4 · 权重与激活量化</a></p>
+<h3>缓存也降到 4 位时会怎样</h3>
+<p>表 7 固定线性层使用 SmoothQuant，在 W4A4 基础上追加 Q16KV4（保留 Q 的 16 位精度，量化 K/V）或 QKV4（连 Q 一起量化，用来模拟 attention 量化）。对 Qwen3-8B，HiF4 的平均准确率相对损失分别为 3.15% 和 3.92%，MXFP4 为 11.00% 和 14.60%。对 openPangu-7B，对应结果是 HiF4 11.03% / 13.84%，MXFP4 51.59% / 62.39%。LongBench 给出长上下文的另一组证据，例如 openPangu-7B 的 HiF4 Q16KV4 为 31.85，BF16 为 34.16（表 8 的任务均值）。跨模型和跨任务的损失幅度会变化。</p>
+<p>这里的“相对损失 3.15%”不等于“下降 3.15 个百分点”。例如准确率从 80% 降到 79%，是下降 1 个百分点，但相对损失是 1.25%。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=18">表 7 · KV cache / attention</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=19">表 8 · LongBench</a></p>
+</section>
+
+<section class="chapter" id="calibration">
+<h2>LLM 校准 · 三种办法把层输出拉回来</h2>
+<p class="source"><a href="https://arxiv.org/pdf/2610.41112v2#page=1">《Calibration of Large Model Quantization based on HiFloat4 Format》 · Huang 等</a></p>
+<p class="lead">有些权重误差乘上激活以后几乎消失，有些会放大。给原来的层和量化后的层喂同一批样本，就能逐项对比两边的输出。把各项差值平方，再求平均，就是下面的均方误差（MSE）。三种方法都希望两边的输出更接近，但各自能改的东西不同。</p>
+<div class="equation"><span>原输出 Y = XWᵀ</span><span>校准目标：减小 Y 与量化路径输出 Ŷ 的差，例如 MSE(Y, Ŷ)</span></div>
+<h3>HiGPTQ · 量化一组，用后续列补偿</h3>
+<p>论文默认把同一权重行的相邻 64 列作为一组统一量化，因为它们共用顶层刻度。当前这组权重量化后，层输出会产生误差；HiGPTQ 会根据校准样本，调整后面尚未量化的权重，让它们把输出往原来的方向拉回来。补偿以后，后面的权重仍要继续量化。</p>
+<p>这里的“二阶信息”可以暂时理解为：根据校准样本统计每个输入通道的重要性，以及不同通道之间怎样一起变化，用来计算后面应该补多少。矩阵公式和 Cholesky 分解是在计算这个补偿量，首次阅读可以先跳过。</p>
+<div class="note"><strong>手算 · 仍用 x = [1, 1.5] 和 w = [1, 1]</strong><p>假设第一列被舍入到 0.7，输出先从 2.5 掉到 2.2。若该样本上第二列还能增加 0.2，贡献便增加 <code>1.5×0.2 = 0.3</code>，输出回到 2.5。0.7 与 1.2 是示意值。真实算法用多样本的二阶信息算补偿，然后还要量化第二组。</p></div>
+<details class="formula-details">
+<summary>展开 · HiGPTQ 的矩阵和更新顺序（首次阅读可跳过）</summary>
+<p>把校准特征转成「输入通道 × 样本」矩阵 <code>Xc</code>。计算 <code>H = 2XcXcᵀ + λI</code>，用小阻尼 λ 改善数值条件，再取 <code>H⁻¹</code> 的上三角 Cholesky 因子 U。算法 1 的伪代码复用符号 <code>H⁻¹</code> 表示这个 U。</p>
+<p>外层遍历大小 B 的列块，内层遍历大小 G 的列组。每组求 <code>Q_G = HiF4(W_G)</code>，形成该组残差，并按 U 的组内子块归一化。接着按 <code>W_tail ← W_tail − E_G U[G, tail]</code> 更新同一列块内尚未处理的部分。块结束后，用块内残差一次更新块以外的尾列。原文实验 <code>B = G = 64</code>，也讨论对齐 8 或 4 元素层级的更细更新策略。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2610.41112v2#page=4">图 2(a)、算法 1</a></p>
+</details>
+<h3>HiAutoRound · 微调每组刻度与每个权重的舍入</h3>
+<p>普通量化只把权重舍到最近的格子，但最近的权重不一定带来最接近原模型的层输出。HiAutoRound 因此额外调整两样东西：每 4 个权重共用、加到第三级微指数上的小组刻度偏移 <code>K</code>（每个 64 元素块有 16 个），以及每个权重自己的幅值偏移 <code>M</code>（每块 64 个），用来微调它落在哪个格子上。</p>
+<p>它反复比较量化后的输出与原输出，用均方误差（MSE）衡量差异，并保留误差最小的一组调整。<code>RZ(K)</code> 表示把连续的调整量朝 0 取整，变成格式真正能保存的整数；指数调整会改变刻度，所以幅值补偿也要同步对齐。<code>SignSGD</code> 则可以理解为每次只根据“该往正方向还是负方向调”来更新参数。</p>
+<div class="note"><strong>手算 · 同一输入，比较舍入方向</strong><p>若第一项固定为 1，第二项的两个候选重建值是 0.75 和 1，输出分别为 2.125 和 2.5。对这一个校准输入，选 1 的误差更小。指数单位对齐可另算一笔，原步长为 0.25 时偏移 1 格等于 0.25，新步长变为 0.5 后，等幅补偿对应半格。实际写回要受可编码字段和共享小组的约束。</p></div>
+<details class="formula-details">
+<summary>展开 · HiAutoRound 的参数和离散化（首次阅读可跳过）</summary>
+<p>式 11–12 写作 <code>e₃′ = e₃ + RZ(K)</code> 与 <code>M′ = M ≫ RZ(K)</code>。式 13 指数部分直接写 K，因此实现复核时应结合式 11 的离散化与格式约束阅读。算法 2 从 K=M=0 开始，前向重建权重、比较输出，再按梯度符号更新参数。实验学习率 0.001、100 次迭代。论文提及可加数值约束，未给出完整的边界实现规则。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2610.41112v2#page=5">式 11–13、算法 2</a> · <a href="https://arxiv.org/pdf/2610.41112v2#page=7">实验配置</a></p>
+</details>
+<h3>HiFlatQuant · 换一组坐标，再量化两边</h3>
+<p>HiFlatQuant 先把激活的各通道重新组合，同时对权重做一套反向组合。两套变化在量化前正好抵消，所以原输出不变；重新组合以后，特别难量化的尖峰可能被分摊开。数学上，就是给激活右乘可逆矩阵 <code>P</code>，给权重的对应乘法左侧乘 <code>P⁻¹</code>。</p>
+<p>“克罗内克分解”（<code>P₁ ⊗ P₂</code>）就是用两个小变换组合出大变换，避免直接学习一张巨大的变换表。论文再加上逐通道缩放 <code>c</code>，用两边量化后的输出拟合原输出。</p>
+<div class="equation"><span>XWᵀ = (XP)(P⁻¹Wᵀ)</span><span>量化路径：Q(XP) · Q(P⁻¹Wᵀ)</span></div>
+<div class="note"><strong>手算 · 保持点积，交换幅值压力</strong><p>令 <code>P = diag(1, 2/3)</code>。<code>xP = [1, 1]</code>，<code>P⁻¹wᵀ = [1, 1.5]ᵀ</code>，点积依然是 2.5。这个对角例子展示逐通道缩放。一般的非对角 P 还能混合特征。</p></div>
+<details class="formula-details">
+<summary>展开 · 克罗内克分解、裁剪与部署开销（首次阅读可跳过）</summary>
+<p>若输入维 <code>n = n₁n₂</code>，把特征重排成 <code>n₁×n₂</code>，分别沿两条轴乘 <code>P₁</code> 和 <code>P₂</code>，权重走逆变换。举例来说，<code>n₁ = n₂ = 64</code> 时，显式大矩阵需 4096² 个参数，两个因子共 2×64² 个。图 2(c) 中还对激活除以 <code>diag(c)</code>、对权重乘回它。</p>
+<p>原 FlatQuant 额外学习权重和激活的裁剪参数。HiFlatQuant 保留线性变换及逐通道缩放，论文实现省去额外的可学习裁剪。量化器本身仍有表示边界。实验用 AdamW，初始学习率 0.001 并衰减，迭代 5 次。“折叠吸收”是部署时把这些变换预先合并进相邻权重；能够合并，就不必在每次推理时单独多做一遍变换，因此实际推理开销取决于能合并多少。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2610.41112v2#page=4">图 2(c)</a> · <a href="https://arxiv.org/pdf/2610.41112v2#page=5">算法 3、式 14</a> · <a href="https://arxiv.org/pdf/2610.41112v2#page=6">裁剪取舍</a></p>
+</details>
+<h3>实验 · 改了多少，付出什么</h3>
+<p>校准用 WikiText2 的 128 个样本，每样本 2048 token。在 Ascend 上模拟 4 位格式（先量化再恢复，用普通浮点继续计算），评测五个模型、七项任务，报告平均准确率百分点差。论文用一致提示词比较各配置。HiGPTQ 和 HiAutoRound 的校准目标是权重，HiFlatQuant 同时优化两边的量化路径。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="校准准确率与成本">
+<table><caption>跨五模型、七任务平均准确率 · 原文表 2、表 3</caption><thead><tr><th>配置</th><th class="num">准确率</th><th class="num">距 BF16</th><th>校准及推理代价</th></tr></thead><tbody>
+<tr><th scope="row">BF16</th><td class="num">73.970%</td><td class="num">—</td><td>参照</td></tr>
+<tr><th scope="row">MXFP4 / NVFP4 直接转换</th><td class="num">69.452% / 72.220%</td><td class="num">−4.518 / −1.750 个百分点</td><td>直接转换对照</td></tr>
+<tr><th scope="row">HiF4 直接转换</th><td class="num">72.804%</td><td class="num">−1.166 个百分点</td><td>直接转换对照</td></tr>
+<tr><th scope="row">HiGPTQ</th><td class="num">73.708%</td><td class="num">−0.262 个百分点</td><td>根据校准数据统计通道关系并分组补偿（逆 Hessian、Cholesky）；论文表 3 记为无额外推理操作。</td></tr>
+<tr><th scope="row">HiAutoRound</th><td class="num">73.420%</td><td class="num">−0.550 个百分点</td><td>权重偏移迭代拟合；论文表 3 记为无额外推理操作。</td></tr>
+<tr><th scope="row">HiFlatQuant</th><td class="num">73.522%</td><td class="num">−0.448 个百分点</td><td>双侧变换与优化；推理代价取决于变换能否预先合并进相邻权重。</td></tr>
+</tbody></table></div>
+<p>例如 Llama3-8B，直接 HiF4 为 73.04%，三种校准方法分别为 74.05%、73.76%、73.69%，BF16 为 74.51%。跨任务均值说明了这批实验的整体差距。校准步数和算法工作量可以比较，论文没有给出这三种方法统一口径的耗时或显存实测。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2610.41112v2#page=6">表 1 · 按模型和任务拆分</a> · <a href="https://arxiv.org/pdf/2610.41112v2#page=7">表 2–3 · 均值与代价</a></p>
+</section>
+<section class="chapter" id="training">
+<h2>Ascend 预训练 · 同一层有三次矩阵乘法</h2>
+<p class="source"><a href="https://arxiv.org/pdf/2604.08826v2#page=1">《HiFloat4 Format for Language Model Pre-training on Ascend NPUs》 · Taghian 等</a></p>
+<p class="lead">推理只要把当前输入算过去。训练还要算损失怎样影响上一层和当前权重。低比特训练的压力来自这两条反向路径，尤其是每步都变化的梯度。</p>
+<p>设 token 数为 M，输入特征数为 K，输出特征数为 N。<code>D = ∂L/∂Y</code> 是线性层输出收到的梯度，激活函数的导数已并入 D。</p>
+<ol class="flow">
+<li><b>前向输出</b><code>X · Wᵀ → Y</code><br><small>(M×K)(K×N) → M×N</small></li>
+<li><b>输入梯度</b><code>D · W → dX</code><br><small>(M×N)(N×K) → M×K</small></li>
+<li><b>权重梯度</b><code>Dᵀ · X → dW</code><br><small>(N×M)(M×K) → N×K</small></li>
+</ol>
+<div class="note"><strong>手算 · 两个 token，两个输入通道，一个输出通道</strong><p>令 <code>X = [[1,1.5],[2,0]]</code>，<code>W = [[1,1]]</code>，<code>D = [[2],[3]]</code>。前向得到 <code>Y = [[2.5],[2]]</code>。反向的 <code>dX = [[2,2],[3,3]]</code>，而 <code>dW = [[2×1+3×2, 2×1.5+3×0]] = [[8,3]]</code>。三次矩阵乘法都是把许多乘积加起来，只是加总的方向不同：前向沿输入特征加，计算输入梯度时沿输出特征加，计算权重梯度时沿 token 加。量化块也是沿某个方向选取的，所以方向一变，哪些数字共用一把尺也会改变。</p></div>
+<p>实验用就近舍入量化前向权重和激活。反向的梯度采用就近或随机舍入，取决于格式与配方。用于计算 <code>dW</code> 的 RHT 会同时变换两个输入矩阵中“要相乘再求和”的那条维度，尽量把尖峰摊平，再做量化；论文采用 64 元素的变换块。FP4 路径覆盖模型内部线性层，包括注意力投影和 FFN 或专家线性层，embedding 和最终输出层除外。表 2 列出的比例为 79.58%（OpenPangu-1B）、76.82%（Llama3-8B）、95.90%（Qwen3-MoE-30B），指按实验路径统计的计算量份额。MoE 可以理解为有 128 位“专家”，每个 token 只请其中 8 位参与计算，所以“模型总参数”和“本次实际使用的参数”不是一回事。论文分别统计专家的参数规模、当前活跃参数及计算份额。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2604.08826v2#page=6">图 2、§4 · 层数据流与 Cube</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=7">表 2、§5 · 覆盖比例和模拟</a></p>
+<h3>四种稳定化手段各解决什么</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="四种训练稳定化手段">
+<table><thead><tr><th>手段</th><th>主要动作</th><th>代价或权衡</th></tr></thead><tbody>
+<tr><th scope="row">TF · 无截断缩放</th><td>调整 MXFP4 的块刻度，让块内最大值落进 E2M1 的可表示范围。</td><td>可避免幅值超界。刻度放大后，小值格距随之变粗。</td></tr>
+<tr><th scope="row">SR · 随机舍入</th><td>在舍入选择里加入随机性。若格点为 1.0 和 1.5，数值 1.125 按 75% / 25% 选两端时，期望仍是 1.125。</td><td>减少系统舍入偏差，同时引入波动。例子说明相邻格点随机舍入的一般原理，论文附录 C.1 描述的是归一化坐标中的加噪再舍入。</td></tr>
+<tr><th scope="row">RHT · 随机 Hadamard 变换</th><td>随机翻转符号后做正交变换，把尖峰能量摊到多个坐标。两边同变换，原点积保持。</td><td>需额外变换。旋转后的分块与量化误差可能改变。</td></tr>
+<tr><th scope="row">PTS · 张量级缩放</th><td>NVFP4 先按整张量的最大绝对值归一，再用 E4M3 块刻度处理张量内部的变化。</td><td>每张量多做一次全局归约和重缩放。该论文将这部分计入稳定化工作的比较。</td></tr>
+</tbody></table></div>
+<details class="formula-details">
+<summary>展开 · RHT 如何保持点积，辅助操作的复杂度从哪里来（首次阅读可跳过）</summary>
+<p>教学例子取随机符号均为 +1，把 <code>a = [8,0]ᵀ</code>、<code>b = [2,0]ᵀ</code> 同乘矩阵 <code>[[1,1],[1,−1]]/√2</code>。两边变成 <code>[8/√2,8/√2]ᵀ</code> 与 <code>[2/√2,2/√2]ᵀ</code>，每项贡献 8，合计还是 16。一般地，令 <code>T = HS</code>，则 <code>(Ta)ᵀ(Tb) = aᵀTᵀTb = aᵀb</code>。能量分散使单个峰值变低，后续量化才引入近似。</p>
+<p>表 1 与附录 D 单列了基线 GEMM 和量化之外的主要辅助计算。一次长度 r 的分块快速 Hadamard 需要约 log₂r 层加减，对 <code>dW</code> 两个操作数共约 <code>M(N+K)log₂r</code>。Quartet II 还在 <code>dX</code> 上做旋转。Metis 则通过低秩分解与残差分别计算（附录 D.3），其中反向重新分解 D 的主要项约为 <code>MN·j</code>，j 为梯度近似秩。这里比较的是运算量模型。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2604.08826v2#page=5">表 1 · 辅助计算</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=14">附录 C–D · SR、RHT 和复杂度</a></p>
+</details>
+<h3>同一训练框架下，收敛需要什么配方</h3>
+<p>实验训练 50B token，序列长 4K。附录 A 列出 AdamW、余弦学习率衰减（10⁻⁴ 到 10⁻⁵）和 warmup（480 / 2,000 / 2,000 步）。相对损失误差用 <code>(FP4 loss − BF16 loss) / BF16 loss</code> 计算，与下游准确率的百分点差是两种口径。</p>
+<ul>
+<li><strong>warmup</strong>：训练刚开始时先使用较小的更新步长，再逐步增大，避免一开始更新过猛。</li>
+<li><strong>消融实验</strong>：每次只加入或去掉一种技巧，观察它到底有没有作用。</li>
+<li><strong>发散</strong>：训练误差失控，模型没有正常学下去。</li>
+<li><strong>种子</strong>：随机过程的初始编号。使用多个种子，可以检查结果是否只是某一次随机运气较好。</li>
+</ul>
+<div class="table-wrap" tabindex="0" role="region" aria-label="预训练相对损失">
+<table><caption>采用各自最佳配方时 · 原文表 3 的相对损失误差 ↓</caption><thead><tr><th>模型</th><th class="num">HiF4<br>RHT</th><th class="num">MXFP4<br>TF + SR + RHT</th><th class="num">NVFP4<br>PTS + SR + RHT</th></tr></thead><tbody>
+<tr><th scope="row">OpenPangu-1B</th><td class="num">1.25%</td><td class="num">1.75%</td><td class="num">1.26%</td></tr>
+<tr><th scope="row">Llama3-8B</th><td class="num">0.85%</td><td class="num">1.44%</td><td class="num">0.99%</td></tr>
+<tr><th scope="row">Qwen3-MoE-30B</th><td class="num">0.88%</td><td class="num">1.55%</td><td class="num">0.99%</td></tr>
+</tbody></table></div>
+<p><strong>消融实验单独看图 4。</strong> OpenPangu-1B 中，HiF4 不加稳定化为 1.55%，加 RHT 后为 1.19%，加入 SR 的组合表现更差。MXFP4 加齐 TF、SR、RHT 为 1.79%。NVFP4 在论文测试的四种无 PTS 配置下均发散，加 PTS 后为 2.00%，加 RHT 后降至 1.42%，再加 SR 到 1.27%。图 4 的 1.19%、1.79%、1.27% 与表 3 最优配方栏的数值不同，分别保留原图与原表的取值。表 3 说明 1B 统计四个种子，大模型各一次运行。</p>
+<p>下游表 4 中，HiF4 的 7 项任务平均准确率比 BF16 低 0.71、0.24、1.18 个百分点（按三个模型排列）。在 Qwen3-MoE-30B 上，NVFP4 的均值差为 −0.91 个百分点。Llama3-8B 的 HiF4 loss 在较早阶段出现两次峰值，随后回到接近 BF16 的轨迹。小差距需结合种子和 50B token 的观察范围看。实验统一省略了 2D 权重量化。</p>
+<div class="note green"><strong>实验测到的是模拟数值行为。</strong><p>论文实际在 Ascend 910B3 上先把数据量化再恢复，随后仍用 BF16 执行 GEMM，而不是让芯片直接执行 4 位矩阵乘法。因此，结果主要说明“这样压缩后训练是否稳定”，并不能直接推出真实设备会快多少、省多少电。§4 讨论的是硬件映射思路，例如 64 个 4 bit 元素正好组成 256 bit 输入、微指数可以用移位处理；这些思路没有给出芯片直接执行 4 位计算时的实测吞吐、延迟、面积或功耗。</p></div>
+<p class="source"><a href="https://arxiv.org/pdf/2604.08826v2#page=8">图 3、表 3 · 训练曲线</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=9">表 4 · 下游任务</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=10">图 4 · 稳定化消融</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=13">附录 A · 训练参数</a></p>
+</section>
+
+<section class="chapter" id="video">
+<h2>Wan2.2 · 把同一套格式用在视频去噪</h2>
+<p class="lead">视频扩散模型反复调用 Transformer，把噪声逐步变成视频。激活会随去噪阶段、提示、空间位置和帧位置变化。把每次送进一层的数据排成一行，同一列就是同一个输入通道。如果某列平时的值接近 1，偶尔冒出一个 64，这个特别大的值就叫离群值。某个输入通道在一次校准里出现尖峰，就有可能拉粗相邻数值的量化格距。</p>
+<ol class="flow">
+<li><b>离线观察</b>用校准样本跑模型，从目标线性层输入收集通道统计。</li>
+<li><b>改写可量化路径</b>将通道缩放折叠进权重，选择量化和保留高精度的部分。</li>
+<li><b>在线生成</b>每步去噪用同样的参数缩放激活，做量化后的线性计算。</li>
+</ol>
+<h3 id="tail-aware">路线一 · 用分位数决定刻度</h3>
+<p class="source"><a href="https://arxiv.org/pdf/2605.26628v1#page=1">《Tail-Aware HiFloat4》 · Feng、Guo 等</a></p>
+<p>这篇沿用 ViDiT-Q 风格的 PTQ 工作流。在两个 Wan2.2 Transformer 中，匹配到的 attention 和 FFN 投影采用 HiF4 模拟量化（fake quantization）：先把数据压缩成低精度，再马上恢复成普通浮点数继续计算，用来模拟低比特带来的误差。每个模块有 400 个量化线性层和 6 个高精度线性层。边界处的嵌入、归一化和输出投影等保留 BF16，默认 0 个完整 Transformer 块保留高精度。文中描述权重按输出通道量化、激活沿特征通道量化。</p>
+<p>额外保存的精简状态记录每层如何缩放和量化。恢复时先加载原始 checkpoint（训练过程中保存的模型参数文件），再按这份状态折叠和量化权重。</p>
+<p>设通道 i 的最大绝对权重为 <code>wᵢ</code>，激活统计为 <code>aᵢ</code>。把校准样本按通道聚合，<code>aᵢ</code> 可用最大绝对值，也可用高分位数。论文中的 <em>channel mask</em> 名字容易误导：它不是一组 0/1 开关，而是一组浮点缩放系数 <code>mᵢ</code>，乘在输入上，权重对应列乘它的倒数。</p>
+<div class="equation"><span>aᵢ = Qₚ({|xⱼ,ᵢ|}ⱼ),     wᵢ = maxₒ |Wₒ,ᵢ|</span><span>mᵢ = wᵢ^α / (aᵢ + ε)^(1−α)</span><span>xWᵀ = (x diag(m)) · (W diag(m)⁻¹)ᵀ</span></div>
+<p>一次极端值偏大时，用最大值得到的 m 较小，更多幅值压力转到权重。分位数是把校准数据从小到大排列后，取某个位置上的值；例如 P90 取约 90% 位置的值。使用高分位数，可以降低单个极端样本对 m 的影响。实时输入仍进入同一套 HiF4 量化，误差由平衡后的两个操作数共同决定。</p>
+<div class="lab">
+<h4>动手 · 保留一个极端值，换一种统计量</h4>
+<p>通道 1 的十个校准幅值是九个 1 和一个 64。通道 2 的校准幅值恒为 1；两列权重幅值均为 1。教学近似取 <code>α = 0.5, ε = 0</code>，90 分位数按排序后第 <code>ceil(0.9×10) = 9</code> 个取值。用第一个例子 <code>x = [1,1.5]</code>、<code>w = [1,1]</code> 做推理。</p>
+<fieldset>
+<legend>切换统计量，观察通道 1 的缩放系数和点积误差</legend>
+<div class="controls">
+<label><input type="radio" name="stat" value="max" checked> 最大值</label>
+<label><input type="radio" name="stat" value="p90"> P90 分位数</label>
+</div>
+</fieldset>
+<div class="table-wrap" tabindex="0" role="region" aria-label="两种校准统计的中间值">
+<table><thead><tr><th>阶段</th><th>激活 x</th><th>权重 w</th></tr></thead><tbody id="calibration-rows">
+<tr><th scope="row">缩放后</th><td>[0.125, 1.5]</td><td>[8, 1]</td></tr><tr><th scope="row">HiF4 重建后</th><td>[0.21875, 1.53125]</td><td>[7.5, 1.25]</td></tr>
+</tbody></table></div>
+<p class="readout" id="calibration-output" aria-live="polite">a₁ = 64，m₁ = 0.125。原点积 2.5 → 量化点积 3.5546875，绝对误差 1.0546875。</p>
+<p class="caption">两个向量各补零到 64 后使用上文量化规则。手算时，切到 P90 后 m₁ = 1，重建点积为 <code>1.09375×0.9375 + 1.53125×0.9375 = 2.4609375</code>。这里的样本、分位数与选取规则都是教学设定。</p>
+</div>
+<p>论文的 BF16 和 W4A4 采用相同生成设置。使用 I2V 接口、固定空白占位图和文本提示，OpenS2V-5M 派生校准集取 16 条，配置为 720×1280、61 帧、40 步、引导系数 3.5、种子 42。论文表 III 对照整个 PTQ 流水线和 BF16，未提供单独把最大值与分位数作对照的评测行，也未在表 I 列出最终 p 或 α。</p>
+<div class="bar-chart" role="group" aria-label="路线一的主体一致性，零到一的分数">
+<strong>主体一致性 · VBench 分数（0–1）</strong>
+<div class="bar-line"><span>BF16</span><span class="track" aria-hidden="true"><span class="fill ref" style="--width:93.31%"></span></span><span class="num">0.9331</span></div>
+<div class="bar-line"><span>HiF4 W4A4</span><span class="track" aria-hidden="true"><span class="fill" style="--width:53.24%"></span></span><span class="num">0.5324</span></div>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Tail-Aware VBench 分数">
+<table><caption>Tail-Aware · 原文表 III</caption><thead><tr><th>VBench 指标 ↑</th><th class="num">BF16</th><th class="num">HiF4 W4A4</th><th class="num">绝对分差</th></tr></thead><tbody>
+<tr><th scope="row">成像质量</th><td class="num">0.7027</td><td class="num">0.6507</td><td class="num">−0.0520</td></tr>
+<tr><th scope="row">美学质量</th><td class="num">0.5456</td><td class="num">0.5458</td><td class="num">+0.0002</td></tr>
+<tr><th scope="row">整体一致性</th><td class="num">0.2263</td><td class="num">0.2308</td><td class="num">+0.0045</td></tr>
+<tr><th scope="row">主体一致性</th><td class="num">0.9331</td><td class="num">0.5324</td><td class="num">−0.4007</td></tr>
+<tr><th scope="row">运动平滑度</th><td class="num">0.9923</td><td class="num">0.9803</td><td class="num">−0.0120</td></tr>
+<tr><th scope="row">不加权平均</th><td class="num">0.6800</td><td class="num">0.5880</td><td class="num">−0.0920</td></tr>
+</tbody></table></div>
+<p>主体一致性的下滑主导了均值损失。图 2 的帧样例可用来对照主体细节、场景构图和动作。作者指出校准覆盖和分位数超参数会影响结果，当前配置未启用 ViDiT-Q 的可选旋转路径。实验关注模拟量化下的生成质量。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2605.26628v1#page=3">算法 1、式 4–9 · 校准与 mask</a> · <a href="https://arxiv.org/pdf/2605.26628v1#page=4">图 1、表 I–II · 流程与设置</a> · <a href="https://arxiv.org/pdf/2605.26628v1#page=5">表 III、图 2 · 质量结果与样例</a></p>
+
+<h3 id="mixed-precision">路线二 · 给残余离群通道留一条高精度支路</h3>
+<p class="source"><a href="https://arxiv.org/pdf/2606.29337v1#page=1">《W4A4 Quantization for Inference on Wan2.2-I2V-A14B》 · Chen、Shi、Liu</a></p>
+<p>这篇聚焦高、低噪声两个 Transformer 的 FFN 线性映射。先用 OpenS2V-5M 校准样本收集输入通道峰值和权重范围。早层示例的激活通道峰值超过 6，而对应权重峰值小于 0.6，深层也仍有长尾。随后做 SmoothQuant，使用系数<code>sⱼ = aⱼ^α / wⱼ^(1−α)</code>，把 <code>X</code> 除以 s、把相应的权重乘 s。报告给出 FFN 上投影常用 α 范围 0.5–0.7。<code>s</code> 在乘法中的方向与第一篇的 <code>m</code> 相反，两个公式各自使用原文的 α 定义。</p>
+<p>折叠后，MixQ 式处理会先找出经常出现特大值的输入通道，为每层把这些少数通道列入静态集合 <code>O</code>，其余通道列入 <code>J</code>。top-k 就是按峰值从大到小选前 k 个；校准完成后名单固定，生成视频时不再重新挑选。论文正文描述最大绝对幅值，式 4 写成 <code>maxₜ xₜ,ⱼ</code>。前向时，对 J 做 W4A4，对 O 做 FP16/BF16 支路，最后把两路结果相加。这样就不必为了少数尖峰，让所有通道都承受更粗的量化刻度。</p>
+<p>实现段描述在 SiLU/GELU 门控后的 FFN 线性层输入上收集统计，并将 O 保存成逐层稀疏索引列表。原 MixQ 在 LLM 解码时可在线预测离群通道，这里用离线固定集合。论文还比较了 32×32 tile（32×32 小方块布局）和 128×1 K-major stripe（沿 K 维连续摆放的条形布局）两种权重摆放方式，分别偏向局部 SNR 和 GEMM 访存顺序。它们不是另一套 HiF4 刻度结构，HiF4 自身的 64 元素分层字段另见前文。</p>
+<div class="equation"><span>原点积 = X[:, J] W[J, :] + X[:, O] W[O, :]   （此处沿用原文 XW 记法）</span><span>运行时 ≈ GEMM(HiF4 bulk) + GEMM(高精度 outlier)</span></div>
+<div class="lab">
+<h4>动手 · 切换第四通道的精度</h4>
+<p>取 <code>x = [1,2,3,32]</code>，<code>w = [1,1,1,1]</code>，教学折叠系数 <code>s = [1,1,1,4]</code>。这里的“折叠”就是预先做逐通道缩放：第四通道原来是 <code>32×1</code>，调整后变成 <code>8×4</code>，乘积仍然是 32，但激活中的尖峰已经从 32 降到 8。前三项仍是 <code>1+2+3 = 6</code>，全精度点积是 38。</p>
+<p>切换第四通道的去向，看看低精度和高精度各贡献多少点积。</p>
+<div class="controls"><label><input type="checkbox" id="use-outlier" checked> 第四通道走高精度支路</label></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="折叠与双路点积的中间值">
+<table><thead><tr><th>路径</th><th>折叠激活 → 重建</th><th>折叠权重 → 重建</th><th class="num">点积</th></tr></thead><tbody id="mix-rows">
+<tr><th scope="row">主体 W4A4</th><td>[1, 2, 3] → [0.875, 2.1875, 3.0625]</td><td>[1, 1, 1] → [0.9375, 0.9375, 0.9375]</td><td class="num">5.7421875</td></tr>
+<tr><th scope="row">第四通道</th><td>[8] → [8]</td><td>[4] → [4]</td><td class="num">32</td></tr>
+</tbody></table></div>
+<p class="readout" id="mix-output" aria-live="polite">两路相加为 37.7421875，距全精度 38 的绝对误差为 0.2578125。</p>
+<p class="caption">取消勾选后，全部 4 个通道一起量化并重新计算共享刻度，输出为 35.9375。此例将主体通道紧凑排布后补零至 64；高精度支路中的 8 和 4 在 FP16 中可精确表示。切换会同时改变分支精度和低比特块成员。</p>
+</div>
+<p>实验报告 VBench I2V 的五项指标，分数括号表示相对 FP16 的变化。比如运动平滑度从 0.9730 到 0.9769，绝对分差为 0.0039，除以 0.9730 得相对约 +0.4%。表 I 给出直接 HiF4 格式转换对照与完整方案。单个部件的独立效果主要靠通道统计和机制分析支持。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="SmoothQuant 加 MixQ 的 VBench I2V 分数">
+<table><caption>双路方案 · 原文表 I</caption><thead><tr><th>VBench I2V 指标 ↑</th><th class="num">FP16</th><th class="num">直接 HiF4</th><th class="num">完整方案</th><th class="num">相对 FP16</th></tr></thead><tbody>
+<tr><th scope="row">美学质量</th><td class="num">0.5445</td><td class="num">0.5173</td><td class="num">0.5274</td><td class="num">−3.1%</td></tr>
+<tr><th scope="row">I2V 主体对齐</th><td class="num">0.9626</td><td class="num">0.9145</td><td class="num">0.9375</td><td class="num">−2.6%</td></tr>
+<tr><th scope="row">成像质量</th><td class="num">0.7086</td><td class="num">0.6732</td><td class="num">0.6936</td><td class="num">−2.1%</td></tr>
+<tr><th scope="row">运动平滑度</th><td class="num">0.9730</td><td class="num">0.9243</td><td class="num">0.9769</td><td class="num">+0.4%</td></tr>
+<tr><th scope="row">主体一致性</th><td class="num">0.9199</td><td class="num">0.8739</td><td class="num">0.8875</td><td class="num">−3.5%</td></tr>
+</tbody></table></div>
+<p>这篇报告按 I2V 协议评估，不提供 T2V 的整体一致性。最大的残余下降是美学质量和主体一致性。论文建议继续探索逐层 α 和 k，或迁移动态离群通道预测。表 I 没有分支耗时和真实设备吞吐数据。</p>
+<p class="source"><a href="https://arxiv.org/pdf/2606.29337v1#page=2">图 2–5、式 1–3 · 尾部与折叠</a> · <a href="https://arxiv.org/pdf/2606.29337v1#page=3">图 6–8、式 4–5 · 拆通道与打包</a> · <a href="https://arxiv.org/pdf/2606.29337v1#page=4">表 I、§V · VBench 与复现入口</a></p>
+</section>
+<section class="chapter" id="synthesis">
+<h2>把五篇论文放回同一条数据流</h2>
+<div class="equation"><span>校准或训练策略 → 进入量化器的值 → 格点与共享刻度 → GEMM → 任务指标</span></div>
+<ul class="paper-map" aria-label="五篇论文各自改变了哪一步">
+<li><a href="#inference">LLM 推理</a><span>换一套量化格式，看线性层、缓存和注意力的误差怎样传到任务指标。</span></li>
+<li><a href="#calibration">LLM 校准</a><span>量化前调整权重、舍入或坐标变换，让层输出接近原值。</span></li>
+<li><a href="#training">Ascend 预训练</a><span>追踪前向和反向的三次 GEMM，看梯度能否稳定传递。</span></li>
+<li><a href="#tail-aware">Wan2.2 分位数校准</a><span>换一种估计通道幅值的方法，改变进入量化器的数。</span></li>
+<li><a href="#mixed-precision">Wan2.2 双路计算</a><span>把少数离群通道分到高精度 GEMM，再合并两路结果。</span></li>
+</ul>
+<div class="table-wrap" tabindex="0" role="region" aria-label="两篇 Wan2.2 论文配置对照">
+<table><caption>Wan2.2 的两个报告怎么对照</caption><thead><tr><th>对照维度</th><th>Tail-Aware</th><th>SmoothQuant + MixQ</th></tr></thead><tbody>
+<tr><th scope="row">校准调整</th><td>高分位数替代最大值，用于通道缩放。</td><td>通道平衡后用固定索引给少数列保留高精度。</td></tr>
+<tr><th scope="row">目标模块</th><td>双 Transformer 内匹配到的 attention 与 FFN 投影。</td><td>重点描述双 Transformer 的 FFN 路径。</td></tr>
+<tr><th scope="row">高精度计算</th><td>边界模块 BF16，保留 0 个完整高精度块。</td><td>离群输入列走窄 FP16/BF16 GEMM 支路。</td></tr>
+<tr><th scope="row">基线与协议</th><td>BF16，固定空白图的 prompt-driven T2V 评测，有整体一致性。</td><td>FP16，VBench I2V，有 I2V 主体对齐。</td></tr>
+<tr><th scope="row">可读出的结论</th><td>同设置下看量化系统与 BF16 的差距。</td><td>同表可比完整方案与直接 HiF4，也可对照 FP16。</td></tr>
+</tbody></table></div>
+<p>两份报告的主体一致性绝对分数对应不同配置和评测协议。比较哪种策略更好，需要在同一基线、输入、量化范围和评测设置上并排运行。</p>
+<h3>下一步读原文</h3>
+<ol>
+<li><strong>推理评估</strong> 先看图 5，再对照附录 D 复算三级刻度。对模型效果，顺着图 6、表 3–4 和表 7–8 区分局部误差与任务指标。 <a href="https://arxiv.org/pdf/2602.12635v1#page=4">2602.12635v1 · 图 5</a></li>
+<li><strong>LLM 校准</strong> 看图 2 的三个子图，找出每种方法改的是剩余权重、舍入参数还是坐标变换，再读算法 1–3。 <a href="https://arxiv.org/pdf/2610.41112v2#page=4">2610.41112v2 · 图 2</a></li>
+<li><strong>预训练</strong> 用图 2 找到前向、dX 和 dW，接着看图 4 的稳定化消融。 <a href="https://arxiv.org/pdf/2604.08826v2#page=6">2604.08826v2 · 图 2</a></li>
+<li><strong>视频分位数路线</strong> 对照算法 1 和图 1，追踪校准统计怎样进入恢复的量化状态。 <a href="https://arxiv.org/pdf/2605.26628v1#page=3">2605.26628v1 · 算法 1</a></li>
+<li><strong>视频双路路线</strong> 对照图 5、式 5 和表 I，核对被拆分的是点积的哪个维度，以及完整方案评测了什么。 <a href="https://arxiv.org/pdf/2606.29337v1#page=2">2606.29337v1 · 图 5</a></li>
+</ol>
+<p class="caption">原文链接指向指定版本的 arXiv PDF，并标注物理页码。教程正文和交互算例可离线使用，打开原文链接需要网络。</p>
+</section>
+</article>
+</main>
+</div>
+<footer><div class="foot-inner">HiFloat4 五篇论文精读 · <a href="#top">回到开头 ↑</a></div></footer>
+
+<script id="arithmetic">
+'use strict';
+
+const SCALE_MIN = 2 ** -48;
+const SCALE_MAX = 1.5 * 2 ** 15;
+
+function hiFloat4(values) {
+  const input = Array.from({length: 64}, (_, i) => values[i] ?? 0);
+  const maxAbs = items => Math.max(...items.map(Math.abs));
+  const a3 = Array.from({length: 16}, (_, i) => maxAbs(input.slice(4 * i, 4 * i + 4)));
+  const a2 = Array.from({length: 8}, (_, i) => Math.max(a3[2 * i], a3[2 * i + 1]));
+  const a1 = Math.max(...a2);
+  const candidate = a1 / 7;
+  const base = Math.min(SCALE_MAX, Math.max(SCALE_MIN, candidate));
+  const scaleStep = 2 ** (Math.floor(Math.log2(base)) - 2);
+  const scale = Math.round(base / scaleStep) * scaleStep;
+  const e2 = a2.map(peak => Number(peak >= 4 * scale));
+  const e3 = a3.map((peak, i) => Number(peak >= 2 * scale * 2 ** e2[Math.floor(i / 2)]));
+  const step = input.map((_, i) => scale * 2 ** (e2[Math.floor(i / 8)] + e3[Math.floor(i / 4)]) / 4);
+  const codes = input.map((value, i) => Math.min(7, Math.floor(Math.abs(value) / step[i] + 0.5)));
+  const rebuilt = input.map((value, i) => codes[i] === 0 ? 0 : Math.sign(value) * codes[i] * step[i]);
+  return {input, a1, a2, a3, candidate, base, scale, e2, e3, step, codes, rebuilt};
+}
+
+function makeBlock(distribution, peak) {
+  if (distribution === 'zero') return Array(64).fill(0);
+  const entries = distribution === 'dense'
+    ? [0, 1.13, -0.63, 0.24, 0.92, -0.88, 0.42, 0.67]
+    : [0, 1.13, -0.63, 0.24, 0.92, -0.63, 0.42, 0.12];
+  const values = Array.from({length: 64}, (_, i) => {
+    const subblock = Math.floor(i / 8);
+    const attenuation = distribution === 'dense' || subblock === 0 ? 1 : 2 ** -(subblock % 3);
+    return entries[i % 8] * attenuation;
+  });
+  values[0] = peak;
+  return values;
+}
+
+const dot = (x, w) => x.reduce((sum, value, i) => sum + value * w[i], 0);
+const quantizedVector = values => hiFloat4(values).rebuilt.slice(0, values.length);
+
+function calibrate(statistic) {
+  const sorted = [...Array(9).fill(1), 64].sort((a, b) => a - b);
+  const rank = statistic === 'p90' ? Math.ceil(0.9 * sorted.length) : sorted.length;
+  const range = sorted[rank - 1];
+  const mask = [1 / Math.sqrt(range), 1];
+  const x = [1, 1.5].map((value, i) => value * mask[i]);
+  const w = [1, 1].map((value, i) => value / mask[i]);
+  const qx = quantizedVector(x);
+  const qw = quantizedVector(w);
+  return {range, mask, x, w, qx, qw, exact: dot(x, w), quantized: dot(qx, qw)};
+}
+
+function splitDot(useOutlier) {
+  const scaling = [1, 1, 1, 4];
+  const x = [1, 2, 3, 32].map((value, i) => value / scaling[i]);
+  const w = [1, 1, 1, 1].map((value, i) => value * scaling[i]);
+  const count = useOutlier ? 3 : 4;
+  const bulkX = x.slice(0, count);
+  const bulkW = w.slice(0, count);
+  const qx = quantizedVector(bulkX);
+  const qw = quantizedVector(bulkW);
+  const bulk = dot(qx, qw);
+  const exactBulk = dot(x.slice(0, 3), w.slice(0, 3));
+  const exactOutlier = x[3] * w[3];
+  const outlier = useOutlier ? exactOutlier : 0;
+  return {bulkX, bulkW, qx, qw, bulk, outlier, exactBulk, exactOutlier, exact: dot(x, w), quantized: bulk + outlier};
+}
+</script>
+<script>
+'use strict';
+
+const get = id => document.getElementById(id);
+const put = (id, value) => { get(id).textContent = value; };
+const concise = value => String(Number(value.toPrecision(7)));
+const signed = value => concise(value).replace('-', '−');
+const vec = values => '[' + values.map(value => String(value).replace('-', '−')).join(', ') + ']';
+const peaks = [-7, 0, 0.5, 1, 3.5, 7, 9, 14, 28, 64, 256, 1000000];
+const peak = get('peak');
+const distribution = get('distribution');
+const inspector = get('inspect-index');
+
+function showCell(block) {
+  const i = Number(inspector.value) - 1;
+  if (!Number.isInteger(i) || i < 0 || i >= 64) {
+    put('cell-info', '请输入 1 到 64 的整数。');
+    return;
+  }
+  const signBit = Number(block.input[i] < 0 && block.codes[i] !== 0);
+  put('cell-info', '原值 ' + signed(block.input[i]) + '，符号位 ' + signBit
+    + '，幅值码 ' + block.codes[i] + '（' + signBit + ' ' + block.codes[i].toString(2).padStart(3, '0')
+    + '），步长 ' + signed(block.step[i]) + '，重建 ' + signed(block.rebuilt[i])
+    + '，误差（重建 − 原值）' + signed(block.rebuilt[i] - block.input[i]) + '。');
+}
+
+function renderBlock() {
+  const selected = distribution.value;
+  const value = selected === 'zero' ? 0 : peaks[Number(peak.value)];
+  const block = hiFloat4(makeBlock(selected, value));
+  const absolute = block.input.map((x, i) => Math.abs(x - block.rebuilt[i]));
+  const mean = absolute.reduce((a, b) => a + b, 0) / absolute.length;
+  peak.disabled = selected === 'zero';
+  peak.setAttribute('aria-valuetext', signed(value));
+  put('peak-value', signed(value));
+  put('block-summary', '整块 A₁ = ' + signed(block.a1)
+    + '，除以 7 得 ' + signed(block.candidate) + '，检查上下限后为 ' + signed(block.base)
+    + '，最近的可保存刻度 S₁ = ' + signed(block.scale)
+    + '，平均绝对误差 ' + signed(mean) + '，最大绝对误差 ' + signed(Math.max(...absolute)) + '。');
+
+  // Keep the other 63 inputs fixed so only the peak changes between blocks.
+  const reference = hiFloat4(makeBlock(selected, 0));
+  const changes = [];
+  for (let i = 1; i < 4; i++) {
+    if (reference.rebuilt[i] !== block.rebuilt[i]) {
+      changes.push('第 ' + (i + 1) + ' 个：' + signed(reference.rebuilt[i]) + ' → ' + signed(block.rebuilt[i]));
+    }
+  }
+  put('block-observation', '与第一个值为 0 时相比，' + (changes.length
+    ? '同组重建值有变化的是' + changes.join('，') + '。'
+    : '第 2–4 个数的重建值均未改变。'));
+  get('block-observation').hidden = false;
+
+  let clusters = '';
+  for (let group = 0; group < 8; group++) {
+    const start = 8 * group;
+    clusters += '<div class="cluster"><b class="cluster-head">元素 ' + (start + 1) + '–' + (start + 8)
+      + ' · A₂ ' + signed(block.a2[group]) + ' · e₂ ' + block.e2[group] + '</b>';
+    for (let subgroup = 0; subgroup < 2; subgroup++) {
+      const quartet = 2 * group + subgroup;
+      const first = 4 * quartet;
+      clusters += '<div class="quartet"><span class="quartet-head">A₃ ' + signed(block.a3[quartet])
+        + ' · e₃ ' + block.e3[quartet] + ' · Δ ' + signed(block.step[first])
+        + '</span><div class="bitset">';
+      for (let i = first; i < first + 4; i++) {
+        const input = signed(block.input[i]);
+        const result = signed(block.rebuilt[i]);
+        clusters += '<div class="tile' + (i === 0 ? ' peak' : '') + '" title="元素 ' + (i + 1)
+          + '，原值 ' + input + '，重建 ' + result + '，幅值码 ' + block.codes[i] + '，绝对误差 '
+          + signed(absolute[i]) + '"><span>' + input + '</span><b>' + result + '</b></div>';
+      }
+      clusters += '</div></div>';
+    }
+    clusters += '</div>';
+  }
+  get('block-view').innerHTML = clusters;
+  return block;
+}
+
+function renderCalibration() {
+  const result = calibrate(document.querySelector('input[name="stat"]:checked').value);
+  get('calibration-rows').innerHTML = '<tr><th scope="row">缩放后</th><td>' + vec(result.x)
+    + '</td><td>' + vec(result.w) + '</td></tr><tr><th scope="row">HiF4 重建后</th><td>'
+    + vec(result.qx) + '</td><td>' + vec(result.qw) + '</td></tr>';
+  put('calibration-output', '通道 1 的校准幅值 a₁ = ' + result.range + '，m₁ = ' + result.mask[0]
+    + '。通道 1 激活乘 ' + result.mask[0] + '，权重乘 ' + 1 / result.mask[0]
+    + '。缩放前后全精度点积均为 ' + result.exact + '，量化点积 ' + result.quantized
+    + '，绝对误差 ' + Math.abs(result.quantized - result.exact) + '。');
+}
+
+function renderMix() {
+  const separate = get('use-outlier').checked;
+  const result = splitDot(separate);
+  const mainRow = '<tr><th scope="row">' + (separate ? '主体 W4A4' : '全通道 W4A4')
+    + '</th><td>' + vec(result.bulkX) + ' → ' + vec(result.qx) + '</td><td>' + vec(result.bulkW)
+    + ' → ' + vec(result.qw) + '</td><td class="num">' + result.bulk + '</td></tr>';
+  get('mix-rows').innerHTML = mainRow + (separate
+    ? '<tr><th scope="row">第四通道</th><td>[8] → [8]</td><td>[4] → [4]</td><td class="num">' + result.outlier + '</td></tr>'
+    : '');
+  put('mix-output', (separate ? '主体 ' + result.bulk + ' + 第四通道 ' + result.outlier + ' = ' : '四个通道全部进入 W4A4，点积为 ') + result.quantized
+    + '，距全精度 ' + result.exact + ' 的绝对误差为 ' + Math.abs(result.quantized - result.exact) + '。');
+}
+
+function loadBlock(firstValue, elementNumber) {
+  distribution.value = 'tail';
+  peak.value = peaks.indexOf(firstValue);
+  inspector.value = elementNumber;
+  currentBlock = renderBlock();
+  showCell(currentBlock);
+}
+
+peak.max = peaks.length - 1;
+let currentBlock;
+loadBlock(7, 1);
+for (const element of [distribution, peak]) {
+  element.addEventListener('input', () => {
+    currentBlock = renderBlock();
+    showCell(currentBlock);
+  });
+}
+inspector.addEventListener('input', () => showCell(currentBlock));
+get('reset-block').addEventListener('click', () => loadBlock(7, 1));
+get('try-nine').hidden = false;
+get('try-nine').addEventListener('click', () => {
+  loadBlock(9, 2);
+  inspector.focus();
+});
+document.querySelectorAll('input[name="stat"]').forEach(input => input.addEventListener('change', renderCalibration));
+get('use-outlier').addEventListener('change', renderMix);
+renderCalibration();
+renderMix();
+
+const chapterNav = get('chapter-nav');
+const tocToggle = get('toc-toggle');
+const narrowScreen = matchMedia('(max-width:670px)');
+function syncMenu() {
+  tocToggle.hidden = !narrowScreen.matches;
+  tocToggle.setAttribute('aria-expanded', 'false');
+}
+syncMenu();
+narrowScreen.addEventListener('change', syncMenu);
+tocToggle.addEventListener('click', () => {
+  tocToggle.setAttribute('aria-expanded', String(tocToggle.getAttribute('aria-expanded') !== 'true'));
+});
+
+const sections = [...chapterNav.querySelectorAll('a')].map(link => ({
+  link, target: get(link.hash.slice(1))
+}));
+chapterNav.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (!link || !narrowScreen.matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  tocToggle.setAttribute('aria-expanded', 'false');
+  const target = get(link.hash.slice(1));
+  target.tabIndex = -1;
+  target.focus({preventScroll:true});
+});
+let active = null;
+let pending = false;
+function updateSection() {
+  pending = false;
+  let current = sections[0].link;
+  for (const {link, target} of sections) {
+    if (target.getBoundingClientRect().top > 40) break;
+    current = link;
+  }
+  if (current === active) return;
+  if (active) active.removeAttribute('aria-current');
+  current.setAttribute('aria-current', 'location');
+  active = current;
+}
+function queueSectionUpdate() {
+  if (!pending) {
+    pending = true;
+    requestAnimationFrame(updateSection);
+  }
+}
+window.addEventListener('scroll', queueSectionUpdate, {passive:true});
+window.addEventListener('resize', queueSectionUpdate);
+window.addEventListener('pageshow', queueSectionUpdate);
+new ResizeObserver(queueSectionUpdate).observe(document.querySelector('article'));
+updateSection();
+</script>
+<script id="quant-movie-controller">
+(() => {
+'use strict';
+
+const root = document.getElementById('quant-movie');
+if (!root) return;
+
+const steps = [
+  {
+    title: '第 1 步｜先看 4 个原始数字',
+    caption: '这 4 个数是 7、1.13、−0.63、0.24。接下来每个数都会经过同一条流水线，紫色标签表示它走到哪一步。',
+    show: 0, position: 0, tokens: ['7', '1.13', '−0.63', '0.24']
+  },
+  {
+    title: '第 2 步｜选一把每格 1 的尺',
+    caption: '现在规定相邻格子相隔 1，所以可选数字是 …−1、0、1、2…。7 已经在格子上，另外三个数需要寻找最近的格子。',
+    show: 0, position: 0, tokens: ['7', '1.13', '−0.63', '0.24']
+  },
+  {
+    title: '第 3 步｜每个数落到最近的格子',
+    caption: '1.13 最近的是 1，−0.63 最近的是 −1，0.24 最近的是 0。原数被格子上的近似值代替，这就是量化。',
+    show: 1, position: 1, tokens: ['7', '1', '−1', '0']
+  },
+  {
+    title: '第 4 步｜把结果转成 4 bit',
+    caption: '每个编码只有 4 位：第 1 位记录正负，0 为正、1 为负；后 3 位记录格子编号 q。例如 0 111 表示“正数，编号 7”。',
+    show: 2, position: 2, tokens: ['0 111', '0 001', '1 001', '0 000']
+  },
+  {
+    title: '第 5 步｜用编码和刻度还原数字',
+    caption: '还原时先算 q × Δ，再加上正负。这里 Δ = 1，所以 0 111 还原为 7，1 001 还原为 −1，0 000 还原为 0。',
+    show: 3, position: 3, tokens: ['7', '1', '−1', '0']
+  },
+  {
+    title: '第 6 步｜比较还原值和原值',
+    caption: '误差按“还原值 − 原值”计算。4 个误差是 0、−0.13、−0.37、−0.24，绝对误差合计 0.74。压缩后的数能继续计算，但已经与原数不完全相同。',
+    show: 3, position: 3, tokens: ['7', '1', '−1', '0']
+  },
+  {
+    title: '第 7 步｜同一块的另一组，能用更细的尺子',
+    caption: '刚才 4 个数用步长 1，紧接着的 4 个数用步长 0.5。它们仍在同一个 64 数块里，共用基础刻度 S₁ = 1，只是 e₂、e₃ 两个开关的组合不同。',
+    show: 3, position: 3, tokens: ['7', '1', '−1', '0']
+  }
+];
+
+const lanes = [...root.querySelectorAll('.movie-lane')];
+const cells = lanes.map(lane => [...lane.querySelectorAll('.movie-cell')]);
+const tokens = lanes.map(lane => lane.querySelector('.movie-token'));
+const previousButton = document.getElementById('movie-prev');
+const playButton = document.getElementById('movie-play');
+const nextButton = document.getElementById('movie-next');
+const progress = document.getElementById('movie-progress');
+const progressValue = document.getElementById('movie-progress-value');
+const title = document.getElementById('movie-step-title');
+const caption = document.getElementById('movie-caption');
+const ruler = document.getElementById('movie-ruler');
+const errors = document.getElementById('movie-errors');
+const compare = document.getElementById('movie-compare');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let current = 0;
+let timer = null;
+let playing = false;
+
+const strip = document.getElementById('movie-block-strip');
+const fragment = document.createDocumentFragment();
+for (let i = 0; i < 64; i++) {
+  const item = document.createElement('i');
+  if (i < 4) item.className = 'group-a';
+  else if (i < 8) item.className = 'group-b';
+  fragment.appendChild(item);
+}
+strip.appendChild(fragment);
+
+function moveTokens(previous, state, animate) {
+  const from = `translateX(${steps[previous].position * 100}%)`;
+  const to = `translateX(${state.position * 100}%)`;
+  tokens.forEach((token, index) => {
+    token.getAnimations().forEach(animation => animation.cancel());
+    token.style.transform = to;
+    const label = token.querySelector('span');
+    if (label.textContent !== state.tokens[index]) label.textContent = state.tokens[index];
+    if (animate && from !== to && !reducedMotion.matches) {
+      token.animate(
+        [{transform: from}, {transform: to}],
+        {duration: 520, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both', iterations: 1}
+      );
+    }
+  });
+}
+
+function render(next, animate = true) {
+  const previous = current;
+  current = Math.max(0, Math.min(steps.length - 1, Number(next)));
+  const state = steps[current];
+  root.dataset.step = String(current);
+  title.textContent = state.title;
+  caption.textContent = state.caption;
+  ruler.hidden = current < 1;
+  errors.hidden = current < 5;
+  compare.hidden = current < 6;
+  progress.value = String(current);
+  progressValue.textContent = `${current + 1} / ${steps.length}`;
+  previousButton.disabled = current === 0;
+  nextButton.disabled = current === steps.length - 1;
+  cells.forEach(row => {
+    row.forEach((cell, columnIndex) => {
+      const visible = columnIndex <= state.show;
+      cell.classList.toggle('done', visible);
+      cell.classList.toggle('active', columnIndex === state.position);
+      cell.setAttribute('aria-hidden', String(!visible));
+    });
+  });
+  moveTokens(previous, state, animate);
+  root.dispatchEvent(new CustomEvent('quantmoviechange', {detail: {step: current}}));
+}
+
+function stopPlayback() {
+  playing = false;
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+  playButton.textContent = current === steps.length - 1 ? '↻ 重新播放' : '▶ 继续播放';
+  playButton.setAttribute('aria-pressed', 'false');
+}
+
+function schedule() {
+  if (!playing) return;
+  if (current >= steps.length - 1) {
+    stopPlayback();
+    return;
+  }
+  timer = setTimeout(() => {
+    render(current + 1);
+    schedule();
+  }, 2600);
+}
+
+playButton.addEventListener('click', () => {
+  if (playing) {
+    stopPlayback();
+    return;
+  }
+  if (current === steps.length - 1) render(0, false);
+  playing = true;
+  playButton.textContent = '⏸ 暂停';
+  playButton.setAttribute('aria-pressed', 'true');
+  schedule();
+});
+previousButton.addEventListener('click', () => {
+  stopPlayback();
+  render(current - 1);
+});
+nextButton.addEventListener('click', () => {
+  stopPlayback();
+  render(current + 1);
+});
+progress.addEventListener('input', () => {
+  stopPlayback();
+  render(Number(progress.value));
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && playing) stopPlayback();
+});
+
+playButton.setAttribute('aria-pressed', 'false');
+render(0, false);
+})();
+</script>
+</body>
+</html>
