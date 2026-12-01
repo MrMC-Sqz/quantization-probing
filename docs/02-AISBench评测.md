@@ -15,7 +15,7 @@ curl -fsS "http://${MODEL_HOST}:${MODEL_PORT}/v1/models"
 BATCH_SIZE=1 ./scripts/run-aisbench.sh gpqa results/try-gpqa 1
 ~~~
 
-第一条 curl 的返回里应当能找到服务名 `dsv41`。最后一条命令里的 `gpqa` 选题库、提示模板和评分器；末尾的 `1` 只发一道题。脚本通过聊天接口访问服务，把实际命令和日志保存在新的输出目录。服务到底是原生还是 HiF4，看[启动时的两个开关](01-建立对照.md)。[运行脚本](../scripts/run-aisbench.sh)
+第一条 curl 的返回里应当能找到服务名 `dsv41`。最后一条命令里的 `gpqa` 选题库、提示模板和评分器；末尾的 `1` 只发一道题。脚本通过聊天接口访问服务，把实际命令和日志保存在新的输出目录。服务到底是原生还是 HiF4，看[服务启动开关](01-建立对照.md)。[运行脚本](../scripts/run-aisbench.sh)
 
 ## 答错了，先读哪份文件？
 

@@ -29,9 +29,22 @@ h2{font-size:22px;letter-spacing:-.025em}h3{font-size:18px}code,.precision,.key{
 details{margin-top:14px;color:var(--muted);font-size:14px}summary{width:fit-content;cursor:pointer;color:var(--ocean)}details p{margin:8px 0}a{color:var(--ocean);text-underline-offset:3px}a+a{margin-left:14px}
 @media(max-width:850px){.cutaway{grid-template-columns:185px 1fr}.expert{padding:15px}.stages{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}.project{padding:10px}.tree{padding:16px 8px}}
 @media(max-width:640px){main{padding:16px 12px 25px}.flow{grid-template-columns:1fr 56px 1.4fr}.system{padding:9px}.system strong{font-size:15px}.system span{font-size:12px;display:block}.wire{font-size:11px}.runs{margin-left:65%}.modelHead{display:block;padding:12px}.modelHead h2{font-size:18px}.cutaway{display:block}.tree{border-right:0;border-bottom:1px solid var(--line)}.tree h3{font-size:15px;margin:0}.branches,.branches ul{padding-left:11px}.branches li{padding-top:3px;padding-bottom:2px}.branches small{display:inline;margin-left:6px}.expert,.inspect{padding:14px}.ports{grid-template-columns:1fr;gap:12px}.key{font-size:16px}.field{font-size:13px}.stages{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)}.gate{font-size:12px}.project{padding:8px}.field{flex-wrap:wrap}.precision{white-space:nowrap}.modelHead span{font-size:13px}.inspect h3 span{display:block;margin-left:0}}
+.wiring{margin-top:22px;border-top:3px solid var(--ocean);padding-top:14px}
+#route-summary{color:var(--muted);margin:4px 0 14px}
+.chain{list-style:none;margin:0;padding:0;display:flex;gap:16px}
+.chain li,.operands article{position:relative;flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:12px 14px}
+.chain li+li:before{content:"→";position:absolute;left:-16px;top:14px;color:var(--ocean)}
+.wiring a,.snippet{overflow-wrap:anywhere}
+.wiring p{font-size:14px}.chain li p,.operands article p{margin:5px 0}
+.wiring a{font:600 13px/1.5 var(--mono);color:var(--ocean)}
+.snippet{display:block;margin-top:8px;padding:6px 8px;border-radius:4px;background:#e8eee9;font:13px/1.5 var(--mono)}
+#math-step{margin-top:16px}#math-step h3{margin-bottom:7px}
+.operands{display:flex;gap:16px}.operands strong{color:var(--rust)}
+.join{margin-top:8px!important;border-radius:5px;padding:8px 12px;background:var(--tealwash)}
+@media(max-width:640px){.chain,.operands{flex-direction:column}.chain li+li:before{content:"↓";left:16px;top:-20px}.wiring h2{font-size:20px}}
 </style></head>
 <body><main>
-<header><h1>HiF4 穿刺在模型的哪里？</h1><p>沿一道题走进模型，再放大路由专家里的两次乘法。</p></header>
+<header><h1>HiF4 穿刺在模型的哪里？</h1><p>沿一道题走进路由专家，看 vLLM-Ascend 在哪一步选中 HiF4，又在哪里改动乘法的输入。</p></header>
 <section aria-label="评测请求与推理服务">
 <div class="flow"><div class="system"><strong>AISBench</strong><span>读题、发请求、给答案评分</span></div><div class="wire">题目 →<br>← 回答</div><div class="system"><strong>vLLM + vLLM-Ascend</strong><span>提供推理服务，按配置选择专家的计算方法，在昇腾 NPU 上运行</span></div></div>
 <div class="runs">↓ 加载并运行</div>
@@ -40,7 +53,7 @@ details{margin-top:14px;color:var(--muted);font-size:14px}summary{width:fit-cont
 <div class="modelHead"><h2 id="model-title">DeepSeek-V4.1-Flash</h2><span>552B · 取一个模型层看</span></div>
 <div class="cutaway"><aside class="tree"><h3>模型层里的模块</h3>
 <ul class="branches"><li>Attention<small>注意力与缓存</small></li><li>MoE<ul><li>Router<small>为 token 选择专家</small></li><li>共享专家<small>W8A8 · MXFP8</small></li><li><span class="selected">路由专家</span><small>展开一个被选中的专家</small></li></ul></li></ul></aside>
-<div class="expert"><div class="headrow"><h3>路由专家内部</h3><div class="modes" role="group" aria-label="比较实验配方"><button data-mode="native" aria-pressed="false">原生</button><button data-mode="legacy" aria-pressed="false">旧版入口</button><button data-mode="probe" aria-pressed="true">完整 HiF4</button></div></div>
+<div class="expert"><div class="headrow"><h3>路由专家内部</h3><div class="modes" role="group" aria-label="比较实验配方"><button data-mode="native" aria-pressed="false">原生</button><button data-mode="probe" aria-pressed="true">完整 HiF4</button></div></div>
 <p id="recipe" aria-live="polite"></p>
 <div class="stages" role="group" aria-label="选择要放大的乘法">
 <button class="project" data-proj="w13" aria-pressed="true"><strong>第一次乘法</strong><span class="key">w13 · gate/up</span><span class="shape">5120 → 4608 维</span><span class="field first">激活 A <span class="precision a">HiF4</span></span><span class="field">权重 W <span class="precision w">HiF4</span></span></button>
@@ -50,12 +63,39 @@ details{margin-top:14px;color:var(--muted);font-size:14px}summary{width:fit-cont
 <section class="inspect" aria-live="polite" aria-atomic="true"><h3 id="detail-title"></h3>
 <div class="ports"><div class="port"><label>输入激活 A</label><strong id="act-path"></strong><small id="act-detail"></small></div><div class="port"><label>专家权重 W</label><strong id="weight-path"></strong><small id="weight-detail"></small></div></div>
 <p id="multiply"></p></section></section>
-<details><summary>对照实际代码</summary><p id="source-note"></p><div id="sources"></div></details>
+<section class="wiring" aria-labelledby="wiring-title">
+<h2 id="wiring-title">这次推理走过哪些代码？</h2>
+<p id="route-summary" aria-live="polite"></p>
+<ol class="chain">
+<li><h3>读启动开关</h3>
+<a data-source="routing.patch#L19">ascend_config.py</a>
+<p>在 AscendConfig 增加一个布尔字段，服务从 <code>--additional-config</code> 读取它。</p>
+<code class="snippet" id="switch-code"></code></li>
+<li><h3>给路由专家选实现</h3>
+<a data-source="routing.patch#L69-L84">fp8_config.py</a>
+<p id="method-detail"></p>
+<code class="snippet" id="method-code"></code></li>
+<li id="scheme-step"><h3>接上两次乘法</h3>
+<a id="scheme-link">hif4_routed.py</a>
+<p>新增专家类。<code>quant_type = NONE</code> 让 token 按 BF16 分发；<code>fused_activations</code> 设为空，让框架拆开调用两次乘法，中间沿用原有门控。</p>
+<code class="snippet" id="scheme-code"></code></li>
+</ol>
+<div id="math-step"><h3>乘法前，两份输入在这里汇合</h3>
+<div class="operands">
+<article><strong>激活 A</strong><p>新增 <a data-quant="hif4_routed_reference.py#L36-L56">hif4_routed_reference.py</a>。在 grouped_linear 第 39 行对当前投影的输入做一次舍入。</p>
+<code class="snippet">x = fake_quant_hif4_bf16(x)</code>
+<p>舍入规则写在 <a data-quant="hif4_fake_quant.py#L28-L54">hif4_fake_quant.py</a>，沿最后一维分组，再重建为 BF16。</p></article>
+<article><strong>权重 W</strong><p>新增 <a data-quant="hif4_weight_kernel.py#L7-L45">hif4_weight_kernel.py</a>。当前专家要做乘法时，NPU 内核才把它的 MXFP4 权重解码、按 HiF4 舍入。</p>
+<code class="snippet">reconstruct_hif4_weight(packed, scales)</code>
+<p>内核返回本次投影所用的 BF16 权重矩阵。</p></article>
+</div>
+<p class="join"><b>↓ 交给乘法</b>　<a data-quant="hif4_routed_reference.py#L23-L25">expert_linear 第 25 行</a>同时用到上面两份重建值。</p>
+</div>
+</section>
 </main>
 <script>
 const modes = {
   native: {recipe:"原生服务在两次乘法中使用 MXFP8 激活和 MXFP4 权重。", a:"MXFP8", w:"MXFP4"},
-  legacy: {recipe:"Router 选完专家，先在入口多做一次 HiF4 舍入。随后两次乘法仍走原生路径。", a:"MXFP8", w:"MXFP4"},
   probe: {recipe:"下列箭头对比原生与实验精度。点一次乘法，看它实际收到什么。", a:"HiF4", w:"HiF4"}
 };
 const projections = {
@@ -68,7 +108,7 @@ const quantDir = "vllm-ascend/vllm_ascend/quantization/";
 const id = name => document.getElementById(name);
 let mode="probe", proj="w13";
 function render(){
-  const m=modes[mode], p=projections[proj], full=mode==="probe", oldEntry=mode==="legacy" && proj==="w13";
+  const m=modes[mode], p=projections[proj], full=mode==="probe";
   for(const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode===mode));
   for(const b of document.querySelectorAll("[data-proj]")) b.setAttribute("aria-pressed", String(b.dataset.proj===proj));
   for(const n of document.querySelectorAll(".precision.a")) n.textContent=full?"MXFP8 → HiF4":m.a;
@@ -77,15 +117,31 @@ function render(){
   id("recipe").textContent=m.recipe;
   id("detail-title").textContent=p.title+" · "+proj;
   const dim=document.createElement("span");dim.textContent="每个 token 输入 "+p.width+" 个数";id("detail-title").append(dim);
-  id("act-path").textContent=p.input+(full?" → HiF4 → BF16":oldEntry?"（入口 HiF4）→ MXFP8":" → MXFP8");
-  id("act-detail").textContent=full?(proj==="w13"?"第 39 行把分发后的输入按 HiF4 舍入。":"又走到第 39 行，这回舍入的是门控产生的新数。"):oldEntry?"进入原生专家计算之前，已在入口额外舍入一次。":"本次乘法按原生 MXFP8 处理输入。";
+  id("act-path").textContent=p.input+(full?" → HiF4 → BF16":" → MXFP8");
+  id("act-detail").textContent=full?(proj==="w13"?"第 39 行把分发后的输入按 HiF4 舍入。":"又走到第 39 行，这回舍入的是门控产生的新数。"):"本次乘法按原生 MXFP8 处理输入。";
   id("weight-path").textContent=full?"MXFP4 → 解码 → HiF4 → BF16":"发布的 MXFP4 权重";
   id("weight-detail").textContent=proj+" 的逻辑形状为 "+p.shape+(full?"，在这个专家用到它时重建。":"。");
   id("multiply").textContent=(full?"两份经过 HiF4 舍入的 BF16 张量交给 F.linear":"原生专家乘法使用 W4A8")+"，得到 "+p.output+"。";
-  id("source-note").textContent=full?"完整实验由 fp8_config 选择 HiF4RoutedReference。两次投影都调用 grouped_linear，再由 expert_linear 取权重做乘法。":mode==="legacy"?"旧开关接在 routed_experts.py 的专家选择之后。打开这个开关时，两次投影继续使用原生方法。":"完整实验开关关闭时，fp8_config 为 FP4 专家选择 ds_w4a8_moe。";
-  const links=full?[["投影入口",quantDir+"methods/w4a8/hif4_routed.py"+(proj==="w13"?"#L34-L35":"#L42-L43")],["激活舍入",quantDir+"hif4_routed_reference.py#L39"],["权重与乘法",quantDir+"hif4_routed_reference.py#L23-L25"],["HiF4 公式",quantDir+"hif4_fake_quant.py#L35-L54"]]:[[mode==="legacy"?"旧入口补丁":"原生分派","routing.patch"+(mode==="legacy"?"#L51-L61":"#L75-L85")]];
-  id("sources").replaceChildren(...links.map(([name,path])=>{const a=document.createElement("a");a.href=codeBase+path;a.textContent=name;return a;}));
+  id("route-summary").textContent = full
+    ? "两个框架文件负责读取开关、选择方法。服务收到 token 后，新接入的专家类才开始处理这次投影。"
+    : "启动时读取同一个开关。它关闭时，FP4 路由专家走框架的原生 W4A8 方法。";
+  id("switch-code").textContent = "enable_dsv41_hif4_routed_w4a4 = " + (full ? "true" : "false");
+  id("method-detail").textContent = full
+    ? "在 get_quant_method 增加一个分支。遇到符合条件的 V4.1 FP4 专家层，把新方法交给框架。"
+    : "get_quant_method 走已注册的原生 FP4 专家路径。";
+  id("method-code").textContent = full
+    ? "AscendFusedMoEMethod(HiF4RoutedReference(), layer.moe_config)"
+    : 'get_scheme_class(FP8_METHOD, "ds_w4a8_moe")';
+  id("scheme-step").hidden = !full;
+  id("math-step").hidden = !full;
+  const first = proj === "w13";
+  id("scheme-link").href = codeBase + quantDir + "methods/w4a8/hif4_routed.py" + (first ? "#L10-L35" : "#L37-L43");
+  id("scheme-code").textContent = first
+    ? "apply_gmm1 → _project(…, “w13”) → grouped_linear"
+    : "apply_gmm2 → _project(…, “w2”) → grouped_linear";
 }
+for (const link of document.querySelectorAll("[data-source]")) link.href = codeBase + link.dataset.source;
+for (const link of document.querySelectorAll("[data-quant]")) link.href = codeBase + quantDir + link.dataset.quant;
 for(const b of document.querySelectorAll("[data-mode]")) b.addEventListener("click",()=>{mode=b.dataset.mode;render();});
 for(const b of document.querySelectorAll("[data-proj]")) b.addEventListener("click",()=>{proj=b.dataset.proj;render();});
 render();
