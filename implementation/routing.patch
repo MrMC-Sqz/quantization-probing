@@ -1,0 +1,85 @@
+diff --git a/vllm_ascend/ascend_config.py b/vllm_ascend/ascend_config.py
+index c3f38aad4..bfa4e44c6 100644
+--- a/vllm_ascend/ascend_config.py
++++ b/vllm_ascend/ascend_config.py
+@@ -553,6 +553,7 @@ class AscendConfig:
+             "multistream_dsv4_dsa_overlap": true,
+             "multistream_engram_overlap": true,
+             "enable_prefill_mc2": false,
++            "enable_dsv41_hif4_fake_quant": false,
+             "multistream_overlap_shared_expert": false,
+             "enable_kv_nz": false,
+             "kv_trace": {"enabled": false, "action": "log"},
+@@ -696,6 +697,9 @@ class AscendConfig:
+         )
+     )
+     enable_prefill_mc2: bool = False
++    # Emulate HiF4 on DeepSeek V4.1 routed-expert inputs for accuracy studies.
++    enable_dsv41_hif4_fake_quant: bool = False
++    enable_dsv41_hif4_routed_w4a4: bool = False
+     multistream_overlap_shared_expert: bool = False
+     enable_kv_nz: bool = False
+     kv_trace: KVTraceConfig = dataclasses.field(default_factory=KVTraceConfig)
+diff --git a/vllm_ascend/ops/fused_moe/routed_experts.py b/vllm_ascend/ops/fused_moe/routed_experts.py
+index 29d9d0040..1d3e2a0de 100644
+--- a/vllm_ascend/ops/fused_moe/routed_experts.py
++++ b/vllm_ascend/ops/fused_moe/routed_experts.py
+@@ -48,6 +48,7 @@ from vllm_ascend.ops.fused_moe.moe_comm_method import (
+ )
+ from vllm_ascend.ops.fused_moe.moe_utils import get_moe_num_logical_experts
+ from vllm_ascend.ops.fused_moe.prepare_finalize import PrepareAndFinalizeWithAllGather
++from vllm_ascend.quantization.hif4_fake_quant import fake_quant_hif4_bf16
+ from vllm_ascend.quantization.nz import NzCastSpec
+ from vllm_ascend.quantization.quant_type import QuantType
+ from vllm_ascend.utils import ACL_FORMAT_FRACTAL_NZ, maybe_trans_nz
+@@ -434,6 +435,15 @@ class AscendRoutedExperts(RoutedExperts):  # type: ignore[no-redef]
+         self.router: FusedMoERouter | None = None
+         ascend_config = get_ascend_config()
+         vllm_config = get_current_vllm_config()
++        self.enable_dsv41_hif4_fake_quant = ascend_config.enable_dsv41_hif4_fake_quant
++        if self.enable_dsv41_hif4_fake_quant:
++            model_config = vllm_config.model_config
++            if (
++                getattr(model_config.hf_config, "model_type", None) != "deepseek_v41"
++                or model_config.quantization != "deepseek_v4_fp8"
++                or self.quant_type != QuantType.W4A8MXFP
++            ):
++                raise ValueError("HiF4 fake quantization requires DeepSeek V4.1 with native MXFP4 routed experts")
+         self.n_shared_experts = n_shared_experts
+         self.mix_placement = getattr(ascend_config, "mix_placement", False)
+         self.enable_npugraph_ex_static_kernel = ascend_config.ascend_compilation_config.enable_static_kernel
+@@ -740,6 +750,12 @@ class AscendRoutedExperts(RoutedExperts):  # type: ignore[no-redef]
+             enable_force_load_balance=enable_force_load_balance,
+             input_ids=input_ids,
+         )
++        if self.enable_dsv41_hif4_fake_quant:
++            # Keep the router's original input and apply QDQ before the
++            # existing dispatched expert MXFP activation quantization.
++            hidden_states = fake_quant_hif4_bf16(hidden_states)
++            if not enable_force_load_balance and hidden_states.numel():
++                logger.info_once("DeepSeek V4.1 HiF4 fake quantization applied to routed expert inputs.")
+         self.ascend_pertoken_scale = pertoken_scale
+         self.ascend_mc2_mask = mc2_mask
+         try:
+diff --git a/vllm_ascend/quantization/configs/fp8_config.py b/vllm_ascend/quantization/configs/fp8_config.py
+index 5b7663416..48f4212db 100644
+--- a/vllm_ascend/quantization/configs/fp8_config.py
++++ b/vllm_ascend/quantization/configs/fp8_config.py
+@@ -149,6 +149,17 @@ class AscendDeepseekV4FP8Config(DeepseekV4FP8Config):
+             return quant_method
+         if is_fused_moe_layer(layer):
+             if self.expert_dtype == "fp4":
++                from vllm_ascend.ascend_config import get_ascend_config
++                from vllm.config import get_current_vllm_config
++                cfg = get_ascend_config()
++                if cfg.enable_dsv41_hif4_routed_w4a4:
++                    vcfg = get_current_vllm_config()
++                    if (vcfg.model_config.hf_text_config.model_type != "deepseek_v41"
++                            or cfg.enable_dsv41_hif4_fake_quant or cfg.enable_fused_mc2
++                            or not vcfg.model_config.enforce_eager or cfg.mix_placement):
++                        raise ValueError("Full routed HiF4 requires V4.1, eager segmented MoE and separate shared experts")
++                    from ..methods.w4a8.hif4_routed import HiF4RoutedReference
++                    return AscendFusedMoEMethod(HiF4RoutedReference(), layer.moe_config)
+                 scheme_class = get_scheme_class(FP8_METHOD, "ds_w4a8_moe")
+                 assert scheme_class is not None, f"No scheme registered for {FP8_METHOD}/ds_w4a8_moe"
+             else:
