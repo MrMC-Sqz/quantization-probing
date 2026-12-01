@@ -68,11 +68,11 @@ details{margin-top:14px;color:var(--muted);font-size:14px}summary{width:fit-cont
 <p id="route-summary" aria-live="polite"></p>
 <ol class="chain">
 <li><h3>读启动开关</h3>
-<a data-source="routing.patch#L19">ascend_config.py</a>
+<a data-source="routing.patch#L9">ascend_config.py</a>
 <p>在 AscendConfig 增加一个布尔字段，服务从 <code>--additional-config</code> 读取它。</p>
 <code class="snippet" id="switch-code"></code></li>
 <li><h3>给路由专家选实现</h3>
-<a data-source="routing.patch#L69-L84">fp8_config.py</a>
+<a data-source="routing.patch#L19-L33">fp8_config.py</a>
 <p id="method-detail"></p>
 <code class="snippet" id="method-code"></code></li>
 <li id="scheme-step"><h3>接上两次乘法</h3>
@@ -103,7 +103,7 @@ const projections = {
   w2:{title:"第二次乘法",input:"门控刚算出的激活",width:"2304",output:"5120 个数，作为该专家的输出",shape:"5120 × 2304"}
 };
 // 固定到仓库已提交的实现版本，方便在单独下载页面后定位源码。
-const codeBase = "https://github.com/MrMC-Sqz/quantization-probing/blob/34e4a4adc518684383f101eee8fd72ddf39378f9/implementation/";
+const codeBase = "https://github.com/MrMC-Sqz/quantization-probing/blob/5569b1f8e242bdf79dc7507d8d0e129177f10116/implementation/";
 const quantDir = "vllm-ascend/vllm_ascend/quantization/";
 const id = name => document.getElementById(name);
 let mode="probe", proj="w13";
