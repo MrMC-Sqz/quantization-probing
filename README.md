@@ -6,10 +6,15 @@
 
 ## 总目录
 
-第一次读，可以顺着表格往下走：先在 CPU 上算清一个数，再跟进专家源码，最后看一次舍入怎样影响整套题的得分。配套 HTML 可下载到本地用浏览器打开。
+**从零开始**，先完成[一行点积的纸笔题](docs/从零开始.md)，再跑 CPU 算例。能预测“只改激活”会输出什么，就可以跟着源码找这次舍入发生在哪里。这一段只需普通电脑，四卡部署章可以当案例阅读。
+
+**已有推理经验**，从“源码与算子”读到“截断与补测”。读完应能拿一份服务日志、一份答卷和一份评分明细，分别指出它们能证明什么。复现服务与完整评测需要章节所述的模型、设备和评测环境。
+
+**准备独立做实验**，最后完成[只改 down 输入的设计题](docs/07-独立设计穿刺实验.md)。交付物是一份别人能照着复核的实验报告。Agent 评测和论文导读可按自己的任务选读。表中交互 HTML 可下载到本地用浏览器打开。
 
 | 主题 | 知识文档 | 配套图解与代码 |
 | --- | --- | --- |
+| 零基础起点 | [从一句话，到专家里的一次乘法](docs/从零开始.md) | [一个 token 的路径](docs/visuals/guide/embedding.svg) |
 | 数值入门 | [同一个 1.5，为什么分别舍入为 2 和 1.75？](docs/06-在CPU上看懂一次穿刺.md) | [CPU 点积示例](examples/one_projection.py) |
 | 模型与部署 | [552B 模型怎样在四卡运行？从词嵌入到专家投影](docs/hif4/four-card.md) | [模型模块图](docs/hif4/transformer-module-map.png) · [模块精度交互表](docs/hif4/inference-precision-explained.html) · [四卡实践交互图](docs/hif4/four-card.html) |
 | 源码与算子 | [沿一个 token 找到 w13 和 w2 的两次舍入](docs/05-路由专家伪量化源码.md) | [穿刺调用路径交互图](docs/visuals/probe-map.html) · [路由专家实现](implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py) |
@@ -18,6 +23,7 @@
 | 截断与补测 | [哪些题需要双方重答？怎样合并两轮成绩？](docs/03-成对补测.md) | [按题号配对示意图](docs/visuals/guide/paired.svg) |
 | Agent 评测 | [BFCL 如何检查工具调用？DeepSWE 如何验收代码？](docs/04-Agent评测.md) | [BFCL 模型配置](configs/models/bfcl_prompt_chat.py) |
 | 格式与论文 | [HiF4 学习索引与五篇论文导读](docs/hif4/README.md) | [三级缩放、分位数校准与双路 GEMM 交互算例](docs/hif4/hif4-explained.html) |
+| 独立实验 | [只改 down 的输入：从纸笔预测到实验报告](docs/07-独立设计穿刺实验.md) | [验证材料与实现](implementation/validation/validate_routed_hif4.py) |
 
 ## 从评测请求到专家算子
 
