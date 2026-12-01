@@ -56,3 +56,17 @@ GPQA Diamond 应有 198 题，AIME 2026 有 30 题，MATH-500 有 500 题。两�
 - 只有 HTTP 200 仍不足以证明答对。请求可能正常结束但答错，也可能触及长度上限。请求失败、返回截断和正常完成分别统计。
 
 源码阅读顺序：先开 AISBench 的 `ais_bench/benchmark/configs/datasets/gpqa/gpqa_gen_0_shot_cot_chat_prompt.py` 看如何组题，再开 `ais_bench/benchmark/datasets/gpqa.py` 看 GPQA_Simple_Eval_postprocess 和 GPQAEvaluator.score。
+
+## 跟一份答卷走完全程
+
+第一次跑完一题，在**刚刚指定的输出目录**执行下面的命令。它列出这个 run 实际生成的路径，免去猜测 AISBench 中间那层时间戳目录。
+
+~~~bash
+find results/try-gpqa -type f \( -path '*/predictions/*' -o -path '*/results/*' -o -name command.txt \) | sort
+~~~
+
+1. 打开 command.txt，确认数据集、模型名、端口、题数上限和输出预算。这里能确认客户端请求了什么。原生 / HiF4 身份要再对服务启动配置。
+2. 在 predictions 中读原始回答，记下最后一个符合模板的选项。在对应 results JSON 的 details 中找同一题，比较评分器提取值与参考选项。如果只跑了一题，总分就应与该题判分相符。
+3. 要追问“为什么回答停在这里”，用上节的审计代理为该次运行保存 http.jsonl。直接请求 8000 的单题示例只保存 AISBench 产物。连续运行多题时按数据集和提示词标识关联记录，避免把请求返回的先后顺序当题号。
+
+例如同一题的参考答案为 B，原始回答写“先考虑 A……最后得到 B。Answer: B”。若明细取到 B，这题应计对。若明细取到空值，先看最终答案的格式和提取函数；若原文中途断在“最后得到”，再到同一次请求看 finish_reason 与 token 用量。三种观察分别落在模型回答、答案提取和生成预算，下一步排查的位置也不同。这个例子用来说明读法，实际成绩以运行生成的明细为准。
