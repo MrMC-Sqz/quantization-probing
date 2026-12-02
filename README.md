@@ -4,6 +4,8 @@
 
 这就是这次“穿刺”要弄清的事。我们选中 DeepSeek-V4.1-Flash-1017 的路由专家，改变它做乘法时用到的数，再让原生模型和改过的模型做同一套题。
 
+**当前权重方案**：提前将路由专家权重舍入并存成紧凑 HiF4，前向时只展开命中专家的投影为 BF16。下面的调用总图保留了在线转换参考路径。
+
 ## 总目录
 
 **从零开始**，先完成[一行点积的纸笔题](docs/从零开始.md)，再跑 CPU 算例。能预测“只改激活”会输出什么，就可以跟着源码找这次舍入发生在哪里。这一段只需普通电脑，四卡部署章可以当案例阅读。
@@ -16,6 +18,7 @@
 | --- | --- | --- |
 | 零基础起点 | [从一句话，到专家里的一次乘法](docs/从零开始.md) | [一个 token 的路径](docs/visuals/guide/embedding.svg) |
 | 数值入门 | [同一个 1.5，为什么分别舍入为 2 和 1.75？](docs/06-在CPU上看懂一次穿刺.md) | [CPU 点积示例](examples/one_projection.py) |
+| 离线专家权重 | [权重只舍入一次：从磁盘上的 HiF4 到计算时的 BF16](docs/离线HiF4专家权重.md) | [离线与前向流程图](docs/visuals/guide/offline-routed.svg) |
 | 模型与部署 | [552B 模型怎样在四卡运行？从词嵌入到专家投影](docs/hif4/four-card.md) | [模型模块图](docs/hif4/transformer-module-map.png) · [模块精度交互表](docs/hif4/inference-precision-explained.html) · [四卡实践交互图](docs/hif4/four-card.html) |
 | 源码与算子 | [沿一个 token 找到 w13 和 w2 的两次舍入](docs/05-路由专家伪量化源码.md) | [穿刺调用路径交互图](docs/visuals/probe-map.html) · [路由专家实现](implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py) |
 | 实验对照 | [从启动开关和日志认出原生组、HiF4 组](docs/01-建立对照.md) | [框架接入补丁](implementation/routing.patch) · [单专家数值回放](implementation/validation/validate_routed_hif4.py) |
