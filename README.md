@@ -21,6 +21,7 @@
 | 离线专家权重 | [权重只舍入一次：从磁盘上的 HiF4 到计算时的 BF16](docs/离线HiF4专家权重.md) | [离线与前向流程图](docs/visuals/guide/offline-routed.svg) |
 | 模型与部署 | [552B 模型怎样在四卡运行？从词嵌入到专家投影](docs/hif4/four-card.md) | [模型模块图](docs/hif4/transformer-module-map.png) · [模块精度交互表](docs/hif4/inference-precision-explained.html) · [四卡实践交互图](docs/hif4/four-card.html) |
 | 源码与算子 | [沿一个 token 找到 w13 和 w2 的两次舍入](docs/05-路由专家伪量化源码.md) | [穿刺调用路径交互图](docs/visuals/probe-map.html) · [在线参考实现](implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py) |
+| 四卡端到端实操 | [从环境配置、修改脚本到启动推理和 GPQA 第一题](docs/08-离线HiF4端到端实操.md) | [启动脚本原件](implementation/offline_hif4/serve_routed_hif4.sh) · [四卡回放](implementation/offline_hif4/verify_loading.py) |
 | 实验对照 | [从启动开关和日志认出原生组、HiF4 组](docs/01-建立对照.md) | [框架接入补丁](implementation/routing.patch) · [单专家数值回放](implementation/validation/validate_routed_hif4.py) |
 | 答题评测 | [从 AISBench 发题追到逐题判分](docs/02-AISBench评测.md) | [评测启动脚本](scripts/run-aisbench.sh) |
 | 截断与补测 | [哪些题需要双方重答？怎样合并两轮成绩？](docs/03-成对补测.md) | [按题号配对示意图](docs/visuals/guide/paired.svg) |
