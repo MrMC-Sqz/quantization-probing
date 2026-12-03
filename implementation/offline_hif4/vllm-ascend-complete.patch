@@ -1,0 +1,468 @@
+diff --git a/vllm_ascend/ascend_config.py b/vllm_ascend/ascend_config.py
+index c3f38aad4..bfa4e44c6 100644
+--- a/vllm_ascend/ascend_config.py
++++ b/vllm_ascend/ascend_config.py
+@@ -553,6 +553,7 @@ class AscendConfig:
+             "multistream_dsv4_dsa_overlap": true,
+             "multistream_engram_overlap": true,
+             "enable_prefill_mc2": false,
++            "enable_dsv41_hif4_fake_quant": false,
+             "multistream_overlap_shared_expert": false,
+             "enable_kv_nz": false,
+             "kv_trace": {"enabled": false, "action": "log"},
+@@ -696,6 +697,9 @@ class AscendConfig:
+         )
+     )
+     enable_prefill_mc2: bool = False
++    # Emulate HiF4 on DeepSeek V4.1 routed-expert inputs for accuracy studies.
++    enable_dsv41_hif4_fake_quant: bool = False
++    enable_dsv41_hif4_routed_w4a4: bool = False
+     multistream_overlap_shared_expert: bool = False
+     enable_kv_nz: bool = False
+     kv_trace: KVTraceConfig = dataclasses.field(default_factory=KVTraceConfig)
+diff --git a/vllm_ascend/ascend_forward_context.py b/vllm_ascend/ascend_forward_context.py
+index 79584a79a..4ed46b2e3 100644
+--- a/vllm_ascend/ascend_forward_context.py
++++ b/vllm_ascend/ascend_forward_context.py
+@@ -408,6 +408,14 @@ def _select_capacity_and_world_size_moe_comm_method(
+     )
+     if (num_tokens is None or num_tokens <= mc2_tokens_capacity) and ep_world_size > 1:
+         return MoECommType.MC2
++    # Use the eight-rank DeepSeek V4.1 prefill transport for this four-card experiment.
++    if (
++        ep_world_size == 4
++        and vllm_config.parallel_config.tensor_parallel_size == 1
++        and vllm_config.model_config.hf_text_config.model_type == "deepseek_v41"
++    ):
++        logger.info_once("Using AllToAll for four-card DeepSeek V4.1 prefill.")
++        return MoECommType.ALLTOALL
+     if ep_world_size <= num_experts_per_tok:
+         return MoECommType.ALLGATHER
+     return MoECommType.ALLTOALL
+diff --git a/vllm_ascend/ops/fused_moe/routed_experts.py b/vllm_ascend/ops/fused_moe/routed_experts.py
+index 29d9d0040..1d3e2a0de 100644
+--- a/vllm_ascend/ops/fused_moe/routed_experts.py
++++ b/vllm_ascend/ops/fused_moe/routed_experts.py
+@@ -48,6 +48,7 @@ from vllm_ascend.ops.fused_moe.moe_comm_method import (
+ )
+ from vllm_ascend.ops.fused_moe.moe_utils import get_moe_num_logical_experts
+ from vllm_ascend.ops.fused_moe.prepare_finalize import PrepareAndFinalizeWithAllGather
++from vllm_ascend.quantization.hif4_fake_quant import fake_quant_hif4_bf16
+ from vllm_ascend.quantization.nz import NzCastSpec
+ from vllm_ascend.quantization.quant_type import QuantType
+ from vllm_ascend.utils import ACL_FORMAT_FRACTAL_NZ, maybe_trans_nz
+@@ -434,6 +435,15 @@ class AscendRoutedExperts(RoutedExperts):  # type: ignore[no-redef]
+         self.router: FusedMoERouter | None = None
+         ascend_config = get_ascend_config()
+         vllm_config = get_current_vllm_config()
++        self.enable_dsv41_hif4_fake_quant = ascend_config.enable_dsv41_hif4_fake_quant
++        if self.enable_dsv41_hif4_fake_quant:
++            model_config = vllm_config.model_config
++            if (
++                getattr(model_config.hf_config, "model_type", None) != "deepseek_v41"
++                or model_config.quantization != "deepseek_v4_fp8"
++                or self.quant_type != QuantType.W4A8MXFP
++            ):
++                raise ValueError("HiF4 fake quantization requires DeepSeek V4.1 with native MXFP4 routed experts")
+         self.n_shared_experts = n_shared_experts
+         self.mix_placement = getattr(ascend_config, "mix_placement", False)
+         self.enable_npugraph_ex_static_kernel = ascend_config.ascend_compilation_config.enable_static_kernel
+@@ -740,6 +750,12 @@ class AscendRoutedExperts(RoutedExperts):  # type: ignore[no-redef]
+             enable_force_load_balance=enable_force_load_balance,
+             input_ids=input_ids,
+         )
++        if self.enable_dsv41_hif4_fake_quant:
++            # Keep the router's original input and apply QDQ before the
++            # existing dispatched expert MXFP activation quantization.
++            hidden_states = fake_quant_hif4_bf16(hidden_states)
++            if not enable_force_load_balance and hidden_states.numel():
++                logger.info_once("DeepSeek V4.1 HiF4 fake quantization applied to routed expert inputs.")
+         self.ascend_pertoken_scale = pertoken_scale
+         self.ascend_mc2_mask = mc2_mask
+         try:
+diff --git a/vllm_ascend/ops/packaged_attention.py b/vllm_ascend/ops/packaged_attention.py
+index 95911c24a..c4047f93c 100644
+--- a/vllm_ascend/ops/packaged_attention.py
++++ b/vllm_ascend/ops/packaged_attention.py
+@@ -22,9 +22,9 @@ import torch
+ @cache
+ def _get_dsl_ops(name: str):
+     """Load matching compute and metadata APIs from the operator package."""
+-    suffix = "_dsl" if name in ("quant_lightning_indexer", "quant_sparse_lightning_indexer") else ""
+-    compute = import_module(f"ops.{name}{suffix}")
+-    metadata = import_module(f"ops.{name}_metadata{suffix}")
++    # The image arena wheel exports unsuffixed entry points.
++    compute = import_module(f"ops.{name}")
++    metadata = import_module(f"ops.{name}_metadata")
+     return getattr(compute, name), getattr(metadata, f"{name}_metadata")
+ 
+ 
+diff --git a/vllm_ascend/quantization/configs/fp8_config.py b/vllm_ascend/quantization/configs/fp8_config.py
+index 5b7663416..48f4212db 100644
+--- a/vllm_ascend/quantization/configs/fp8_config.py
++++ b/vllm_ascend/quantization/configs/fp8_config.py
+@@ -149,6 +149,17 @@ class AscendDeepseekV4FP8Config(DeepseekV4FP8Config):
+             return quant_method
+         if is_fused_moe_layer(layer):
+             if self.expert_dtype == "fp4":
++                from vllm_ascend.ascend_config import get_ascend_config
++                from vllm.config import get_current_vllm_config
++                cfg = get_ascend_config()
++                if cfg.enable_dsv41_hif4_routed_w4a4:
++                    vcfg = get_current_vllm_config()
++                    if (vcfg.model_config.hf_text_config.model_type != "deepseek_v41"
++                            or cfg.enable_dsv41_hif4_fake_quant or cfg.enable_fused_mc2
++                            or not vcfg.model_config.enforce_eager or cfg.mix_placement):
++                        raise ValueError("Full routed HiF4 requires V4.1, eager segmented MoE and separate shared experts")
++                    from ..methods.w4a8.hif4_routed import HiF4RoutedReference
++                    return AscendFusedMoEMethod(HiF4RoutedReference(), layer.moe_config)
+                 scheme_class = get_scheme_class(FP8_METHOD, "ds_w4a8_moe")
+                 assert scheme_class is not None, f"No scheme registered for {FP8_METHOD}/ds_w4a8_moe"
+             else:
+diff --git a/vllm_ascend/quantization/hif4_fake_quant.py b/vllm_ascend/quantization/hif4_fake_quant.py
+new file mode 100644
+index 000000000..fdc1b44df
+--- /dev/null
++++ b/vllm_ascend/quantization/hif4_fake_quant.py
+@@ -0,0 +1,54 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM Ascend project
++
++import torch
++from torch.nn.functional import pad
++
++HIF4_BLOCK_SIZE = 64
++HIF4_MICROBLOCK_SIZE = 8
++HIF4_SUBBLOCK_SIZE = 4
++E6M2_MIN = 2.0**-48
++E6M2_MAX = 49152.0
++S1P2_MAX_CODE = 7
++
++
++def fake_quant_hif4_bf16(x: torch.Tensor) -> torch.Tensor:
++    """Round finite BF16 activations through HiF4 along the last axis.
++
++    Follow the HiFloat4 To_HiFX reference. Keep the scale calculation and
++    reciprocal BF16 rounding, then emulate the element codes in FP32.
++    """
++    if x.dtype != torch.bfloat16:
++        raise TypeError(f"HiF4 fake quantization requires BF16 experts input before MXFP quantization, got {x.dtype}")
++    if x.ndim == 0:
++        raise ValueError("HiF4 fake quantization requires a hidden dimension")
++    if x.numel() == 0:
++        return x
++
++    width = x.shape[-1]
++    padding = (-width) % HIF4_BLOCK_SIZE
++    padded = pad(x, (0, padding)) if padding else x
++    blocks = padded.float().reshape(-1, HIF4_BLOCK_SIZE)
++    magnitude = blocks.abs().reshape(
++        -1, HIF4_BLOCK_SIZE // HIF4_MICROBLOCK_SIZE, HIF4_MICROBLOCK_SIZE // HIF4_SUBBLOCK_SIZE, HIF4_SUBBLOCK_SIZE
++    )
++    max4 = magnitude.amax(dim=-1, keepdim=True)
++    max8 = max4.amax(dim=-2, keepdim=True)
++    max64 = max8.amax(dim=-3, keepdim=True)
++
++    # Round max / 7 to BF16 before E6M2 rounding. The reciprocal also
++    # rounds to BF16 in the reference.
++    inv_max = torch.full_like(max64, 1.0 / S1P2_MAX_CODE, dtype=torch.bfloat16).float()
++    scale = (max64 * inv_max).to(torch.bfloat16).float().clamp(E6M2_MIN, E6M2_MAX)
++    step = torch.exp2(torch.floor(torch.log2(scale)) - 2)
++    scale = torch.round(scale / step) * step
++    reciprocal = scale.reciprocal().to(torch.bfloat16).float()
++
++    scale8 = 1.0 + (max8 * reciprocal >= 4.0).float()
++    scale4 = 1.0 + (max4 * reciprocal / scale8 >= 2.0).float()
++    micro_scale = scale8 * scale4
++    # The unsigned S1P2 code rounds ties up before the sign is restored.
++    code = torch.floor((magnitude * reciprocal / micro_scale) * 4.0 + 0.5).clamp_max(S1P2_MAX_CODE)
++    decoded = (code * 0.25 * micro_scale * scale).reshape_as(blocks)
++    restored = torch.where(blocks < 0, -decoded, decoded).to(torch.bfloat16).reshape(padded.shape)
++    return restored[..., :width].contiguous() if padding else restored
+diff --git a/vllm_ascend/quantization/hif4_weight_kernel.py b/vllm_ascend/quantization/hif4_weight_kernel.py
+new file mode 100644
+--- /dev/null
++++ b/vllm_ascend/quantization/hif4_weight_kernel.py
+@@ -0,0 +1,45 @@
++"""Reconstruct a routed expert's HiF4-rounded weight from its native MXFP4 shard."""
++import torch
++from vllm.triton_utils import tl, triton
++
++
++@triton.jit
++def _reconstruct(raw, scales, out, blocks, B: tl.constexpr):
++    # Independent 64-wide HiF4 blocks along the input dimension.
++    block = tl.program_id(0) * B + tl.arange(0, B)
++    k = tl.arange(0, 64)
++    offsets = block[:, None] * 64 + k[None, :]
++    valid = block[:, None] < blocks
++    byte = tl.load(raw + offsets // 2, mask=valid, other=0).to(tl.int32)
++    code = (byte >> ((k[None, :] % 2) * 4)) & 15
++    v = code & 7
++    mag = tl.where(v < 4, v * 0.5, tl.where(v < 6, v - 2., (v - 4.) * 2.))
++    exponent = tl.load(scales + offsets // 32, mask=valid, other=127).to(tl.int32)
++    weight = (mag * tl.exp2((exponent - 127).to(tl.float32))).to(tl.bfloat16).to(tl.float32)
++    m4 = tl.max(tl.reshape(weight, (B * 16, 4)), 1)
++    m8 = tl.max(tl.reshape(m4, (B * 8, 2)), 1)
++    m64 = tl.max(tl.reshape(m8, (B, 8)), 1)
++    base = (m64 * 0.142578125).to(tl.bfloat16).to(tl.float32)
++    base = tl.minimum(tl.maximum(base, 2.**-48), 49152.)
++    # Round normal FP32 to two mantissa bits, ties to even.
++    bits = base.to(tl.int32, bitcast=True)
++    base = ((bits + 1048575 + ((bits >> 21) & 1)) & -2097152).to(tl.float32, bitcast=True)
++    inv = (1.0 / base).to(tl.bfloat16).to(tl.float32)
++    mul8 = tl.where(tl.reshape(m8,(B,8)) * inv[:,None] >= 4., 2., 1.)
++    scaled4 = tl.reshape(tl.reshape(m4,(B,16)) * inv[:,None], (B*8,2))
++    mul4 = tl.where(scaled4 / tl.reshape(mul8,(B*8,1)) >= 2., 2., 1.)
++    local = tl.reshape(mul4 * tl.reshape(mul8,(B*8,1)), (B*16,1))
++    units = tl.reshape(weight * inv[:,None], (B*16,4)) / local * 4.
++    level = tl.minimum(tl.floor(units + 0.5), 7.)
++    value = tl.reshape(level * 0.25 * local, (B,64)) * base[:,None]
++    tl.store(out + offsets, tl.where(code >= 8, -value, value), mask=valid)
++
++
++def reconstruct_hif4_weight(raw, scales):
++    n, k2 = raw.shape
++    if k2 % 32 or scales.shape != (n,k2//16) or not raw.is_contiguous() or not scales.is_contiguous():
++        raise ValueError("Expected contiguous K-aligned checkpoint weight and scales")
++    out = torch.empty((n,k2*2),dtype=torch.bfloat16,device=raw.device)
++    blocks = n * k2 // 32
++    _reconstruct[(triton.cdiv(blocks,64),)](raw.view(torch.uint8),scales.view(torch.uint8),out,blocks,B=64)
++    return out
+diff --git a/vllm_ascend/quantization/hif4_routed_reference.py b/vllm_ascend/quantization/hif4_routed_reference.py
+new file mode 100644
+--- /dev/null
++++ b/vllm_ascend/quantization/hif4_routed_reference.py
+@@ -0,0 +1,63 @@
++"""Eager reference for native packed experts; materialize only active weight tiles."""
++import torch
++import torch.nn.functional as F
++
++from .hif4_fake_quant import fake_quant_hif4_bf16
++
++
++def decode_mxfp4(packed, scales):
++    """Checkpoint layout [output,K/2], low nibble first, one E8M0 per 32 K."""
++    raw = packed.view(torch.uint8)
++    codes = torch.stack((raw & 15, raw >> 4), dim=-1).flatten(-2)
++    table = torch.tensor([0., .5, 1., 1.5, 2., 3., 4., 6.,
++                          -0., -.5, -1., -1.5, -2., -3., -4., -6.], device=raw.device)
++    scale = scales.view(torch.uint8).float()
++    factor = torch.exp2(scale - 127).masked_fill(scale == 255, float("nan"))
++    values = table[codes.long()].unflatten(-1, (-1, 32)) * factor.unsqueeze(-1)
++    return values.flatten(-2).to(torch.bfloat16)
++
++
++def expert_linear(x, packed, scales, *, quantize_weight=True, quantize_activation=True):
++    if quantize_activation:
++        x = fake_quant_hif4_bf16(x)
++    if x.device.type == "npu" and quantize_weight:
++        from .hif4_weight_kernel import reconstruct_hif4_weight
++        return F.linear(x, reconstruct_hif4_weight(packed, scales))
++    out = x.new_empty(x.shape[0], packed.shape[0])
++    for first in range(0, packed.shape[0], 256):
++        rows = slice(first, first + 256)
++        w = decode_mxfp4(packed[rows], scales[rows])
++        if quantize_weight:
++            w = fake_quant_hif4_bf16(w)
++        out[:, rows] = F.linear(x, w)
++    return out
++
++
++def grouped_linear(x, packed, scales, groups, kind, *, offline_scales=None):
++    # MC2 may pad the dispatched buffer. Only real expert segments are consumed.
++    output = x.new_zeros(x.shape[0], packed.shape[1])
++    x = fake_quant_hif4_bf16(x)
++    entries = groups.tolist()
++    if kind == 2:
++        segments = entries
++    elif kind == 1:
++        segments = enumerate(entries)
++    elif kind == 0:
++        segments = enumerate(end - start for end, start in zip(entries, [0] + entries))
++    else:
++        raise ValueError(f"Unknown expert group list format {kind}")
++    start = 0
++    for expert, count in segments:
++        if count == 0:
++            continue
++        end = start + count
++        if count < 0 or end > len(x) or not 0 <= expert < len(packed):
++            raise ValueError("Invalid local expert segment")
++        if offline_scales is None:
++            output[start:end] = expert_linear(x[start:end], packed[expert], scales[expert], quantize_activation=False)
++        else:
++            from .hif4_offline_weights import expand
++            metadata = offline_scales[expert].to(x.device, non_blocking=True)
++            output[start:end] = F.linear(x[start:end], expand(packed[expert], metadata))
++        start = end
++    return output
+diff --git a/vllm_ascend/quantization/methods/w4a8/hif4_routed.py b/vllm_ascend/quantization/methods/w4a8/hif4_routed.py
+new file mode 100644
+--- /dev/null
++++ b/vllm_ascend/quantization/methods/w4a8/hif4_routed.py
+@@ -0,0 +1,55 @@
++"""Full DeepSeek V4.1 routed-only HiF4 simulation on the segmented eager path."""
++import os
++
++from vllm.logger import logger
++
++from vllm_ascend.quantization.hif4_routed_reference import grouped_linear
++from vllm_ascend.quantization.quant_type import QuantType
++
++from .w4a8_mxfp4 import AscendW4A8MXFPDSDynamicFusedMoEMethod
++
++
++class HiF4RoutedReference(AscendW4A8MXFPDSDynamicFusedMoEMethod):
++    quant_type = QuantType.NONE  # Dispatch BF16; each matmul simulates its own inputs.
++    fused_activations = frozenset()
++    supports_eplb = False
++
++    def process_weights_after_loading(self, layer):
++        directory = os.environ.get("DSV41_HIF4_PACKED_DIR")
++        if directory and hasattr(layer, "_hif4_offline_scales"):
++            return
++        # Preserve the checkpoint's output-major nibbles and per-row E8M0 scales.
++        for key in ("w13", "w2"):
++            w = getattr(layer, key + "_weight")
++            s = getattr(layer, key + "_weight_scale")
++            if w.ndim != 3 or s.shape != (*w.shape[:-1], w.shape[-1] // 16):
++                raise ValueError(f"Unexpected packed expert layout for {key}")
++
++        if directory:
++            from vllm.model_executor.models.utils import extract_layer_index
++            from vllm_ascend.quantization.hif4_offline_weights import install_offline
++            install_offline(layer, extract_layer_index(layer.layer_name), directory)
++            logger.info("Loaded offline routed HiF4 weights for %s", layer.layer_name)
++
++    def apply(self, **kwargs):
++        from vllm_ascend.ops.fused_moe.routed_experts import AscendUnquantizedFusedMoEMethod
++        return AscendUnquantizedFusedMoEMethod.apply(self, **kwargs)
++
++    def _project(self, ctx, x, key):
++        layer = ctx.layer
++        result = grouped_linear(x, getattr(layer, key + "_weight"), getattr(layer, key + "_weight_scale"),
++                                ctx.group_list, ctx.group_list_type,
++                                offline_scales=getattr(layer, "_hif4_offline_scales", {}).get(key))
++        logger.info_once("DeepSeek V4.1 routed HiF4 W4A4 reference projection %s", key)
++        return result
++
++    def apply_gmm1(self, mlp_compute_input):
++        return self._project(mlp_compute_input, mlp_compute_input.hidden_states, "w13")
++
++    def apply_act_quant(self, mlp_compute_input, hidden_states):
++        if mlp_compute_input.topk_scales is not None:
++            hidden_states = (hidden_states * mlp_compute_input.topk_scales).to(hidden_states.dtype)
++        return hidden_states, None
++
++    def apply_gmm2(self, mlp_compute_input, hidden_states, act_out_scale):
++        return self._project(mlp_compute_input, hidden_states, "w2")
+diff --git a/vllm_ascend/quantization/hif4_offline_weights.py b/vllm_ascend/quantization/hif4_offline_weights.py
+new file mode 100644
+--- /dev/null
++++ b/vllm_ascend/quantization/hif4_offline_weights.py
+@@ -0,0 +1,104 @@
++"""Immutable routed HiF4 files, local expert placement and BF16 expansion."""
++import hashlib
++import json
++from collections import defaultdict
++from functools import lru_cache
++from pathlib import Path
++
++import torch
++from safetensors import safe_open
++from vllm.triton_utils import tl, triton
++
++@triton.jit
++def _expand(codes, meta, out, blocks, B: tl.constexpr):
++    block = tl.program_id(0) * B + tl.arange(0, B)
++    k = tl.arange(0, 64)
++    offsets = block[:, None] * 64 + k[None, :]
++    valid = block < blocks
++    word = tl.load(meta + block, mask=valid, other=0)
++    byte = tl.load(codes + offsets // 2, mask=valid[:, None], other=0).to(tl.int32)
++    nibble = (byte >> ((k[None, :] % 2) * 4)) & 15
++    exp8 = (word[:, None] >> (8 + k[None, :] // 8)) & 1
++    exp4 = (word[:, None] >> (16 + k[None, :] // 4)) & 1
++    # Reconstruct S * 2**(exp8 + exp4) / 4 exactly from the E6M2 fields.
++    exponent = ((word >> 2) & 63)[:, None] + 77 + exp8 + exp4
++    mantissa = (word & 3)[:, None] << 21
++    step = ((exponent << 23) | mantissa).to(tl.float32, bitcast=True)
++    value = (nibble & 7).to(tl.float32) * step
++    tl.store(out + offsets, tl.where(nibble >= 8, -value, value), mask=valid[:, None])
++
++
++def expand(codes, metadata):
++    n, half_k = codes.shape
++    out = torch.empty((n, half_k * 2), device=codes.device, dtype=torch.bfloat16)
++    blocks = metadata.numel()
++    _expand[(triton.cdiv(blocks, 64),)](codes, metadata, out, blocks, B=64)
++    return out
++
++
++def _sha(path):
++    with path.open("rb") as stream:
++        return hashlib.file_digest(stream, "sha256").hexdigest()
++
++
++@lru_cache(maxsize=1)
++def _index(directory):
++    index = json.loads((Path(directory) / "index.json").read_text())
++    if (index["format"], index["layers"], index["experts"], index["experts_per_shard"]) != (
++        "dsv41-hif4-block64-v1", 40, 384, 8
++    ):
++        raise ValueError("Unexpected routed HiF4 manifest")
++    return index
++
++
++@torch.no_grad()
++def install_offline(layer, layer_index, directory):
++    index = _index(directory)
++    size = layer.w2_weight.shape[0]
++    placement = layer.ascend_expert_map
++    if placement is None:
++        if size != index["experts"]:
++            raise ValueError("Missing global-to-local expert map")
++        placement = range(size)
++    else:
++        placement = placement.tolist()
++    groups = defaultdict(list)
++    slots = []
++    for expert, slot in enumerate(placement):
++        if slot >= 0:
++            groups[expert // 8 * 8].append((expert, slot))
++            slots.append(slot)
++    if len(placement) != 384 or sorted(slots) != list(range(size)):
++        raise ValueError("Expected unique local slots for main routed experts")
++
++    host = {}
++    for key in ("w13", "w2"):
++        codes = getattr(layer, key + "_weight")
++        n, half_k = codes.shape[-2:]
++        if (n, half_k) != {"w13": (4608, 2560), "w2": (5120, 1152)}[key]:
++            raise ValueError("Offline checkpoint requires unpadded V4.1 Flash TP=1 projections")
++        host[key] = torch.empty((size, n, half_k // 32), dtype=torch.int32, device="cpu", pin_memory=True)
++
++    for first, experts in groups.items():
++        name = f"layer-{layer_index:02d}/experts-{first:03d}-{first+7:03d}.safetensors"
++        path = Path(directory) / name
++        item = index["shards"][name]
++        if _sha(path) != item["sha256"]:
++            raise ValueError(f"Corrupt HiF4 file: {path}")
++        with safe_open(str(path), framework="pt", device="cpu") as shard:
++            for expert, slot in experts:
++                for proj, key in (("w1","w13"),("w3","w13"),("w2","w2")):
++                    rows = {"w1": slice(0,2304), "w3": slice(2304,4608), "w2": slice(None)}[proj]
++                    codes = getattr(layer, key + "_weight")[slot,rows].view(torch.uint8)
++                    scales = getattr(layer, key + "_weight_scale")[slot,rows].view(torch.uint8)
++                    # Detect wrong checkpoint, swapped gate/up, or EP permutation before replacing bytes.
++                    digest = hashlib.sha256(codes.cpu().contiguous().numpy())
++                    digest.update(scales.cpu().contiguous().numpy())
++                    if digest.hexdigest() != item["source_tensors"][f"{expert}.{proj}"]:
++                        raise ValueError(f"Native source mismatch: layer {layer_index} expert {expert} {proj}")
++                    codes.copy_(shard.get_slice(proj + ".codes")[expert-first])
++                    host[key][slot,rows].copy_(shard.get_slice(proj + ".scales")[expert-first])
++    layer._hif4_offline_scales = host
++    for key in ("w13","w2"):
++        old = getattr(layer, key + "_weight_scale")
++        old.data = old.data.new_empty(0)

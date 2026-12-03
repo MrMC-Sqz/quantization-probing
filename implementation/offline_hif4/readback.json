@@ -1,0 +1,7 @@
+{
+  "shards": 1920,
+  "experts": 15360,
+  "shard_bytes": 305765744640,
+  "all_readback_sha256_ok": true,
+  "index_sha256": "1635a6e58d4dfddce269e96cbdf9662b000e63dfaf77a2f901a894489f506d43"
+}
