@@ -1,0 +1,7 @@
+query roundtrip passed
+packed paged K and masks passed
+source, consumer, mixed requests, causal mask and lengths passed
+native score type torch.bfloat16 mismatches 0 max difference 0.0
+native score, position and candidate top-k passed; position boundary differences 0
+audit-seed passed 1024
+audit-seed passed 2026

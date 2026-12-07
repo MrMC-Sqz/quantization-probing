@@ -1,0 +1,104 @@
+--- a/vllm_ascend/models/deepseek_v41/indexer.py
++++ b/vllm_ascend/models/deepseek_v41/indexer.py
+@@ -1,6 +1,8 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ """V4.1 index projections, quantized QLI and cross-layer candidate selection."""
++
++import os
+ 
+ import torch
+ import torch_npu
+@@ -54,6 +56,12 @@
+         super().__init__()
+         self.owns_k = owns_k
+         self.packed_cache_ops = DeviceOperator.get_dsv41_packed_cache_ops()
++        self.use_hif4 = os.environ.get("DSV41_HIF4_INDEXER") == "1"
++        if self.use_hif4:
++            if self.packed_cache_ops is None:
++                raise ValueError("HiF4 indexer requires the A5 packed-cache backend")
++            from vllm_ascend.models.deepseek_v41 import indexer_hif4
++            self.hif4 = indexer_hif4
+         self.compress_ratio = compress_ratio
+         self.n_heads = int(config.index_n_heads)
+         self.width = int(config.index_head_dim)
+@@ -95,6 +103,7 @@
+                 make_index_cache_spec(
+                     block_size=vllm_config.cache_config.block_size,
+                     head_size=self.width,
++                    hif4=self.use_hif4,
+                     compress_ratio=compress_ratio,
+                 ),
+             )
+@@ -104,7 +113,7 @@
+                     f"{prefix}.k_cache_folded",
+                     make_folded_index_cache_spec(block_size=vllm_config.cache_config.block_size),
+                 )
+-                if is_candidate_source and uses_a5_packed_cache()
++                if is_candidate_source and uses_a5_packed_cache() and not self.use_hif4
+                 else None
+             )
+ 
+@@ -121,6 +130,9 @@
+         DeviceOperator.apply_partial_rotary_inplace(key, cos, sin, start=self.width - self.rope_width, end=self.width)
+         key = key.squeeze(1)
+         k_cache, scale_cache = self.k_cache.kv_cache
++        if self.use_hif4:
++            self.hif4.write_keys(key, slots, (k_cache, scale_cache))
++            return
+         if self.packed_cache_ops is not None:
+             self.packed_cache_ops.write_index_cache((k_cache, scale_cache), slots, key)
+             if self.k_cache_folded is not None:
+@@ -184,6 +196,8 @@
+         return self._output(self.weights_proj, hidden_states).float() * self.weights_scale
+ 
+     def quantize_query(self, query):
++        if self.use_hif4:
++            return self.hif4.quantize_query(query)
+         if self.packed_cache_ops is not None:
+             return quantize_mxfp4_indexer(query)
+         return quantize_indexer_query(query)
+@@ -240,6 +254,16 @@
+                 candidates = torch.full(candidate_shape, -1, dtype=torch.int32, device=query.device)
+             return selected, candidates
+ 
++        if self.use_hif4:
++            if quantized_query is None:
++                quantized_query, _ = self.quantize_query(query)
++            return self.hif4.select(
++                quantized_query, weights, positions, source_cache, source_metadata,
++                ratio=self.compress_ratio, topk=topk, source=is_candidate_source,
++                filtered=uses_candidate_filter, candidate_count=candidate_topk_blocks,
++                block_size=candidate_block_size, candidates=candidates,
++                candidate_lengths=candidate_lengths, lengths=topk_lengths, output=indices_output,
++            )
+         if self.packed_cache_ops is not None:
+             return self.packed_cache_ops.run_a5_indexer(
+                 query,
+--- a/vllm_ascend/models/deepseek_v41/cache_config.py
++++ b/vllm_ascend/models/deepseek_v41/cache_config.py
+@@ -88,11 +88,11 @@
+     )
+ 
+ 
+-def make_index_cache_spec(*, block_size, head_size, compress_ratio):
++def make_index_cache_spec(*, block_size, head_size, compress_ratio, hif4=False):
+     if uses_a5_packed_cache():
+         if head_size != INDEX_HEAD_DIM:
+             raise ValueError(f"A5 DeepSeek V4.1 requires head size {INDEX_HEAD_DIM}, got {head_size}")
+-        scale_dim = head_size // 32
++        scale_dim = (head_size // 64) * 4 if hif4 else head_size // 32
+         head_size //= 2
+         dtype = torch.uint8
+         scale_dtype = torch.uint8
+--- a/vllm_ascend/attention/dsa_v41.py
++++ b/vllm_ascend/attention/dsa_v41.py
+@@ -668,7 +668,7 @@
+         context = get_forward_context().no_compile_layers
+         source_layer = context[self.index_k_source_prefix]
+         source_cache = source_layer.kv_cache
+-        if self.role.uses_candidate_filter and getattr(attn.indexer, "packed_cache_ops", None) is not None:
++        if self.role.uses_candidate_filter and getattr(attn.indexer, "packed_cache_ops", None) is not None and not attn.indexer.use_hif4:
+             folded_name = self.index_k_source_prefix + "_folded"
+             folded_cache = context[folded_name].kv_cache
+             source_cache = (*source_cache, folded_cache)
