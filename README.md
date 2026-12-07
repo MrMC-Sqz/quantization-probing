@@ -8,6 +8,8 @@
 
 **Indexer 扩展实验**同时将路由专家和 Indexer 的 Q、K 缓存改为 HiF4。Indexer 投影沿用原生配置。接入方法、源码和数值校验见 [Indexer HiF4 量化](implementation/joint_hif4/INDEXER.md)。
 
+专家局部入图的补丁、启动开关、重放过程和实测计时见[路由专家局部入图操作](implementation/graph_hif4/README.md)。
+
 ## 总目录
 
 **从零开始**，先完成[一行点积的纸笔题](docs/从零开始.md)，再跑 CPU 算例。能预测“只改激活”会输出什么，就可以跟着源码找这次舍入发生在哪里。这一段只需普通电脑，四卡部署章可以当案例阅读。

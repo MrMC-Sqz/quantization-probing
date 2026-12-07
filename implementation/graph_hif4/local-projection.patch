@@ -1,0 +1,92 @@
+--- a/vllm_ascend/quantization/hif4_routed_reference.py
++++ b/vllm_ascend/quantization/hif4_routed_reference.py
+@@ -1,4 +1,7 @@
+ """Eager reference for native packed experts; materialize only active weight tiles."""
++import logging
++import os
++
+ import torch
+ import torch.nn.functional as F
+ 
+@@ -33,10 +36,56 @@
+     return out
+ 
+ 
++_LOCAL_GRAPH = os.getenv("DSV41_HIF4_LOCAL_GRAPH", "0") == "1"
++_projection_graphs = {}
++
++
++class _ProjectionGraph:
++    """A shape-specific graph shared across experts and layers on one stream."""
++
++    def __init__(self, x, weight, metadata):
++        from .hif4_offline_weights import expand
++
++        self.x = x.clone()
++        self.codes = weight.contiguous().clone()
++        self.meta = metadata.to(x.device)
++        self.stream = torch.npu.Stream(device=x.device)
++        self.stream.wait_stream(torch.npu.current_stream(x.device))
++
++        def project():
++            return F.linear(fake_quant_hif4_bf16(self.x), expand(self.codes, self.meta))
++
++        with torch.npu.stream(self.stream):
++            for _ in range(3):
++                project()
++        self.stream.synchronize()
++        self.graph = torch.npu.NPUGraph()
++        with torch.npu.graph(self.graph, stream=self.stream):
++            self.result = project()
++        torch.npu.current_stream(x.device).wait_stream(self.stream)
++
++    def project_into(self, dst, x, weight, metadata):
++        self.x.copy_(x)
++        self.codes.copy_(weight)
++        self.meta.copy_(metadata, non_blocking=True)
++        self.graph.replay()
++        dst.copy_(self.result)
++
++
++def _graph_project(dst, x, weight, metadata):
++    stream = torch.npu.current_stream(x.device)
++    key = (x.device, stream.npu_stream, tuple(x.shape), tuple(weight.shape))
++    graph = _projection_graphs.get(key)
++    if graph is None:
++        graph = _ProjectionGraph(x, weight, metadata)
++        _projection_graphs[key] = graph
++        logging.getLogger(__name__).info("Captured offline HiF4 projection graph %s", key)
++    graph.project_into(dst, x, weight, metadata)
++
++
+ def grouped_linear(x, packed, scales, groups, kind, *, offline_scales=None):
+     # MC2 may pad the dispatched buffer. Only real expert segments are consumed.
+     output = x.new_zeros(x.shape[0], packed.shape[1])
+-    x = fake_quant_hif4_bf16(x)
+     entries = groups.tolist()
+     if kind == 2:
+         segments = entries
+@@ -46,6 +95,12 @@
+         segments = enumerate(end - start for end, start in zip(entries, [0] + entries))
+     else:
+         raise ValueError(f"Unknown expert group list format {kind}")
++    graph_decode = _LOCAL_GRAPH and offline_scales is not None and x.device.type == "npu" and not torch.is_grad_enabled()
++    if graph_decode:
++        segments = list(segments)
++        graph_decode = all(count <= 4 for _, count in segments)
++    if not graph_decode:
++        x = fake_quant_hif4_bf16(x)
+     start = 0
+     for expert, count in segments:
+         if count == 0:
+@@ -53,7 +108,9 @@
+         end = start + count
+         if count < 0 or end > len(x) or not 0 <= expert < len(packed):
+             raise ValueError("Invalid local expert segment")
+-        if offline_scales is None:
++        if graph_decode:
++            _graph_project(output[start:end], x[start:end], packed[expert], offline_scales[expert])
++        elif offline_scales is None:
+             output[start:end] = expert_linear(x[start:end], packed[expert], scales[expert], quantize_activation=False)
+         else:
+             from .hif4_offline_weights import expand
