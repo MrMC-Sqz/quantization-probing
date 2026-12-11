@@ -1,5 +1,7 @@
 # 量化穿刺
 
+[在线网页目录：左右调用树、量化图解与交互演示](https://mrmc-sqz.github.io/quantization-probing/pages.html)
+
 **只把专家里的两次乘法改用 HiF4，DeepSeek 还能答对原来那些题吗？**
 
 这就是这次“穿刺”要弄清的事。我们选中 DeepSeek-V4.1-Flash-1017 的路由专家，改变它做乘法时用到的数，再让原生模型和改过的模型做同一套题。
