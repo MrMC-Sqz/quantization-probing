@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="钥匙在蓝抽屉，护照在红抽屉。换一个问题，看懂模型怎样找线索、写回答，再读懂 A5 / A6 的推理精度表。">
+<title>模型怎么知道该答“蓝色”？｜推理图解</title>
+<style>
+:root{--paper:#faf9f5;--ink:#182e36;--muted:#50636a;--line:#cfd9d8;--blue:#185897;--light:#eaf2fa;--red:#99432f;--rose:#fbede6;--green:#28634d;--accent:var(--blue);--wash:var(--light);--sans:"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;font:16px/1.8 var(--sans);color:var(--ink);background:var(--paper)}main,header,footer{width:min(960px,calc(100% - 48px));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:15px 0}header b{font-size:.96rem}nav{display:flex;gap:18px}a,summary{color:var(--blue)}a{text-underline-offset:4px}nav a{color:var(--muted);font-size:.87rem;text-decoration:none}a:hover,summary:hover{text-decoration:underline}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{line-height:1.35}h1{font-size:clamp(2.05rem,4.6vw,3.55rem);letter-spacing:-.05em}h2{font-size:clamp(1.55rem,2.9vw,2.1rem);letter-spacing:-.035em}h3{font-size:1.16rem}
+.intro{padding:42px 0 20px}.intro p{margin-top:10px;color:var(--muted)}section{padding:32px 0;border-top:1px solid var(--line)}#journey{border:none;padding-top:0}p+p{margin-top:.65em}
+button{font:inherit;line-height:1.4;font-size:.92rem;color:var(--ink);background:white;border:1px solid #a6b5b9;border-radius:7px;padding:8px 12px;cursor:pointer}button:hover{border-color:var(--blue)}button[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:var(--light);box-shadow:inset 0 0 0 1px var(--blue)}button:disabled{opacity:.6;cursor:default}button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid #a86b08;outline-offset:3px}
+.story{border:1px solid #bac8ca;border-radius:14px;overflow:hidden;background:white}.shelf{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:19px 24px 23px;background:#edf1ed}.shelf h2{grid-column:1/-1;font:600 .88rem/1.3 var(--sans);color:var(--muted)}
+.drawer{position:relative;display:flex;align-items:center;gap:15px;border:1px solid #aab8bd;border-bottom:4px solid #b1bfc1;border-radius:6px;padding:13px 14px;background:#fff}.drawer[data-record="0"]{--tint:#4479ac}.drawer[data-record="1"]{--tint:#b65c44}.drawer:before{content:"";width:33px;height:28px;flex:none;border-radius:3px;background:linear-gradient(#ffffffaf,#ffffffaf) center 8px/13px 3px no-repeat,var(--tint);box-shadow:inset 0 -4px #0002}.drawer small,.muted,footer{color:var(--muted)}.drawer small{display:block;font-size:.76rem}.drawer b{font-size:1.05rem}
+.question{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:17px 24px;border-bottom:1px solid var(--line)}.question b{font-size:.92rem}.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:24px 20px 18px;gap:22px}.frame{position:relative;min-width:0}.frame+.frame:before{position:absolute;content:"→";left:-19px;top:49px;color:#839498}
+.frame h3{margin-bottom:10px}.result{background:var(--wash);border-left:3px solid var(--accent);padding:9px 10px;color:var(--accent);font-size:1.2rem;font-weight:700;min-height:54px}.frame p{font-size:.92rem;margin-top:10px}.storyFoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 20px 16px;color:var(--muted);font-size:.82rem}.storyFoot button{background:transparent}.answer{display:inline-block}.answer+.answer{margin-left:1px}
+details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;line-height:1.65;font-weight:650}details p,details .window{margin-top:9px}details p{max-width:49em}.deeper{margin-top:19px}.deeper details:last-child{border-bottom:1px solid var(--line)}
+.window{padding:12px 16px;background:#eef3ef;border-radius:8px}input[type=range]{width:min(100%,330px);display:block;accent-color:var(--green)}.cells{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap}.cells span{font-size:.82rem;padding:2px 6px;color:#526069;border:1px dashed #97a7a8;border-radius:4px}.cells .recent{background:#cee6d8;border:1px solid #779689;color:#25583d}.cells .future{opacity:.35}
+.deck{max-width:49em;color:var(--muted);margin:10px 0 16px}.notation{background:#183943;border-radius:12px;color:white;padding:19px 23px}.notation h3{color:#e3eee9}.notation samp{font-size:1.18rem;color:#fff2bc}.gloss{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}.gloss p{color:#eff4f2;font-size:.93rem}.gloss b{color:#f8d899}
+.changes{display:grid;grid-template-columns:minmax(125px,1fr) 2.8fr;gap:0;margin:16px 0 12px}.changes dt,.changes dd{margin:0;border-bottom:1px solid var(--line);padding:10px 0}.changes dt{font-weight:700}.changes dd{padding-left:12px}
+.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--muted);background:#f0f3ef}tbody th{font-weight:600}td.diff{color:var(--blue);font-weight:650}.controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.lookup{padding:12px 16px;border-radius:8px;background:#edf3f8;margin-top:12px}.lookup select{font:inherit;max-width:100%;padding:5px;background:white;color:var(--ink)}.lookup p{font-size:.95rem}.lookup strong{color:var(--blue)}.note{font-size:.83rem;color:var(--muted)}
+.experiment{border:1px solid var(--line);background:white;border-radius:9px;padding:15px 19px;margin-top:14px}.track{height:10px;background:#edf0f0;margin:7px 0}.bar{height:100%;background:#3879a5}.number{font-variant-numeric:tabular-nums}.experiment details{margin-top:12px}footer{padding:17px 0 35px;font-size:.83rem;border-top:1px solid var(--line)}footer a{white-space:nowrap}
+@media(max-width:680px){main,header,footer{width:calc(100% - 28px)}nav{gap:10px}.intro{padding:25px 0 18px}section{padding:24px 0}.shelf{gap:8px;padding:14px}.drawer{padding:8px;gap:6px}.drawer:before{width:23px;height:23px}.drawer b{font-size:.91rem}.question{padding:13px 14px}.flow{grid-template-columns:1fr;gap:17px;padding:17px 15px}.frame+.frame:before{display:none}.frame h3{margin-bottom:4px}.frame p{margin-top:4px}.result{min-height:0;font-size:1.05rem;padding:5px 10px}.storyFoot{padding:0 15px 15px}.gloss{grid-template-columns:1fr;gap:6px}.changes{grid-template-columns:86px 1fr}.notation{padding:15px}.table-wrap table{min-width:620px}}
+
+#hierarchy{scroll-margin-top:12px}.arch{margin:16px 0;background:#fff;border:1px solid #9faeb0;border-radius:14px;overflow:hidden}.archTitle{padding:14px 19px;color:white;background:#213e48;font-weight:700}.archBody{padding:16px 19px}.modelFlow{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;font-size:.93rem}.modelFlow b{background:#e5eff7;border:1px solid #b6ccdc;border-radius:6px;padding:4px 9px}.archArrow{color:#576f7c}.blockZoom{margin-top:15px;padding:0;border:1px solid #a9bdcb;border-radius:9px;background:#f2f6f8}.blockZoom>summary{padding:9px 13px;color:#244a60}.blockZoom>summary span{font-size:.82rem;color:#415d6c;font-weight:400}.blockInside{padding:0 12px 12px}.half{border:1px solid #b7d1cf;background:#ebf5f2;border-radius:8px;padding:12px 14px}.half h3{color:#1b5148}.half h3 span{font-weight:450;font-size:.92rem;margin-left:.5em}.half button,.alternative button{padding:3px 7px;line-height:1.45;font-size:.86rem;background:white;border-color:#9fbab5}.half button:focus-visible,.alternative button:focus-visible{outline-offset:2px}.attPaths,.expertPaths{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px}.path{border:1px solid #b8cec8;border-radius:7px;background:#fff;padding:8px 10px;min-width:0}.path b{display:block;font-size:.86rem;margin-bottom:4px}.path p,.half p{font-size:.86rem;line-height:1.55;margin-top:5px}.moduleLine{display:flex;align-items:center;flex-wrap:wrap;gap:5px}.across{padding:8px 0}.joinLine{margin-top:9px;display:flex;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center;font-size:.88rem}.handoff{text-align:center;font-size:.82rem;color:#455c66;padding:5px 0}.half.experts{background:#faf0e2;border-color:#dcc7aa}.experts h3{color:#775025}.experts .path{border-color:#dcc7aa}.expertPaths{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}.alternative,.archNote{color:#4c6067;font-size:.82rem;line-height:1.55}.alternative{margin-top:7px}.archNote{margin-top:10px}.archBody details p{max-width:none}.arch figcaption{font-size:.83rem;border-top:1px solid var(--line);padding:9px 18px;background:#f8f9f6}.archLink{color:var(--blue)}
+@media(max-width:680px){header{gap:6px;flex-wrap:wrap}.archBody{padding:11px 8px}.attPaths,.expertPaths{grid-template-columns:1fr;gap:6px}.blockInside{padding:0 5px 6px}.half{padding:9px}.modelFlow{font-size:.8rem;gap:4px}.modelFlow b{padding:3px 5px}.half h3 span{display:block;margin:3px 0 0}.archTitle{padding:10px}.arch figcaption{padding:8px}.blockZoom>summary span{display:block}}
+</style></head>
+<body>
+<header><b>推理图解</b><nav aria-label="章节"><a href="#hierarchy">结构图</a><a href="#journey">看例子</a><a href="#precision">读原表</a><a href="#numbers">看 4 位</a></nav></header>
+<main>
+<div class="intro"><h1>模型怎么知道钥匙在哪儿？</h1><p>你和模型聊了半天。最早说的两句话，到现在还有用。</p></div>
+<section id="journey" aria-label="换一个问题，观察模型怎样回答">
+<div class="story" id="story">
+<div class="shelf"><h2>对话开头，你说过</h2><div class="drawer" data-record="0"><div><small>旧话 A</small><b>钥匙在蓝色抽屉。</b></div></div><div class="drawer" data-record="1"><div><small>旧话 B</small><b>护照在红色抽屉。</b></div></div></div>
+<div class="question"><b>过了很久，你问</b><button data-question="0" aria-pressed="true">钥匙在哪儿？</button><button data-question="1" aria-pressed="false">护照在哪儿？</button></div>
+<div id="trace" aria-live="polite" aria-atomic="true"><div class="flow">
+<div class="frame"><h3>先找哪条记录</h3><div class="result" id="place"></div><p id="locate"></p></div>
+<div class="frame"><h3>再从那里读线索</h3><div class="result" id="clue"></div><p id="read"></p></div>
+<div class="frame"><h3>最后写出回答</h3><div class="result" id="reply"></div><p id="write"></p></div>
+</div></div>
+<div class="storyFoot"><span>图里把压缩记录画成两张卡片。换个问题，看看会选中哪张。</span><button id="generate">慢放一次回答</button></div></div>
+<div class="deeper">
+<details><summary>这些记录是怎么分出来的？模型会自己划段落吗？</summary>
+<p>上面两张卡各写一句话，是为了让人一眼看懂。DeepSeek-V4-Pro 的 CSA 层按 <b>token 的位置</b>生成记录。token 是分词器切出来的小片段。下面假设一行里有这些 token，竖线画在第 4 个后面：</p>
+<p><b>昨天 · 我 · 把 · 钥匙 ｜ 放在 · 蓝色 · 抽屉 · 里</b></p>
+<p>读到“钥匙”，已经凑满 4 个 token，压缩器就写一条记录，即使这句话还没说完。读到“里”，又凑满 4 个，再写一条。这种层还会把前一组的信息带进后一条记录，所以“钥匙”和“蓝色抽屉”隔着竖线也能一起影响后一条记录。这里的分词仅作示意。</p></details>
+<details><summary>有了压缩记录，索引器怎么挑？Q、K、V 在哪儿？</summary>
+<p>可以把 <b>Q</b> 想成手里的问题，把 <b>K</b> 想成记录上供比对的标签，把 <b>V</b> 想成读到的内容。模型实际用一排排数字来做这几件事。<b>投影</b>就是拿一张训练时学好的数表做乘法，把输入变成适合匹配或读取的数。表里的 QKV 投影为主注意力准备这些数；Indexer 投影给索引器单独准备一份。</p>
+<p>假设已经有 A、B 两条压缩记录，索引键分别是 [1, 0] 和 [0, 1]。假设这次提问得到的索引查询是 [2, 1]。与 A 比，得 2×1 + 1×0 = 2 分；与 B 比，得 2×0 + 1×1 = 1 分。若只选一条，索引器就把 A 的位置交给主注意力。主注意力随后去那个位置读取内容，决定它对本次计算有多大影响。</p></details>
+<details><summary>旧话隔了这么久，模型还能看哪儿？CSA 和 SWA 各管哪部分？</summary>
+<p>想象桌面只能摊开最近三条消息。新消息一来，最早那条就挤出桌面。<b>SWA（滑动窗口注意力）</b>让模型直接看最近这几条。更早的内容可以压缩保存。<b>CSA（压缩稀疏注意力）</b>让模型按索引器挑出的编号，去读少数几条压缩记录。</p>
+<div class="window"><label for="moment">把对话向后拖：已读到第 <b id="now"></b> 条</label><input id="moment" type="range" min="2" max="7" value="2"><div class="cells" id="cells"></div><p id="windowState"></p></div>
+<p>所以原表有三处写“缓存”：给索引器比对的标签、供主注意力读取的压缩内容、近期窗口里的内容。每一份都可以用自己的精度保存。</p></details>
+<details><summary>从“读到了蓝色”到屏幕上出现“蓝色”，中间还有什么？</summary>
+<p>一层里可以有好几组注意力，各自读到一点信息。<b>O-Proj（输出投影）</b>用一张学好的数表把这些结果合回一排数。接着，<b>Router（路由器）</b>给这个位置挑几个小网络来算，这些小网络叫<b>路由专家</b>；<b>共享专家</b>每次都参与。两边的结果合起来传给后续层。</p>
+<p>经过最后一层，模型才给词表里的候选片段打分。在蓝色抽屉的例子里，假设“蓝色”得分最高，就先写出“蓝色”。把“蓝色”接回输入，利用已经存好的记录再算一次，才接上“抽屉”。这种一次写一个小片段的过程就是生成；一个小片段叫一个 <b>token</b>。</p>
+<p class="note">第一次读完已有对话、建缓存并预测第一项叫 prefill。接着用新生成的 token 和已有缓存逐步续写叫 decode。</p></details>
+</div></section>
+
+<section id="hierarchy"><h2>Attention 在模型的哪一层？</h2>
+<p class="deck">DeepSeek-V4-Pro 是一个语言模型，它用 Transformer 架构把许多层叠起来。沿箭头看一次计算，沿方框往里看谁包含谁。</p>
+<figure class="arch" id="architectureFigure" aria-label="DeepSeek-V4-Pro 模型、Transformer 层、注意力和专家网络的层级图">
+<div class="archTitle">DeepSeek-V4-Pro 语言模型 · Transformer 架构</div>
+<div class="archBody">
+<div class="modelFlow"><span>词元 → 输入向量</span><span class="archArrow">→</span><b>第 1 层 → … → 第 N 层</b><span class="archArrow">→</span><span>词表打分 → 下一个词元</span></div>
+<details open class="blockZoom"><summary>放大其中一个 Transformer 层 <span>（选用带 CSA 的层）</span></summary><div class="blockInside">
+<div class="half"><h3>Attention 注意力<span>让当前位置从上下文里取信息</span></h3>
+<div class="moduleLine across"><button data-arch-row="0">QKV 投影</button><span>为主注意力准备查询和 KV 表示</span></div>
+<div class="attPaths">
+<div class="path"><b>回看压缩历史 · CSA</b><div class="moduleLine"><button data-arch-row="1">Indexer 投影</button><span>→</span><button data-arch-row="2">Indexer QK/缓存</button></div><p>索引器选出记录编号 ↓</p><div class="moduleLine"><button data-arch-row="3">CSA Attention</button><span>按编号取压缩 KV</span></div></div>
+<div class="path"><b>回看最近位置 · SWA</b><div class="moduleLine"><button data-arch-row="4">SWA Attention</button></div><p>窗口内的位置可以直接取 KV。</p></div>
+</div><div class="joinLine"><span>两路位置一起参与注意力计算</span><span>→</span><button data-arch-row="5">O-Proj 输出投影</button></div></div>
+<div class="handoff">↓ 带着刚读到的线索，进入本层的前馈网络</div>
+<div class="half experts"><h3>前馈网络 FFN<span>这一层用 MoE（混合专家）加工当前位置的表示</span></h3>
+<div class="expertPaths"><div class="path"><b>按需参与</b><div class="moduleLine"><span>Router 选专家 →</span><button data-arch-row="7">路由专家</button></div></div>
+<div class="path"><b>每次参与</b><div class="moduleLine"><button data-arch-row="8">共享专家</button></div></div></div>
+<div class="joinLine">合并两路专家的结果 ↓ 传给后续层</div></div>
+<p class="alternative">其他 Transformer 也可以用 <button data-arch-row="6">Dense MLP</button> 做前馈网络，每个词元都经过同一组权重。</p>
+</div></details>
+<p class="archNote">图中展开一个层的主要计算。各层使用的注意力类型可以不同；归一化和残差连接已略去。</p>
+</div><figcaption>点击任一模块，可跳到原表查看它在原生、A5 和 A6 三列的精度。</figcaption></figure></section>
+<section id="precision"><h2>把刚才的动作，对回精度表</h2>
+<p class="deck">先只读一格。找到「Indexer QK/缓存」这一行，再看 A6 那一列。它说的就是刚才模型在两条压缩记录之间做选择的那一刻。</p>
+<div class="notation"><h3><samp>A4C4(HIF4)</samp> 怎么念？</h3>
+<div class="gloss"><p><b>A4 · 手里的问题</b><br>当前问题算出来的那排数，每个数用 4 位表示。A 叫激活。</p>
+<p><b>C4 · 留下的标签</b><br>之前存下、现在拿来比对的那排数，每个数也用 4 位。C 叫缓存。</p>
+<p><b>HIF4 · 读数的规则</b><br>4 位能写下 16 种位组合。格式规定结合刻度后，这些组合分别代表多大的数。</p></div></div>
+<p style="margin-top:14px">再读专家那一行的 <b>W4A4</b>。专家拿一张训练时学好的数表，乘上当前输入。数表里的权重叫 <b>W</b>，输入叫 <b>A</b>，这里两边各用 4 位。模型回答下一个词时，输入变了，还是用同一张数表。</p>
+<h3 style="margin-top:24px">从 A5 到 A6，原表改了哪三处？</h3>
+<dl class="changes"><dt>找旧话</dt><dd>Indexer 用来匹配的问题和缓存标签，从 <b>MXFP4</b> 换成 <b>HiF4</b>。主注意力读的压缩内容仍按原表用 FP4。</dd>
+<dt>合并线索</dt><dd>O-Proj 的权重和输入从 <b>FP8</b> 换成 <b>MXFP8</b>。MX 表示一组数共用一个缩放因子。</dd>
+<dt>专家加工</dt><dd>被路由选中的专家，其权重和输入从 <b>MXFP4</b> 换成 <b>HiF4</b>。共享专家沿用 MXFP8。</dd></dl>
+<p>三处都保留了原来的位数。另一个容易漏看的变化在更早一步：从<b>原生到 A5</b>，路由专家的输入才从 8 位降到 4 位。</p>
+<details id="fullTable"><summary>展开原表，查全部九行</summary>
+<div class="lookup"><label for="module">这一行在做什么？　</label><select id="module"></select><div class="controls" id="schemes" role="group" aria-label="查看哪一列"></div><p id="lookupText" aria-live="polite"></p></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="九行精度表，可横向滚动"><table id="matrix"></table></div>
+<p class="note">原表的“MoE Router Experts”按与共享专家并列的含义，解作被选中的专家（Routed Experts）。路由器自己的计算精度没有单列。</p></details>
+</section>
+<section id="numbers"><h2>4 位为什么值得单独讨论？</h2>
+<p class="deck">想象有一大排历史标签要留在内存里，之后每回答一步还要读回来。每个数少占几位，就能少存、少搬一些数据。代价是有些数只能记个近似值。</p>
+<div class="experiment"><h3>保存同样的 8 个数</h3><div id="widths" class="controls" role="group" aria-label="每个数占多少位"></div><div aria-live="polite"><p class="number" id="bytes"></p><div class="track"><div class="bar" id="bar"></div></div></div>
+<p>近似到什么程度？以 MXFP4 为例，假设这组数的刻度是 1，靠近 0.8 的两格是 0.5 和 1。<b>原来写 0.8，存进去再读出来就成了 1，相差 0.2。</b></p>
+<details><summary>同样用 4 位，换成 HiF4 会有什么不同？</summary><p>可以把两种格式想成两把尺子。MXFP4 让一组数共用刻度，格点的间距会变大；当刻度为 1，非负格点是 0、0.5、1、1.5、2、3、4、6。HiF4 在大组里面还可以给小组调刻度，同一小组内的格点等距。所以同一个输入，两把尺子可能读出不同的近似数。</p><p class="note">上面的字节数只算数值本体，实际还要考虑刻度和对齐。单看一行精度无法推算整台机器的速度或回答质量。</p></details></div></section>
+</main>
+<footer><p>例子把一条压缩记录画成一句旧话，把生成过程拆成三个片段，方便跟读。真实模型在各层保存、匹配和混合数字，回答也可能出错。结构参考 <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/508f90ae6414c124297ef542408c77c88d90e309/inference/model.py">DeepSeek-V4-Pro 官方实现</a>。格式说明参考 <a href="https://arxiv.org/abs/2602.12635v1">HiFloat4 推理论文</a>。A5、A6 的精度以题给表格为准，本页未做真机验证。</p></footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const examples = [
+ {item:'钥匙', color:'蓝色', colorVar:'--blue', washVar:'--light'},
+ {item:'护照', color:'红色', colorVar:'--red', washVar:'--rose'}
+];
+let question = 0;
+let visibleTokens = 3;
+function renderStory(){
+ const example = examples[question];
+ const other = examples[1-question];
+ const story = byId('story');
+ story.style.setProperty('--accent','var('+example.colorVar+')');
+ story.style.setProperty('--wash','var('+example.washVar+')');
+ document.querySelectorAll('[data-question]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===question)));
+ byId('place').textContent='记录 '+(question===0?'A':'B');
+ byId('locate').textContent='你问'+example.item+'，索引器（Indexer）挑出更可能含有这条线索的记录。';
+ byId('clue').textContent=example.item+' → '+example.color+'抽屉';
+ byId('read').textContent='有了位置，注意力（Attention）就能多读一点与'+example.item+'有关的信息，少受“'+other.color+'抽屉”的干扰。';
+ const tokens=[example.color,'抽屉','。'];
+ byId('reply').textContent=visibleTokens?tokens.slice(0,visibleTokens).join(''):'▏';
+ byId('write').textContent=[
+  '模型读完问题，现在要预测回答的第一个片段。',
+  '先写出“'+example.color+'”。把它接在问题后面，模型接着算下一项。',
+  '已有“'+example.color+'抽屉”，接下来可以写句号。',
+  '经过一层层计算，模型先写“'+example.color+'”，再接“抽屉”，最后写句号。'
+ ][visibleTokens];
+ byId('generate').textContent=visibleTokens===3?'慢放一次回答':'写出“'+tokens[visibleTokens]+'”';
+}
+document.querySelectorAll('[data-question]').forEach((button,i)=>button.addEventListener('click',()=>{
+ question=i;visibleTokens=3;renderStory();
+}));
+byId('generate').addEventListener('click',()=>{visibleTokens=(visibleTokens+1)%4;renderStory();});
+function renderWindow(){
+ const t=Number(byId('moment').value);
+ const windowStart=Math.max(1,t-2);
+ byId('now').textContent=t;
+ byId('cells').replaceChildren(...['钥匙','护照','天气','晚饭','电影','车票','提问'].map((word,i)=>{
+  const cell=document.createElement('span');
+  cell.textContent=(i+1)+' '+word;
+  cell.className=i+1>t?'future':i+1>=windowStart?'recent':'';
+  return cell;
+ }));
+ byId('windowState').textContent='绿色是桌面上最近的消息。'+(t<=3?'钥匙和护照都还在桌上。':t===4?'钥匙那句刚离开窗口，护照还在。':'两句都离开了窗口。现在问起抽屉，可以去读压缩后的旧记录。');
+}
+byId('moment').addEventListener('input',renderWindow);
+const rows=[
+ ['QKV 投影矩阵（MLA/MHA/GQA-QKV）','把输入转换成注意力用来匹配和读取的数。MLA、MHA、GQA 是组织注意力的不同方式。','W8A8(MXFP8)','W8A8(MXFP8)','W8A8(MXFP8)'],
+ ['Indexer 投影 Proj','给挑记录的索引器准备匹配用的数。','W8A8','W8A8(MXFP8)','W8A8(MXFP8)'],
+ ['Indexer QK/缓存','把当前问题和留下的索引标签一比，挑出值得读的记录。','A4C4(MXFP4)','A4C4(MXFP4)','A4C4(HIF4)'],
+ ['CSA Attention','主注意力按选中的位置读压缩内容。A16C4 里，当前输入用 16 位，压缩缓存用 4 位。','KV FP4','A16C4(FP4)','A16C4(FP4)'],
+ ['SWA Attention','直接读最近几条的内容。A16C8 里，当前输入用 16 位，近期缓存用 8 位。','KV FP8','A16C8(FP8)','A16C8(FP8)'],
+ ['O-Proj 输出投影','把各组注意力读到的信息合成一排数，交给层里的后续计算。','W8A8','W8A8(FP8)','W8A8(MXFP8)'],
+ ['Dense MLP','普通前馈网络对每个位置都用同一组权重。横线表示原表未列精度。','—','—','—'],
+ ['MoE Router Experts','路由器挑出几个专家，用它们处理当前输入。这里写的是被选中专家的精度。','W4(MXFP4) A8(MXFP8)','W4A4(MXFP4)','W4A4(HIF4)'],
+ ['MoE Shared Experts','共享专家每次都参与计算，结果与被选中的专家合并。','W8A8(MXFP8)','W8A8(MXFP8)','W8A8(MXFP8)']
+];
+const schemes=['原生精度','A5 继承','A6 新增'];
+let scheme=2;
+function choices(container,labels,active,onSelect){
+ const buttons=labels.map((label,i)=>{
+  const button=document.createElement('button');
+  button.textContent=label;button.setAttribute('aria-pressed',String(i===active));
+  button.addEventListener('click',()=>{
+   buttons.forEach((item,k)=>item.setAttribute('aria-pressed',String(k===i)));
+   onSelect(i);
+  });
+  return button;
+ });
+ container.replaceChildren(...buttons);
+}
+function renderLookup(){
+ const row=rows[byId('module').selectedIndex];
+ const value=document.createElement('strong');
+ value.textContent=schemes[scheme]+' · '+row[scheme+2]+'。';
+ byId('lookupText').replaceChildren(value,' '+row[1]);
+}
+rows.forEach(row=>byId('module').add(new Option(row[0])));
+byId('module').selectedIndex=2;byId('module').addEventListener('change',renderLookup);
+choices(byId('schemes'),schemes,scheme,i=>{scheme=i;renderLookup();});
+byId('architectureFigure').addEventListener('click',event=>{
+ const node=event.target.closest('button[data-arch-row]');
+ if(!node)return;
+ byId('module').selectedIndex=Number(node.dataset.archRow);
+ byId('fullTable').open=true;
+ renderLookup();
+ byId('module').focus({preventScroll:true});
+ byId('fullTable').scrollIntoView({block:'start'});
+});
+byId('matrix').innerHTML='<thead><tr>'+['模块 / 数据',...schemes].map(s=>'<th scope="col">'+s+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(row=>'<tr><th scope="row">'+row[0]+'</th>'+row.slice(2).map((v,i)=>'<td class="'+(i===2&&v!==row[3]?'diff':'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+function renderWidth(bits){
+ byId('bytes').textContent='8 个数 × 每个 '+bits+' 位 ÷ 每字节 8 位 = '+bits+' 字节';
+ byId('bar').style.width=(bits/16*100)+'%';
+}
+const widths=[16,8,4];
+choices(byId('widths'),widths.map(n=>n+' 位'),2,i=>renderWidth(widths[i]));
+renderWidth(4);renderStory();renderWindow();renderLookup();
+</script></body></html>

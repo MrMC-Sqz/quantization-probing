@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一个 token 怎样经过 HiF4 路由专家</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#172f32;font:16px/1.6 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:clamp(12px,4vw,48px)}h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.04em;margin:0 0 16px}button{font:inherit;cursor:pointer;color:inherit;background:#fff;border:1px solid #c6d2cd;border-radius:7px;padding:6px 14px}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #ba6025}nav{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 24px}nav button{font-size:14px}nav [aria-current=step]{background:#145652;color:white}.card{background:white;border:1px solid #ccd4ce;border-radius:12px;overflow:hidden}.top{padding:20px 24px 0}.top small{color:#4a6464;font-weight:600}h2{font-size:24px;margin:4px 0}p{margin:4px 0 12px}.viewport{overflow:auto}svg{display:block;width:100%;min-width:550px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:14px 22px;border-top:1px solid #dae1dd}.actions button:first-child{background:#174e49;color:white;min-width:90px}.meta{padding:12px 24px;background:#eff4ef;font-size:14px}summary{cursor:pointer}code{overflow-wrap:anywhere}.legend{font-size:14px;color:#486464}.dot{color:#16776c}.amber{color:#b56223}@media(max-width:600px){.top{padding:14px}.actions{padding:10px}nav{margin-bottom:12px}}
+</style><main><h1>一个 token 怎样经过 HiF4 路由专家</h1><p>从离线准备权重开始，跟随一行激活进入专家 7，再回到模型主线。</p><nav aria-label="流程阶段"></nav>
+<section class="card"><div class="top" aria-live="polite"><small id="phase"></small><h2 id="heading"></h2><p id="desc"></p><div class="legend"><b class="amber">◆ 权重</b>　<b class="dot">● 激活</b>　箭头表示数据流向</div></div><div class="viewport"><svg viewBox="0 0 780 235" aria-label="当前步骤数据流" role="img"></svg></div><div class="actions"><button id="play">播放</button><button id="prev">上一步</button><button id="next">下一步</button><label>速度 <select id="speed"><option value="7000">慢</option><option value="4700" selected>正常</option><option value="2700">快</option></select></label></div><details class="meta"><summary>对应代码与张量</summary><code id="code"></code></details></section></main>
+<script>
+const steps=[
+['准备权重','离线 · 每份固定权重做一次','把舍入结果提前存好','从原始 MXFP4 权重和尺度还原数值，决定每个值落在哪个 HiF4 格点，再保存编码和尺度。','原始权重|MXFP4 + 尺度','解码并舍入|选定 HiF4 格点','离线分片|编码 + 尺度','pack_hif4 · 每 64 个权重保存 32 字节编码和 4 字节尺度。'],
+['加载','启动 · 装入本卡负责的专家','编码和尺度分别放在哪里？','加载器校验本地专家映射和源权重指纹，将编码放入 NPU 权重缓冲区，将尺度放入主机锁页内存。','HiF4 分片|按层、专家读取','NPU|权重编码','主机锁页内存|HiF4 尺度','process_weights_after_loading → install_offline'],
+['输入','推理 · 开始跟随一个 token','从文字到一行数字','分词得到整数 ID，查嵌入表得到向量。经过前序网络后，当前隐藏状态进入这一层的 MoE。','文字片段|分词得到 ID','词嵌入|查表取一行','当前隐藏状态|5120 个数','一个 token 对应一行；分发给专家的输入是前序网络更新后的隐藏状态。'],
+['路由','推理 · 进入一层 MoE','Router 选择参与计算的专家','一个 token 可以选中多个专家。图中只跟随分给专家 7 的这一路。','隐藏状态|一行输入','Router|选择专家','本地专家 7|收到这行输入','group_list 描述分给本地专家的各段行数。7 是教学示例。'],
+['w13','专家 7 · 第一次投影','激活和 w13 权重在乘法处汇合','输入激活现场按 HiF4 舍入。取专家 7 的 w13 编码，传入对应尺度，展开为 BF16 权重。矩阵乘一次算出 gate 和 up。','输入激活|5120 → 现场舍入','w13 权重|HiF4 → BF16','第一次矩阵乘|输出 4608 个数','apply_gmm1 → _project(key="w13") → grouped_linear → F.linear(x, expand(codes, metadata))'],
+['门控','专家 7 · 生成新的输入','两排数合成一排','把上一步的 4608 个数分成 gate 和 up 两半。门控用 gate 调节 up，产生 down 投影要读取的中间激活。','gate|2304 个数','up|2304 个数','门控输出|2304 个新数','_unified_apply_activation → apply_act_quant；若提供 topk_scales，此处再乘路由系数。'],
+['w2','专家 7 · 第二次投影','同一段乘法代码，换了两份输入','门控刚算出的激活需要重新舍入。现在取的是专家 7 的 w2 权重，展开后完成 down 投影。','中间激活|2304 → 现场舍入','w2 权重|HiF4 → BF16','第二次矩阵乘|输出 5120 个数','apply_gmm2 → _project(key="w2") → grouped_linear → F.linear(x, expand(codes, metadata))'],
+['合并','推理 · 离开专家','回到模型主线','把同一 token 的专家贡献合并，送入后续网络。经过剩余层和输出头，模型得到下一个 token 的分数。','专家 7|一行输出','其他选中专家|各自输出','合并专家贡献|送入后续网络','专家 7 的 5120 个输出只是当前层的一份贡献。']
+];
+const el=id=>document.getElementById(id),svg=document.querySelector('svg'),nav=document.querySelector('nav');
+let i=0,playing=false,timer;
+const teal='#217c71',brown='#ad632c';
+function node(x,y,label,w){const [a,b]=label.split('|'),c=w?brown:teal;return '<g><rect x="'+(x-104)+'" y="'+(y-33)+'" width="208" height="66" rx="9" fill="'+(w?'#fcf2e7':'#eaf4f0')+'"/><text x="'+x+'" y="'+(y-3)+'" text-anchor="middle" fill="'+c+'" font-size="19" font-weight="650">'+a+'</text><text x="'+x+'" y="'+(y+21)+'" text-anchor="middle" fill="#445b57" font-size="16">'+b+'</text></g>'}
+function edge(path,w){const c=w?brown:teal;return '<path d="'+path+'" fill="none" stroke="'+c+'" stroke-width="2" marker-end="url(#arrow)"/><g fill="'+c+'">'+(w?'<path d="M-6 0L0 -6L6 0L0 6Z"/>':'<circle r="5"/>')+'<animateMotion path="'+path+'" dur="1.65s" repeatCount="indefinite"/></g>'}
+function draw(){const s=steps[i];el('phase').textContent=(i+1)+' / '+steps.length+'　'+s[1];el('heading').textContent=s[2];el('desc').textContent=s[3];el('code').textContent=s[7];let g='<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#617773"/></marker></defs>';
+if(i===1){g+=edge('M235 118 Q337 118 448 65',true)+edge('M235 118 Q337 118 448 170',true)+node(130,118,s[4],true)+node(554,65,s[5],true)+node(554,170,s[6],true)}
+else if(i>=4){let w=i===4||i===6;g+=edge('M264 60 Q410 60 493 118',false)+edge('M264 175 Q410 175 493 118',w)+node(160,60,s[4],false)+node(160,175,s[5],w)+node(600,118,s[6],false)}
+else{let w=i===0;g+=edge('M229 118H282',w)+edge('M494 118H548',w)+node(125,118,s[4],w)+node(388,118,s[5],w)+node(655,118,s[6],w)}
+svg.innerHTML=g;svg.setCurrentTime(0.45);if(playing)svg.unpauseAnimations();else svg.pauseAnimations();
+[...nav.children].forEach((b,j)=>j===i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));el('prev').disabled=i===0;el('next').disabled=i===7;el('play').textContent=playing?'暂停':i===7?'重播':'播放'}
+function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{if(i===7)playing=false;else i++;draw();schedule()},Number(el('speed').value))}
+function go(j){playing=false;i=j;draw();schedule()}
+steps.forEach((s,j)=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>go(j);nav.append(b)});
+el('prev').onclick=()=>go(i-1);el('next').onclick=()=>go(i+1);el('play').onclick=()=>{if(!playing&&i===7)i=0;playing=!playing;draw();schedule()};el('speed').onchange=schedule;draw();
+</script></html>
