@@ -1,6 +1,7 @@
 const $ = selector => document.querySelector(selector);
 const nav = $("nav");
 const menu = $("#menu");
+const mobile = matchMedia("(max-width: 833px)");
 
 function showMenu(open) {
   nav.classList.toggle("open", open);
@@ -9,6 +10,16 @@ function showMenu(open) {
   if (active.offsetTop > nav.clientHeight) nav.scrollTop = active.offsetTop - nav.clientHeight / 2;
 }
 showMenu(false);
+mobile.onchange = () => showMenu(false);
+const chapters = $(".cover a[href='#chapters']");
+if (chapters) chapters.onclick = e => {
+  if (mobile.matches) {
+    e.preventDefault();
+    e.stopPropagation();
+    showMenu(true);
+    nav.querySelector("a").focus();
+  }
+};
 menu.onclick = () => showMenu(!nav.classList.contains("open"));
 document.addEventListener("click", e => {
   if (!nav.contains(e.target) && !menu.contains(e.target)) showMenu(false);

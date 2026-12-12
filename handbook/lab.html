@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>从空工作目录到第一份答卷：四卡离线 HiF4 实操 · 量化穿刺手册</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
-<body>
-<header><div>
-<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
-<a class="brand" href="index.html"><i></i>量化穿刺</a>
-<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
-<button id="find">搜索全书 <kbd>/</kbd></button>
-<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+<body class="lab">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
 </div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
-<div class="layout">
+
+<div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
 <strong>基础与数值</strong>
@@ -40,7 +45,7 @@
 <a href="indexer.html"><small>15</small>Indexer 缓存</a>
 <a href="graph.html"><small>16</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">实现与部署　 /　 11　 四卡端到端实操</div>
+<div class="meta">实现与部署　/　11　四卡端到端实操</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#1-在宿主机认清设备取得材料">1. 在宿主机认清设备，取得材料</a><a href="#2-取得完整-vllm-ascend亲手接入改动">2. 取得完整 vLLM-Ascend，亲手接入改动</a><a href="#3-在宿主机准备离线权重">3. 在宿主机准备离线权重</a><a href="#4-配置推理容器把环境与路径对齐">4. 配置推理容器，把环境与路径对齐</a><a href="#5-改启动脚本先辨认谁设置变量谁真正启动服务">5. 改启动脚本：先辨认谁设置变量，谁真正启动服务</a><a href="#6-先用四张卡回放三个层再拉起整个模型">6. 先用四张卡回放三个层，再拉起整个模型</a><a href="#7-启动服务用另一个终端发一条真的推理请求">7. 启动服务，用另一个终端发一条真的推理请求</a><a href="#8-用-aisbench-发一题读懂第一份成绩">8. 用 AISBench 发一题，读懂第一份成绩</a><a href="#离开教程后用这张表自己定位">离开教程后，用这张表自己定位</a></details>
 <article><h1>从空工作目录到第一份答卷：四卡离线 HiF4 实操</h1>
 <p><strong>结束时，你应该能拿出三样东西</strong>：一份能说明四个进程各加载了哪些离线权重的启动日志，一份自己的 HTTP 推理响应，一道能从模型原话追到判分的 GPQA 答卷。只看到服务名 <code>dsv41</code> 还不能确认用上了离线权重。</p>

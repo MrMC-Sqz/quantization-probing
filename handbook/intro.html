@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>从一句话，到专家里的一次乘法 · 量化穿刺手册</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
-<body>
-<header><div>
-<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
-<a class="brand" href="index.html"><i></i>量化穿刺</a>
-<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
-<button id="find">搜索全书 <kbd>/</kbd></button>
-<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+<body class="intro">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
 </div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
-<div class="layout">
+
+<div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
 <strong>基础与数值</strong>
@@ -40,7 +45,7 @@
 <a href="indexer.html"><small>15</small>Indexer 缓存</a>
 <a href="graph.html"><small>16</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">基础与数值　 /　 01　 从 token 到专家</div>
+<div class="meta">基础与数值　/　01　从 token 到专家</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#一次乘法怎样把一行数变成另一行">一次乘法怎样把一行数变成另一行？</a><a href="#量化究竟改了哪一个数">量化究竟改了哪一个数？</a><a href="#用一行算式检验理解">用一行算式检验理解</a></details>
 <article><h1>从一句话，到专家里的一次乘法</h1>
 <p>模型收到“中国的首都是”这几个字，要算出接下来各个 token 的分数。token 是分词器使用的文字片段，可能是一个字，也可能更长。分词器给片段一个整数编号。编号适合查表，但两个编号相减并不能告诉模型两个词有多像。模型先用编号从词嵌入表取出一行数，再一层层更新它。这个案例中，一行有 5120 个数。</p>

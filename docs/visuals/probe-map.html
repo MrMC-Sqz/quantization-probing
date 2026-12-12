@@ -42,8 +42,17 @@ details{margin-top:14px;color:var(--muted);font-size:14px}summary{width:fit-cont
 .operands{display:flex;gap:16px}.operands strong{color:var(--rust)}
 .join{margin-top:8px!important;border-radius:5px;padding:8px 12px;background:var(--tealwash)}
 @media(max-width:640px){.chain,.operands{flex-direction:column}.chain li+li:before{content:"↓";left:16px;top:-20px}.wiring h2{font-size:20px}}
-</style></head>
-<body><main>
+</style><link rel="stylesheet" href="../../handbook/base.css"><link rel="stylesheet" href="../../handbook/lessons.css"></head>
+<body class="lesson-page probe-map">
+<div class="site-bar"><div class="bar-inner">
+<a class="brand" href="../../handbook/index.html">量化穿刺</a>
+<a class="wide" href="../../handbook/intro.html">基础入门</a>
+<a class="wide" href="../../handbook/aisbench.html">评测</a>
+<a class="wide" href="../../handbook/lab.html">部署</a>
+<a class="wide" href="../../handbook/source.html">源码</a>
+<a class="push" href="../../docs/visuals/figure-atlas.html">图集</a>
+<a href="../../handbook/index.html">阅读手册</a>
+</div></div><main>
 <header><h1>HiF4 穿刺在模型的哪里？</h1><p>沿一道题走进路由专家，看 vLLM-Ascend 在哪一步选中 HiF4，又在哪里改动乘法的输入。</p></header><p>本图记录早期在线转换实验。当前方案先离线存 HiF4，计算时再展开 BF16。<a href="../visuals/guide/offline-routed.svg">查看当前权重流程图</a></p>
 <section aria-label="评测请求与推理服务">
 <div class="flow"><div class="system"><strong>AISBench</strong><span>读题、发请求、给答案评分</span></div><div class="wire">题目 →<br>← 回答</div><div class="system"><strong>vLLM + vLLM-Ascend</strong><span>提供推理服务，按配置选择专家的计算方法，在昇腾 NPU 上运行</span></div></div>

@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeepSeek V4.1 Indexer 的 Q 与 K 缓存量化 · 量化穿刺手册</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
-<body>
-<header><div>
-<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
-<a class="brand" href="index.html"><i></i>量化穿刺</a>
-<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
-<button id="find">搜索全书 <kbd>/</kbd></button>
-<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+<body class="indexer">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
 </div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
-<div class="layout">
+
+<div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
 <strong>基础与数值</strong>
@@ -40,7 +45,7 @@
 <a href="indexer.html" aria-current="page"><small>15</small>Indexer 缓存</a>
 <a href="graph.html"><small>16</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">工程扩展　 /　 15　 Indexer 缓存</div>
+<div class="meta">工程扩展　/　15　Indexer 缓存</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#接入-vllm-ascend">接入 vLLM-Ascend</a><a href="#验证">验证</a></details>
 <article><h1>DeepSeek V4.1 Indexer 的 Q 与 K 缓存量化</h1>
 <p>Indexer 为每个查询挑选可见的历史位置。本次穿刺将参与打分的 Q 和缓存中的 K 从 MXFP4 切换到 HiF4。Indexer 投影、CSA 和 SWA 主注意力缓存继续使用原生配置。与离线路由专家 W4A4 同时开启时，GPQA 测得的是两处量化的联合影响。</p>

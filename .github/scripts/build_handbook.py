@@ -97,14 +97,26 @@ def render(src, key, name):
     body = re.sub(r'(href|src)="([^"]+)"', lambda m: link(m, src), body)
     body = body.replace("<table>", '<div class="scroll"><table>').replace("</table>", "</table></div>")
     body = re.sub(r'<p>(<img [^>]*>)</p>', r'<figure>\1</figure>', body)
+    cover = ""
     if key == "index":
-        routes = """<div class="routes">
-<a href="intro.html"><b>入门</b>从一个 token 跟到一次点积<span>→</span></a>
-<a href="baseline.html"><b>评测</b>建立对照，复核每道题的得分<span>→</span></a>
-<a href="lab.html"><b>实操</b>在四张卡上部署离线 HiF4<span>→</span></a>
-</div>"""
-        body = body.replace("</p>", "</p>" + routes, 1)
-    return title, body, "".join(headings)
+        _, body = body.split("</p>", 1)
+        cover = """<section class="cover">
+<div class="eyebrow">DeepSeek-V4.1 · HiF4 实验手册</div>
+<h1>量化穿刺</h1>
+<p>把路由专家的两次投影换成 HiF4，哪些题的答案会变？</p>
+<div class="actions"><a class="pill" href="intro.html">开始阅读</a><a href="#chapters">浏览章节 ›</a></div>
+<div class="routes">
+<a href="cpu.html">
+<svg aria-hidden="true" viewBox="0 0 48 40"><path d="M3 26h42M7 21v10m34-10v10M18 23v6m12-6v6"/><circle cx="24" cy="12" r="4"/><path d="M29 12h12l-5-5m5 5-5 5"/></svg>
+<b>数值入门</b><span>在 CPU 上手算一次点积</span></a>
+<a href="baseline.html">
+<svg aria-hidden="true" viewBox="0 0 48 40"><rect x="5" y="6" width="38" height="28" rx="5"/><path d="M12 15l3 3 5-6m-8 13 3 3 5-6m6-7h10m-10 10h10"/></svg>
+<b>对照评测</b><span>从模型答卷追到逐题得分</span></a>
+<a href="lab.html">
+<svg aria-hidden="true" viewBox="0 0 48 40"><rect x="9" y="5" width="30" height="30" rx="5"/><path d="M17 1v4m7-4v4m7-4v4M17 35v4m7-4v4m7-4v4M5 13h4m-4 7h4m-4 7h4m30-14h4m-4 7h4m-4 7h4M16 12h16v16H16zM16 20h16m-8-8v16"/></svg>
+<b>四卡实操</b><span>部署离线 HiF4 并发出第一题</span></a>
+</div></section>"""
+    return title, body, "".join(headings), cover
 
 
 def navigation(current):
@@ -129,30 +141,36 @@ def neighbor(i, label):
 OUT.mkdir(exist_ok=True)
 for i, (group, key, name, _) in enumerate(BOOK):
     src = sources[i]
-    title, body, toc = render(src, key, name)
+    title, body, toc, cover = render(src, key, name)
     path = quote(src.as_posix())
+    page_title = "量化穿刺手册 · DeepSeek-V4.1 与 HiF4" if key == "index" else f"{title} · 量化穿刺手册"
     page = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(title)} · 量化穿刺手册</title>
+<title>{escape(page_title)}</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
-<body>
-<header><div>
-<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
-<a class="brand" href="index.html"><i></i>量化穿刺</a>
-<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
-<button id="find">搜索全书 <kbd>/</kbd></button>
-<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+<body class="{key}">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
 </div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
-<div class="layout">
+{cover}
+<div class="layout" id="chapters">
 <nav aria-label="章节">{navigation(i)}</nav>
 <main>
-<div class="meta">{group}　 /　 {i:02}　 {name}</div>
+<div class="meta">{group}　/　{i:02}　{name}</div>
 <details class="mobile-toc"><summary>本页目录</summary>{toc}</details>
 <article>{body}</article>
 <footer>{neighbor(i-1,'← 上一篇')}{neighbor(i+1,'下一篇 →')}</footer>

@@ -1,0 +1,46 @@
+/* Shared by the reader, interactive lessons and Pages directory. */
+:root {
+  --text: "SF Pro Text", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --display: "SF Pro Display", var(--text);
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ink: #1d1d1f;
+  --muted: #626267;
+  --rule: #e0e0e0;
+  --paper: #f5f5f7;
+  --pearl: #fafafc;
+  --action: #06c;
+  --focus: #0071e3;
+  --sky: #2997ff;
+  --title-size: 56px;
+}
+body {font: 400 17px/1.7 var(--text); color: var(--ink); margin: 0}
+h1,h2,h3,h4 {font-family: var(--display); font-weight: 600; text-wrap: balance; line-height: 1.28}
+h1 {font-size: var(--title-size); letter-spacing: -.005em}
+strong,b {font-weight: 600}
+a {color: var(--action); text-underline-offset: .2em}
+button,select,input {font: inherit}
+button,a,summary,select {touch-action: manipulation; transition: color .18s, background-color .18s, transform .18s, opacity .18s}
+button:not(:disabled):active,.pill:active {transform: scale(.97)}
+:focus-visible {outline: 3px solid var(--focus); outline-offset: 3px}
+.pill {display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 22px; border-radius:999px; background:var(--action); color:white; text-decoration:none}
+.pill:hover {color:white; background:var(--focus); text-decoration:none}
+.site-bar {background:black; color:white; font: 400 13px/1.2 var(--text)}
+.site-bar .bar-inner {margin:auto; width:min(92%,1280px); min-height:44px; display:flex; align-items:center; gap:28px}
+.site-bar .bar-inner :is(a,button) {display:inline-flex; align-items:center; min-height:44px; color:white; font:inherit; opacity:.87; background:none; border:0; padding:0; text-decoration:none; cursor:pointer}
+.site-bar .bar-inner .brand {font-size:17px; font-weight:600; opacity:1; letter-spacing:-.02em}
+.site-bar .bar-inner :is(a,button):hover {opacity:1; color:white}
+.site-bar .bar-inner .push {margin-left:auto}
+.site-bar .bar-inner :focus-visible {outline-offset:-2px; outline-color:var(--sky)}
+@media(max-width:1068px){:root{--title-size:40px}}
+@media(max-width:833px){
+  .site-bar .bar-inner {gap:16px}
+  .site-bar .bar-inner :is(a,button){justify-content:center; min-width:44px}
+  .site-bar .bar-inner .wide {display:none}
+}
+@media(max-width:640px){:root{--title-size:34px}}
+@media(max-width:419px){:root{--title-size:28px}}
+@media(prefers-reduced-motion:reduce){
+  html {scroll-behavior:auto!important}
+  *,*::before,*::after {transition:none!important; animation-duration:0s!important}
+}
+@media print{.site-bar{display:none}}

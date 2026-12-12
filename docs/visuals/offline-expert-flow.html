@@ -1,8 +1,17 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>一个 token 怎样经过 HiF4 路由专家</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#172f32;font:16px/1.6 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:clamp(12px,4vw,48px)}h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.04em;margin:0 0 16px}button{font:inherit;cursor:pointer;color:inherit;background:#fff;border:1px solid #c6d2cd;border-radius:7px;padding:6px 14px}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #ba6025}nav{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 24px}nav button{font-size:14px}nav [aria-current=step]{background:#145652;color:white}.card{background:white;border:1px solid #ccd4ce;border-radius:12px;overflow:hidden}.top{padding:20px 24px 0}.top small{color:#4a6464;font-weight:600}h2{font-size:24px;margin:4px 0}p{margin:4px 0 12px}.viewport{overflow:auto}svg{display:block;width:100%;min-width:550px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:14px 22px;border-top:1px solid #dae1dd}.actions button:first-child{background:#174e49;color:white;min-width:90px}.meta{padding:12px 24px;background:#eff4ef;font-size:14px}summary{cursor:pointer}code{overflow-wrap:anywhere}.legend{font-size:14px;color:#486464}.dot{color:#16776c}.amber{color:#b56223}@media(max-width:600px){.top{padding:14px}.actions{padding:10px}nav{margin-bottom:12px}}
-</style><main><h1>一个 token 怎样经过 HiF4 路由专家</h1><p>从离线准备权重开始，跟随一行激活进入专家 7，再回到模型主线。</p><nav aria-label="流程阶段"></nav>
+</style><link rel="stylesheet" href="../../handbook/base.css"><link rel="stylesheet" href="../../handbook/lessons.css"></head><body class="lesson-page offline-expert-flow">
+<div class="site-bar"><div class="bar-inner">
+<a class="brand" href="../../handbook/index.html">量化穿刺</a>
+<a class="wide" href="../../handbook/intro.html">基础入门</a>
+<a class="wide" href="../../handbook/aisbench.html">评测</a>
+<a class="wide" href="../../handbook/lab.html">部署</a>
+<a class="wide" href="../../handbook/source.html">源码</a>
+<a class="push" href="../../docs/visuals/figure-atlas.html">图集</a>
+<a href="../../handbook/index.html">阅读手册</a>
+</div></div><main><h1>一个 token 怎样经过 HiF4 路由专家</h1><p>从离线准备权重开始，跟随一行激活进入专家 7，再回到模型主线。</p><nav aria-label="流程阶段"></nav>
 <section class="card"><div class="top" aria-live="polite"><small id="phase"></small><h2 id="heading"></h2><p id="desc"></p><div class="legend"><b class="amber">◆ 权重</b>　<b class="dot">● 激活</b>　箭头表示数据流向</div></div><div class="viewport"><svg viewBox="0 0 780 235" aria-label="当前步骤数据流" role="img"></svg></div><div class="actions"><button id="play">播放</button><button id="prev">上一步</button><button id="next">下一步</button><label>速度 <select id="speed"><option value="7000">慢</option><option value="4700" selected>正常</option><option value="2700">快</option></select></label></div><details class="meta"><summary>对应代码与张量</summary><code id="code"></code></details></section></main>
 <script>
 const steps=[
@@ -20,8 +29,22 @@ let i=0,playing=false,timer;
 const teal='#217c71',brown='#ad632c';
 function node(x,y,label,w){const [a,b]=label.split('|'),c=w?brown:teal;return '<g><rect x="'+(x-104)+'" y="'+(y-33)+'" width="208" height="66" rx="9" fill="'+(w?'#fcf2e7':'#eaf4f0')+'"/><text x="'+x+'" y="'+(y-3)+'" text-anchor="middle" fill="'+c+'" font-size="19" font-weight="650">'+a+'</text><text x="'+x+'" y="'+(y+21)+'" text-anchor="middle" fill="#445b57" font-size="16">'+b+'</text></g>'}
 function edge(path,w){const c=w?brown:teal;return '<path d="'+path+'" fill="none" stroke="'+c+'" stroke-width="2" marker-end="url(#arrow)"/><g fill="'+c+'">'+(w?'<path d="M-6 0L0 -6L6 0L0 6Z"/>':'<circle r="5"/>')+'<animateMotion path="'+path+'" dur="1.65s" repeatCount="indefinite"/></g>'}
+const compact=matchMedia('(max-width:640px)');
+compact.addEventListener('change',draw);
 function draw(){const s=steps[i];el('phase').textContent=(i+1)+' / '+steps.length+'　'+s[1];el('heading').textContent=s[2];el('desc').textContent=s[3];el('code').textContent=s[7];let g='<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#617773"/></marker></defs>';
-if(i===1){g+=edge('M235 118 Q337 118 448 65',true)+edge('M235 118 Q337 118 448 170',true)+node(130,118,s[4],true)+node(554,65,s[5],true)+node(554,170,s[6],true)}
+svg.setAttribute('viewBox',compact.matches?'0 0 320 316':'0 0 780 235');
+if(compact.matches){
+  const w=i===0||i===1;
+  if(i===1){
+    g+=edge('M160 81V125',true)+edge('M264 48H292V268H264',true);
+  }else if(i>=4){
+    g+=edge('M56 48H28V268H56',false)+edge('M160 191V235',i===4||i===6);
+  }else{
+    g+=edge('M160 81V125',w)+edge('M160 191V235',w);
+  }
+  g+=node(160,48,s[4],w)+node(160,158,s[5],w||i===4||i===6)+node(160,268,s[6],w);
+}
+else if(i===1){g+=edge('M235 118 Q337 118 448 65',true)+edge('M235 118 Q337 118 448 170',true)+node(130,118,s[4],true)+node(554,65,s[5],true)+node(554,170,s[6],true)}
 else if(i>=4){let w=i===4||i===6;g+=edge('M264 60 Q410 60 493 118',false)+edge('M264 175 Q410 175 493 118',w)+node(160,60,s[4],false)+node(160,175,s[5],w)+node(600,118,s[6],false)}
 else{let w=i===0;g+=edge('M229 118H282',w)+edge('M494 118H548',w)+node(125,118,s[4],w)+node(388,118,s[5],w)+node(655,118,s[6],w)}
 svg.innerHTML=g;svg.setCurrentTime(0.45);if(playing)svg.unpauseAnimations();else svg.pauseAnimations();

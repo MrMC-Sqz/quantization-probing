@@ -1,0 +1,95 @@
+/* Preserve semantic data colours inside diagrams and code diffs. */
+.lesson-page{
+  --line:var(--rule);--card:white;--blue:var(--action);--ocean:var(--action);
+  --violet:var(--action);--teal:var(--action);--dark:var(--ink);
+  --lav:var(--paper);--light:#eef6ff;--pale:var(--light);--tealwash:var(--light);
+  --sans:var(--text);background:white;color:var(--ink);font:400 17px/1.7 var(--text);
+}
+.lesson-page h1{font:600 var(--title-size)/1.18 var(--display);letter-spacing:-.005em}
+.lesson-page :is(h2,h3,h4){font-family:var(--display);font-weight:600;letter-spacing:normal}
+.lesson-page button:not(:disabled){cursor:pointer}
+.lesson-page :is(button,select){min-height:44px;border-radius:8px;font-family:var(--text)}
+.lesson-page :is(.panel,.card,.lab,.story,.movie){border-color:var(--rule);border-radius:18px;background:white}
+.lesson-page :is(a,button,input,select,summary):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.lesson-page :is(.switch,.modes){border-radius:999px;padding:4px;background:var(--paper);border:0}
+.lesson-page :is(.switch,.modes) button,.offline-expert-flow button,.hif4-explained .hero-link{
+  border-radius:999px;border:0;font-weight:400;padding:9px 18px;color:var(--ink);background:var(--paper)
+}
+.lesson-page :is(.switch,.modes) button[aria-pressed=true],.offline-expert-flow nav [aria-current=step],
+.offline-expert-flow .actions button:first-child,.hif4-explained .hero-link{
+  background:var(--action);color:white
+}
+.lesson-page button:hover:not(:disabled){filter:brightness(.96)}
+.four-card header nav,.inference-precision-explained header{border-color:var(--rule);font-size:14px}
+.four-card header h1,.inference-precision-explained .intro h1{margin:48px auto 16px}
+.four-card .stages,.four-card .op-compare dl>div,.four-card th,
+.probe-map .tree,.probe-map .system,.probe-map .modelHead,.probe-map .gate{background:var(--paper)}
+.four-card .path{background:var(--ink);color:white}
+.four-card .path b{color:#9ed0ff}
+.four-card .path i{color:#d2d2d7}
+.four-card .stages button[aria-pressed=true],.four-card .op-compare [data-active=true]{
+  background:var(--light);color:var(--action);box-shadow:none;outline:1px solid var(--action)
+}
+.hif4-explained .hero{background:black;border:0;color:white}
+.hif4-explained .hero :is(.hero-kicker,p,figcaption,h1 span){color:#d2d2d7;letter-spacing:0}
+.hif4-explained .hero-diagram{background:#272729;border:0;border-radius:18px}
+.hif4-explained .hero-link{display:inline-flex;align-items:center;min-height:44px;padding:0 22px}
+.hif4-explained :is(nav,.note,.formula-details){background:var(--paper)}
+.hif4-explained nav a[aria-current]{color:var(--action);background:white}
+.hif4-explained .chapter{border-color:var(--rule)}
+.inference-precision-explained button[aria-pressed=true]{box-shadow:none}
+.inference-precision-explained .drawer:before{background-image:none}
+.offline-expert-flow .card,.offline-expert-flow .top,.offline-expert-flow .actions{border-color:var(--rule)}
+.offline-expert-flow .top,.offline-expert-flow .actions,.offline-expert-flow .meta{background:var(--pearl)}
+.offline-expert-flow .viewport svg{min-width:0}
+.offline-expert-flow main{padding-top:48px}
+.offline-expert-flow h1{font-size:min(48px,var(--title-size))}
+@media(max-width:640px){
+  .offline-expert-flow main{padding-top:28px}
+  .offline-expert-flow .viewport svg{max-width:360px;margin:auto}
+  .offline-expert-flow nav{display:grid;grid-template-columns:repeat(4,1fr)}
+  .offline-expert-flow nav button{padding:6px 2px}
+}
+.offline-expert-flow main>p,.probe-map header p{color:var(--muted)}
+.probe-map header{border:0;padding-top:24px}
+.probe-map .project[aria-pressed=true]{border-color:var(--action);background:var(--light)}
+.tree{font-size:15px;line-height:1.55}
+.tree header{background:var(--paper);padding:12px 24px;border-color:var(--rule)}
+.tree header h1{font-size:21px}
+.tree .app nav{height:calc(100dvh - 106px);background:var(--pearl)}
+.tree nav a[aria-current=true]{background:#e6effa;color:var(--action);border-radius:8px}
+.tree .blank{background:var(--paper)}
+.tree .app main{min-width:0}
+.figure-atlas,.directory{background:var(--paper)}
+.figure-atlas main,.directory main{width:min(92%,1024px);margin:64px auto}
+.figure-atlas h1,.directory h1{margin:0 0 28px;text-align:center}
+.figure-atlas nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.figure-atlas nav a,.figure-atlas main>a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:white;border-radius:999px;text-decoration:none}
+.figure-atlas :is(nav a,main>a):hover{background:var(--action);color:white}
+.figure-atlas h2{margin:64px 0 24px;scroll-margin-top:28px;font-size:clamp(24px,3vw,34px)}
+.figure-atlas figure{margin:20px 0;padding:clamp(6px,2vw,24px);border-radius:18px;background:white}
+.figure-atlas figure a{display:block;cursor:zoom-in}
+.figure-atlas img{display:block;width:100%;height:auto}
+.directory main{text-align:center;max-width:850px}
+.directory ul{padding:0 24px;margin:44px 0;background:white;border-radius:18px;list-style:none;text-align:left}
+.directory li+li{border-top:1px solid var(--rule)}
+.directory li a{display:flex;justify-content:space-between;gap:12px;padding:18px 0;text-decoration:none;color:var(--ink)}
+.directory li a:hover,.directory li a:after{color:var(--action)}
+.directory li a:after{content:"›"}
+@media(max-width:850px){
+  .tree .app nav{height:auto;max-height:190px}
+  .tree header{padding:12px 16px;gap:8px}
+}
+@media(max-width:640px){
+  .lesson-page :is(.switch,.modes) button,.offline-expert-flow button{padding:8px 12px}
+  .figure-atlas main,.directory main{margin:36px auto}
+  .figure-atlas nav{gap:8px}
+  .figure-atlas nav a{font-size:14px;padding:0 12px}
+  .figure-atlas h2{margin-top:40px}
+  .four-card header h1,.inference-precision-explained .intro h1{margin-top:28px}
+}
+@media print{
+  .figure-atlas nav,.figure-atlas main>a{display:none}
+  .figure-atlas figure{break-inside:avoid}
+  .hif4-explained .hero,.hif4-explained .hero *{background:white;color:black!important}
+}

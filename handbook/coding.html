@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>第 2 步源码实作：没有 patch，怎样写出离线 HiF4 路由专家？ · 量化穿刺手册</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
-<body>
-<header><div>
-<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
-<a class="brand" href="index.html"><i></i>量化穿刺</a>
-<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
-<button id="find">搜索全书 <kbd>/</kbd></button>
-<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+<body class="coding">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
 </div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
-<div class="layout">
+
+<div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
 <strong>基础与数值</strong>
@@ -40,7 +45,7 @@
 <a href="indexer.html"><small>15</small>Indexer 缓存</a>
 <a href="graph.html"><small>16</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">实现与部署　 /　 12　 手写离线 HiF4</div>
+<div class="meta">实现与部署　/　12　手写离线 HiF4</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#一从一个已知字符串找到三个改动位置">一、从一个已知字符串找到三个改动位置</a><a href="#二先写能在-cpu-上验算的展开函数">二、先写能在 CPU 上验算的展开函数</a><a href="#三在有正确答案的前提下写专家方法">三、在有正确答案的前提下写专家方法</a><a href="#四写-install_offline先定位槽位再替换字节">四、写 install_offline：先定位槽位，再替换字节</a><a href="#五写前向同一个专家槽位贯穿编码尺度和-token">五、写前向：同一个专家槽位贯穿编码、尺度和 token</a><a href="#六怎样证明这是自己写对的">六、怎样证明这是自己写对的？</a></details>
 <article><h1>第 2 步源码实作：没有 patch，怎样写出离线 HiF4 路由专家？</h1>
 <p>你手上有启动命令、原始模型、离线 HiF4 的文件约定，以及一份干净的 vLLM-Ascend。任务是让一个被选中的专家在做 gate/up 和 down 投影时，分别使用离线权重。<strong>先回答两个问题：模型在什么时候已经知道“这份权重属于谁”？运行到哪一步才知道“今天哪些专家要算”？</strong> 前者决定加载函数放哪里，后者决定展开函数放哪里。</p>

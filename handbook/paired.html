@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>有题没答完，为什么两组都要重答？ · 量化穿刺手册</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
-<body>
-<header><div>
-<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
-<a class="brand" href="index.html"><i></i>量化穿刺</a>
-<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
-<button id="find">搜索全书 <kbd>/</kbd></button>
-<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+<body class="paired">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
 </div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
-<div class="layout">
+
+<div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
 <strong>基础与数值</strong>
@@ -40,7 +45,7 @@
 <a href="indexer.html"><small>15</small>Indexer 缓存</a>
 <a href="graph.html"><small>16</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">对照与评测　 /　 07　 截断与成对补测</div>
+<div class="meta">对照与评测　/　07　截断与成对补测</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#把四份成绩摊开看">把四份成绩摊开看</a><a href="#真实首轮是什么情况">真实首轮是什么情况？</a></details>
 <article><h1>有题没答完，为什么两组都要重答？</h1>
 <p>假设原生模型在第 2 题写到一半用完了 16K 输出额度，HiF4 在第 3 题也遇到了同样的事。你决定放宽到 32K，给它们一次写完的机会。<strong>第 2、3 题要让两组各答一次，一共收四份新答卷。</strong> 这样比较第 2 题时，两边都拿到 32K，第 3 题也一样。</p>

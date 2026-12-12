@@ -75,10 +75,12 @@ def build(destination):
                       for _, url, label in sorted(entries))
     directory = """<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>量化穿刺 · 网页目录</title>
-<style>body{max-width:48rem;margin:clamp(1.2rem,6vw,5rem) auto;padding:0 1rem;font:17px/1.6 system-ui;color:#1e3640}
-h1{font-size:1.8rem}ul{list-style:none;padding:0;border-top:1px solid #cad9d6}li{border-bottom:1px solid #cad9d6}
-a{display:block;padding:1rem .3rem;color:#165b55;text-underline-offset:.2em}a:hover{background:#eff7f5}</style>
-<main><h1>量化穿刺 · 网页目录</h1><ul>""" + items + "</ul></main></html>"
+<link rel="stylesheet" href="handbook/base.css">
+<link rel="stylesheet" href="handbook/lessons.css">
+<body class="lesson-page directory">
+<div class="site-bar"><div class="bar-inner"><a href="handbook/index.html" class="brand">量化穿刺</a>
+<a class="push" href="docs/visuals/figure-atlas.html">图集</a></div></div>
+<main><h1>网页目录</h1><a class="pill" href="handbook/index.html">打开阅读手册</a><ul>""" + items + "</ul></main></body></html>"
     (destination / "pages.html").write_text(directory, encoding="utf-8")
     home = TREE.as_posix() if (destination / TREE).is_file() else "pages.html"
     fragment = "#decoder-trees" if home != "pages.html" else ""

@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>把路由专家的两段 HiF4 投影录成 NPU 图 · 量化穿刺手册</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
-<body>
-<header><div>
-<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
-<a class="brand" href="index.html"><i></i>量化穿刺</a>
-<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
-<button id="find">搜索全书 <kbd>/</kbd></button>
-<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+<body class="graph">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
 </div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
-<div class="layout">
+
+<div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
 <strong>基础与数值</strong>
@@ -40,7 +45,7 @@
 <a href="indexer.html"><small>15</small>Indexer 缓存</a>
 <a href="graph.html" aria-current="page"><small>16</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">工程扩展　 /　 16　 NPU 局部图</div>
+<div class="meta">工程扩展　/　16　NPU 局部图</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#1-给离线运行代码打补丁">1. 给离线运行代码打补丁</a><a href="#2-在服务启动前打开开关">2. 在服务启动前打开开关</a><a href="#3-跟一次录图和重放">3. 跟一次录图和重放</a><a href="#4-检查确实生效并读懂速度">4. 检查确实生效，并读懂速度</a></details>
 <article><h1>把路由专家的两段 HiF4 投影录成 NPU 图</h1>
 <p>这份操作说明适用于已经跑通离线 HiF4 路由专家的 vLLM-Ascend 服务。每生成一个 token，路由可能选中不同的专家。只要设备、执行流、输入形状和权重形状相同，就可以把新数据拷入固定缓冲区，重放同一张投影图。gate/up（<code>w13</code>）和 down（<code>w2</code>）分别录图。路由、跨卡通信、Indexer 和主注意力在图外执行。<a href="weights.html">离线 HiF4 部署说明</a></p>

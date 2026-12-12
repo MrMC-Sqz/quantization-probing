@@ -26,8 +26,17 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;l
 
 #hierarchy{scroll-margin-top:12px}.arch{margin:16px 0;background:#fff;border:1px solid #9faeb0;border-radius:14px;overflow:hidden}.archTitle{padding:14px 19px;color:white;background:#213e48;font-weight:700}.archBody{padding:16px 19px}.modelFlow{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;font-size:.93rem}.modelFlow b{background:#e5eff7;border:1px solid #b6ccdc;border-radius:6px;padding:4px 9px}.archArrow{color:#576f7c}.blockZoom{margin-top:15px;padding:0;border:1px solid #a9bdcb;border-radius:9px;background:#f2f6f8}.blockZoom>summary{padding:9px 13px;color:#244a60}.blockZoom>summary span{font-size:.82rem;color:#415d6c;font-weight:400}.blockInside{padding:0 12px 12px}.half{border:1px solid #b7d1cf;background:#ebf5f2;border-radius:8px;padding:12px 14px}.half h3{color:#1b5148}.half h3 span{font-weight:450;font-size:.92rem;margin-left:.5em}.half button,.alternative button{padding:3px 7px;line-height:1.45;font-size:.86rem;background:white;border-color:#9fbab5}.half button:focus-visible,.alternative button:focus-visible{outline-offset:2px}.attPaths,.expertPaths{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px}.path{border:1px solid #b8cec8;border-radius:7px;background:#fff;padding:8px 10px;min-width:0}.path b{display:block;font-size:.86rem;margin-bottom:4px}.path p,.half p{font-size:.86rem;line-height:1.55;margin-top:5px}.moduleLine{display:flex;align-items:center;flex-wrap:wrap;gap:5px}.across{padding:8px 0}.joinLine{margin-top:9px;display:flex;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center;font-size:.88rem}.handoff{text-align:center;font-size:.82rem;color:#455c66;padding:5px 0}.half.experts{background:#faf0e2;border-color:#dcc7aa}.experts h3{color:#775025}.experts .path{border-color:#dcc7aa}.expertPaths{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}.alternative,.archNote{color:#4c6067;font-size:.82rem;line-height:1.55}.alternative{margin-top:7px}.archNote{margin-top:10px}.archBody details p{max-width:none}.arch figcaption{font-size:.83rem;border-top:1px solid var(--line);padding:9px 18px;background:#f8f9f6}.archLink{color:var(--blue)}
 @media(max-width:680px){header{gap:6px;flex-wrap:wrap}.archBody{padding:11px 8px}.attPaths,.expertPaths{grid-template-columns:1fr;gap:6px}.blockInside{padding:0 5px 6px}.half{padding:9px}.modelFlow{font-size:.8rem;gap:4px}.modelFlow b{padding:3px 5px}.half h3 span{display:block;margin:3px 0 0}.archTitle{padding:10px}.arch figcaption{padding:8px}.blockZoom>summary span{display:block}}
-</style></head>
-<body>
+</style><link rel="stylesheet" href="../../handbook/base.css"><link rel="stylesheet" href="../../handbook/lessons.css"></head>
+<body class="lesson-page inference-precision-explained">
+<div class="site-bar"><div class="bar-inner">
+<a class="brand" href="../../handbook/index.html">量化穿刺</a>
+<a class="wide" href="../../handbook/intro.html">基础入门</a>
+<a class="wide" href="../../handbook/aisbench.html">评测</a>
+<a class="wide" href="../../handbook/lab.html">部署</a>
+<a class="wide" href="../../handbook/source.html">源码</a>
+<a class="push" href="../../docs/visuals/figure-atlas.html">图集</a>
+<a href="../../handbook/index.html">阅读手册</a>
+</div></div>
 <header><b>推理图解</b><nav aria-label="章节"><a href="#hierarchy">结构图</a><a href="#journey">看例子</a><a href="#precision">读原表</a><a href="#numbers">看 4 位</a></nav></header>
 <main>
 <div class="intro"><h1>模型怎么知道钥匙在哪儿？</h1><p>你和模型聊了半天。最早说的两句话，到现在还有用。</p></div>
