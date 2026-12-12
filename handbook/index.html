@@ -6,6 +6,7 @@
 <title>量化穿刺手册 · DeepSeek-V4.1 与 HiF4</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
+<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
@@ -65,7 +66,7 @@
 <article>
 <h2 id="先算一次点积">先算一次点积</h2>
 <p>一个 token 的前两项是 <code>[7, 1.5]</code>，专家权重的前两项是 <code>[6, 1.5]</code>，其余项都为零。原始点积是 <strong>44.25</strong>。只把激活里的 <code>1.5</code> 舍入成 <code>2</code>，点积就变成 <strong>45.00</strong>。增加的 <code>0.75</code> 全部来自第二项。</p>
-<p>在装有 PyTorch 的环境中，从仓库根目录运行 <a data-source="examples/one_projection.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">CPU 示例</a>。它会依次打印参考值、只舍入权重、只舍入激活和两者都舍入的结果。</p>
+<p>在装有 PyTorch 的环境中，从仓库根目录运行 <a data-source="examples/one_projection.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">CPU 示例</a>。它会依次打印参考值、只舍入权重、只舍入激活和两者都舍入的结果。</p>
 <pre><code class="language-bash"><span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>examples/one_projection.py
 </code></pre>
 <p>为什么同一个 <code>1.5</code> 在权重里会变成 <code>1.75</code>？可以对照 <a href="cpu.html">CPU 算例</a> 看两组刻度，再试着<a href="design.html">只改 down 的输入</a>。</p>
@@ -125,8 +126,12 @@
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
+<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
+<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
+<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
+
 </body></html>

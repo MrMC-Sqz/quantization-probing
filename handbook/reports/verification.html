@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>四卡投影回放 · 量化穿刺</title>
+<link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../reports.css"></head>
+<body class="standalone"><div class="site-bar"><div class="bar-inner">
+<a class="brand" href="../index.html">量化穿刺</a>
+<a class="push" href="../weights.html">阅读相关章节 ›</a></div></div>
+<main><section class="record">
+<div class="record-title"><h1>四卡投影回放</h1><em class="state-True">通过</em></div>
+<p>4 个进程中，4 个进程的两次投影输出均与在线参考一致。</p><div class="metrics"><div><b>849,346,560</b><small>核对的权重元素</small></div><div><b>0</b><small>不一致的元素</small></div></div>
+<div class="breakdown"><div class="rank-grid"><div class="rank-head"><span>进程</span><span>抽样层</span><span>一致元素数</span><span>两次投影</span></div><div><b>Rank 0</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 1</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 2</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 3</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div></div></div><p class="footnote">每层抽取 2 个专家，使用真实权重和合成输入回放 w13 与 w2。结果仅覆盖抽样计算。</p>
+</section><details><summary>原始 JSON</summary>
+<a href="../../implementation/offline_hif4/verification.json" download>下载 verification.json</a><pre>{
+  &quot;npu_replay&quot;: [
+    {
+      &quot;rank&quot;: 0,
+      &quot;layers&quot;: [
+        0,
+        20,
+        39
+      ],
+      &quot;experts_per_layer&quot;: 2,
+      &quot;weight_elements_exact&quot;: 212336640,
+      &quot;both_projection_outputs_exact&quot;: true
+    },
+    {
+      &quot;rank&quot;: 1,
+      &quot;layers&quot;: [
+        0,
+        20,
+        39
+      ],
+      &quot;experts_per_layer&quot;: 2,
+      &quot;weight_elements_exact&quot;: 212336640,
+      &quot;both_projection_outputs_exact&quot;: true
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;layers&quot;: [
+        0,
+        20,
+        39
+      ],
+      &quot;experts_per_layer&quot;: 2,
+      &quot;weight_elements_exact&quot;: 212336640,
+      &quot;both_projection_outputs_exact&quot;: true
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;layers&quot;: [
+        0,
+        20,
+        39
+      ],
+      &quot;experts_per_layer&quot;: 2,
+      &quot;weight_elements_exact&quot;: 212336640,
+      &quot;both_projection_outputs_exact&quot;: true
+    }
+  ],
+  &quot;weight_elements_checked&quot;: 849346560
+}
+</pre></details></main>
+</body></html>

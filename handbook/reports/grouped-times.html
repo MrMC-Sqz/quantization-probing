@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>局部图性能对比 · 量化穿刺</title>
+<link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../reports.css"></head>
+<body class="standalone"><div class="site-bar"><div class="bar-inner">
+<a class="brand" href="../index.html">量化穿刺</a>
+<a class="push" href="../graph.html">阅读相关章节 ›</a></div></div>
+<main><section class="record">
+<div class="record-title"><h1>局部图性能对比</h1><em class="state-True">通过</em></div>
+<p>局部图与 eager 的输出逐位一致。</p><div class="metrics"><div><b>120</b><small>输出对比次数</small></div><div><b>8</b><small>捕获的局部图</small></div></div>
+<div class="breakdown"><div class="rank-load">w13<b>1.23×</b></div><div class="duration">eager<meter max="1.7363149672746658" value="1.7363149672746658"></meter>1.736 ms</div><div class="duration">局部图<meter max="1.7363149672746658" value="1.4158351114019752"></meter>1.416 ms</div><div class="rank-load">w2<b>1.30×</b></div><div class="duration">eager<meter max="1.7363149672746658" value="1.1205801274627447"></meter>1.121 ms</div><div class="duration">局部图<meter max="1.7363149672746658" value="0.8635650156065822"></meter>0.864 ms</div></div><p class="footnote">分组投影的同步耗时中位数，单位为毫秒。整机吞吐需单独测量。</p>
+</section><details><summary>原始 JSON</summary>
+<a href="../../implementation/graph_hif4/grouped-times.json" download>下载 grouped-times.json</a><pre>{
+  &quot;w13&quot;: {
+    &quot;eager_p50_ms&quot;: 1.7363149672746658,
+    &quot;graph_p50_ms&quot;: 1.4158351114019752
+  },
+  &quot;w2&quot;: {
+    &quot;eager_p50_ms&quot;: 1.1205801274627447,
+    &quot;graph_p50_ms&quot;: 0.8635650156065822
+  },
+  &quot;graphs&quot;: 8,
+  &quot;bitwise_equal&quot;: true,
+  &quot;comparisons&quot;: 120
+}
+</pre></details></main>
+</body></html>

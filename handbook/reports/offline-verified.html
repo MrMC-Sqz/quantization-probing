@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>服务启动核验 · 量化穿刺</title>
+<link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../reports.css"></head>
+<body class="standalone"><div class="site-bar"><div class="bar-inner">
+<a class="brand" href="../index.html">量化穿刺</a>
+<a class="push" href="../weights.html">阅读相关章节 ›</a></div></div>
+<main><section class="record">
+<div class="record-title"><h1>服务启动核验</h1><em class="state-None">运行记录</em></div>
+<p>4 个进程记录了权重加载情况，测试请求生成 14 个 token。</p><div class="metrics"><div><b>48762</b><small>服务 PID</small></div><div><b>14</b><small>生成 token 数</small></div></div>
+<div class="breakdown"><div class="rank-load">Rank 0<b>加载 40 层</b></div><div class="rank-load">Rank 1<b>加载 40 层</b></div><div class="rank-load">Rank 2<b>加载 40 层</b></div><div class="rank-load">Rank 3<b>加载 40 层</b></div></div><p class="footnote">启动记录反映模型加载与请求生成情况，答题正确率需单独评测。</p>
+</section><details><summary>原始 JSON</summary>
+<a href="../../implementation/offline_hif4/offline-verified.json" download>下载 offline-verified.json</a><pre>{&quot;pid&quot;: 48762, &quot;ranks_layers_loaded&quot;: {&quot;2&quot;: 40, &quot;1&quot;: 40, &quot;3&quot;: 40, &quot;0&quot;: 40}, &quot;smoke_tokens&quot;: 14}</pre></details></main>
+</body></html>

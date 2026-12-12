@@ -6,6 +6,7 @@
 <title>四卡量化穿刺实践 · 量化穿刺手册</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
+<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
@@ -274,7 +275,7 @@
 </table></div>
 <p>MXFP4 的容量算例按每 32 个 4 位元素共享一个 8 位刻度计算，平均每个元素 4.25 位。<a href="https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf#page=10">OCP MX 格式规范，表 1</a></p>
 <h3 id="仓库中的实现对照">仓库中的实现对照</h3>
-<p>从<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py">路由专家两次投影</a>跟进<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py">逐专家计算</a>，可以分别查看<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py">激活舍入</a>和<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_weight_kernel.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_weight_kernel.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_weight_kernel.py">权重重建内核</a>。要用任务得分比较两组效果，接着读<a href="baseline.html">建立对照</a>和<a href="paired.html">成对补测</a>。</p>
+<p>从<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py">路由专家两次投影</a>跟进<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py">逐专家计算</a>，可以分别查看<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py">激活舍入</a>和<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_weight_kernel.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_weight_kernel.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_weight_kernel.py">权重重建内核</a>。要用任务得分比较两组效果，接着读<a href="baseline.html">建立对照</a>和<a href="paired.html">成对补测</a>。</p>
 </article>
 <footer><a href="precision.html"><small>← 上一篇</small>精度格式与论文</a><a href="baseline.html"><small>下一篇 →</small>建立原生对照</a></footer>
 </main>
@@ -289,8 +290,12 @@
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
+<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
+<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
+<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
+
 </body></html>

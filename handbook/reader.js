@@ -147,6 +147,14 @@ function loadSources() {
   return sourceRequest;
 }
 
+const reportView = $("#report-view");
+function displayReport(show) {
+  reportView.hidden = !show;
+  $("#report-toggle").textContent = show ? "查看原始 JSON" : "返回报告";
+  (show ? reportView : listing).focus({preventScroll:true});
+}
+$("#report-toggle").onclick = () => displayReport(reportView.hidden);
+
 function showSource(link) {
   const path = link.dataset.source;
   const previousTop = link.getBoundingClientRect().top;
@@ -174,7 +182,15 @@ function showSource(link) {
     scrollBy(0, link.getBoundingClientRect().top - previousTop);
     splitY = scrollY;
   }
-  listing.focus({preventScroll:true});
+  const report = link.dataset.report;
+  $("#report-actions").hidden = !report;
+  reportView.replaceChildren();
+  if (report) {
+    $("#report-open").href = link.href;
+    reportView.append($("#report-" + report).content.cloneNode(true));
+  }
+  displayReport(Boolean(report));
+  reportView.scrollTop = 0;
   loadSources().then(files => {
     if (currentLink !== link || !panel.open) return;
     const rows = files?.[path];
@@ -220,7 +236,7 @@ $("#dismiss").onclick = closeSource;
 panel.oncancel = event => { event.preventDefault(); closeSource(); };
 narrow.onchange = closeSource;
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !document.querySelector("dialog:modal")) closeSource();
+  if (event.key === "Escape" && peek.hidden && !document.querySelector("dialog:modal")) closeSource();
 });
 $("#wrap").onclick = event => {
   const row = [...listing.children].find(el => el.offsetTop + el.offsetHeight > listing.scrollTop);
@@ -230,3 +246,84 @@ $("#wrap").onclick = event => {
 };
 $("#copy-source").onclick = () => copyCode($("#copy-source"), listing,
   Array.from(listing.children, line => line.textContent).join("\n"));
+
+// A short dwell avoids opening a preview while the pointer crosses the article.
+const peek = document.createElement("div");
+peek.className = "peek";
+peek.hidden = true;
+peek.setAttribute("role", "region");
+peek.setAttribute("aria-label", "快速预览");
+document.body.append(peek);
+const hoverCapable = matchMedia("(any-hover: hover) and (min-width: 834px)");
+let hovered, openTimer, hideTimer;
+
+function hidePeek() {
+  clearTimeout(openTimer);
+  clearTimeout(hideTimer);
+  hovered = null;
+  peek.hidden = true;
+}
+
+function deferHide() {
+  clearTimeout(openTimer);
+  hideTimer = setTimeout(hidePeek, 220);
+}
+
+async function previewLink(link) {
+  const path = link.dataset.source;
+  const report = link.dataset.report;
+  const rows = report ? null : (await loadSources())?.[path];
+  if (hovered !== link || (!rows && !report)) return;
+  const rect = link.getBoundingClientRect();
+  peek.replaceChildren();
+  const title = document.createElement("strong");
+  const open = document.createElement("button");
+  title.textContent = path.split("/").pop();
+  open.textContent = report ? "查看完整报告 ›" : "展开源码 ›";
+  open.onclick = () => link.click();
+  peek.append(title);
+  if (report) {
+    const record = $("#report-" + report).content;
+    const heading = record.querySelector("h1").cloneNode(true);
+    const summary = record.querySelector("p").cloneNode(true);
+    peek.append(heading, summary, record.querySelector(".metrics").cloneNode(true));
+  } else {
+    const range = link.hash.match(/^#L(\d+)(?:-L?(\d+))?$/);
+    const symbol = rows.findIndex(row => /^(?:async )?(?:def|class) /.test(row.replace(/<[^>]+>/g, "")));
+    const start = range ? Number(range[1]) - 1 : Math.max(0, symbol);
+    const end = range ? Number(range[2] || range[1]) : 0;
+    const code = document.createElement("div");
+    code.className = "snippet";
+    code.innerHTML = rows.slice(start, start + 7).map((html, i) =>
+      '<div' + (start + i < end ? ' class="marked"' : '') + '><i>' + (start + i + 1) + '</i>' + html + '</div>'
+    ).join("");
+    peek.append(code);
+  }
+  peek.classList.toggle("record", Boolean(report));
+  peek.append(open);
+  peek.hidden = false;
+  const below = innerHeight - rect.bottom - 18;
+  const above = rect.top - 58;
+  peek.style.maxHeight = Math.max(above, below) + "px";
+  peek.style.left = Math.max(12, Math.min(rect.left - 12, innerWidth - peek.offsetWidth - 12)) + "px";
+  peek.style.top = (below >= peek.offsetHeight || below >= above ?
+    rect.bottom + 7 : rect.top - peek.offsetHeight - 7) + "px";
+  peek.scrollTop = 0;
+}
+
+document.querySelectorAll("article a[data-source]").forEach(link => {
+  link.addEventListener("pointerenter", e => {
+    if (!hoverCapable.matches || e.pointerType === "touch" || link === currentLink) return;
+    hidePeek();
+    hovered = link;
+    openTimer = setTimeout(() => previewLink(link), 310);
+  });
+  link.addEventListener("pointerleave", deferHide);
+  link.addEventListener("click", hidePeek);
+});
+peek.onpointerenter = () => clearTimeout(hideTimer);
+peek.onpointerleave = deferHide;
+addEventListener("resize", hidePeek);
+addEventListener("scroll", hidePeek, {passive:true});
+addEventListener("blur", hidePeek);
+document.addEventListener("keydown", hidePeek);

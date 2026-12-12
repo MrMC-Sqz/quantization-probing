@@ -156,3 +156,21 @@ a.previewing{background:#e0efff;border-radius:4px;outline:3px solid #e0efff}
   #listing.wrapped>div::before{margin-left:-53px}
   .source-tools,.source-head{padding-inline:8px}
 }
+
+.peek{position:fixed;z-index:5;width:min(556px,90vw);overflow:auto;overscroll-behavior:contain;border:1px solid var(--rule);border-radius:16px;background:white;box-shadow:0 8px 32px #1015221c;font-size:14px;color:var(--ink)}
+.peek:not([hidden]){animation:reveal .14s ease-out}
+.peek>strong{display:block;padding:12px 18px;font:600 14px/1.5 var(--mono);overflow-wrap:anywhere}
+.peek .snippet{overscroll-behavior:contain;background:var(--pearl);padding:10px 0;font:13px/22px var(--mono);overflow-x:auto}
+.snippet>div{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 14px 0 48px}
+.snippet i{margin-left:-48px;display:inline-block;width:48px;padding-right:14px;text-align:right;color:var(--muted);font-style:normal;user-select:none}
+.snippet .marked{background:#e8f2ff}
+.peek>button{display:block;margin:4px 6px 4px auto;font-size:14px}
+.peek.record{width:386px;padding:0 18px}
+.peek.record>strong{padding-left:0;color:var(--muted);font-size:12px}
+.peek.record h1{font-size:21px;margin:0}
+.peek.record p{margin:6px 0 14px;font-size:14px}
+.peek.record .metrics div{background:var(--paper);padding:12px;border-radius:10px}
+.peek.record .metrics b{font-size:20px}
+.peek.record .metrics small{font-size:12px}
+.peek.record>button{margin-right:-10px}
+@media print{.peek{display:none}}

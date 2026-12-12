@@ -9,6 +9,7 @@ from html import escape, unescape
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
+from reports import build_reports
 from markdown_it import MarkdownIt
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
@@ -41,6 +42,7 @@ for _, _, _, pattern in BOOK:
     sources.append(source)
 pages = {src.as_posix(): key + ".html" for src, (_, key, _, _) in zip(sources, BOOK)}
 search = []
+reports = build_reports(OUT)
 previews = {}
 LEXERS = {".py": PythonLexer, ".sh": BashLexer, ".patch": DiffLexer,
           ".cpp": CppLexer, ".json": JsonLexer, ".txt": TextLexer}
@@ -55,7 +57,7 @@ def preview(path):
         code = file.read_text(encoding="utf8")
         lexer = LEXERS[file.suffix](stripnl=False, ensurenl=False)
         previews[path] = highlight(code, lexer, HtmlFormatter(nowrap=True)).splitlines()
-    return f'data-source="{escape(path)}" title="在本页预览源码" aria-haspopup="dialog" '
+    return f'data-source="{escape(path)}" aria-haspopup="dialog" '
 
 
 
@@ -82,6 +84,10 @@ def link(match, src):
         return f'href="{pages[path]}{tail}"'
     local = quote("../" + path) + tail
     hint = preview(path) if attr == "href" else ""
+    if path in reports:
+        slug, title, _ = reports[path]
+        return (f'data-source="{path}" data-report="{slug}" aria-haspopup="dialog" '
+                f'aria-label="{title}，查看报告" href="reports/{slug}.html"')
     if Path(path).suffix not in {".svg", ".html", ".png", ".json", ".jpg"}:
         remote = REMOTE.replace("/blob/", "/tree/") if Path(path).is_dir() else REMOTE
         return f'{hint}data-pages-href="{remote}{quote(path)}{tail}" href="{local}"'
@@ -163,6 +169,9 @@ for i, (group, key, name, _) in enumerate(BOOK):
     title, body, toc, cover = render(src, key, name)
     path = quote(src.as_posix())
     page_title = "量化穿刺手册 · DeepSeek-V4.1 与 HiF4" if key == "index" else f"{title} · 量化穿刺手册"
+    templates = "".join(f'<template id="report-{slug}">{markup}</template>'
+                        for report_path, (slug, _, markup) in reports.items()
+                        if f'data-source="{report_path}"' in body)
     page = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -171,6 +180,7 @@ for i, (group, key, name, _) in enumerate(BOOK):
 <title>{escape(page_title)}</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
+<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
@@ -205,10 +215,14 @@ for i, (group, key, name, _) in enumerate(BOOK):
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
+<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
+<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
+<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
+{templates}
 </body></html>
 """
     (OUT / (key + ".html")).write_text(page, encoding="utf8", newline="\n")

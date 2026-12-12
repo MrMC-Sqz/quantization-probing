@@ -6,6 +6,7 @@
 <title>DeepSeek V4.1 Indexer 的 Q 与 K 缓存量化 · 量化穿刺手册</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
+<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
 <script defer src="reader.js"></script>
 </head>
@@ -72,7 +73,7 @@
 </tr>
 </tbody>
 </table></div>
-<p><a data-source="implementation/joint_hif4/indexer_hif4.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/indexer_hif4.py" href="../implementation/joint_hif4/indexer_hif4.py">实现源码</a> · <a data-source="implementation/joint_hif4/integration.patch" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/integration.patch" href="../implementation/joint_hif4/integration.patch">vLLM-Ascend 接入补丁</a> · <a data-source="implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py" href="../implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py">共用的 HiF4 解码器</a></p>
+<p><a data-source="implementation/joint_hif4/indexer_hif4.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/indexer_hif4.py" href="../implementation/joint_hif4/indexer_hif4.py">实现源码</a> · <a data-source="implementation/joint_hif4/integration.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/integration.patch" href="../implementation/joint_hif4/integration.patch">vLLM-Ascend 接入补丁</a> · <a data-source="implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py" href="../implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py">共用的 HiF4 解码器</a></p>
 <h2 id="接入-vllm-ascend">接入 vLLM-Ascend</h2>
 <p>从已接入<a href="weights.html">离线专家实现</a>的 A5 运行源码开始，本次对应的上游版本为 <code>c12397a08</code>。将下面两个路径替换成本机的绝对路径，再执行命令。</p>
 <pre><code class="language-bash"><span class="nv">PROBE_REPO</span><span class="o">=</span>/path/to/quantization-probing
@@ -91,8 +92,8 @@ python<span class="w"> </span><span class="s2">"</span><span class="nv">$INDEXER
 python<span class="w"> </span><span class="s2">"</span><span class="nv">$INDEXER_DIR</span><span class="s2">/check_native_scores.py"</span>
 </code></pre>
 <ul>
-<li><a data-source="implementation/joint_hif4/check_indexer.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/check_indexer.py" href="../implementation/joint_hif4/check_indexer.py">HiF4 数值与缓存校验</a> 以 BF16 参考实现核对 Q 和解码后的 K，覆盖分页读写、无效槽位、同批多个请求、候选块及因果掩码。</li>
-<li><a data-source="implementation/joint_hif4/check_native_scores.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/check_native_scores.py" href="../implementation/joint_hif4/check_native_scores.py">原生评分对照</a> 对两条评分路径输入相同的、MXFP4 可精确表示的 Q/K。已记录的单卡样例中，原生算子返回的 512 个分数逐个相同，选中位置也相同。这个检查验证评分逻辑。模型精度变化由 GPQA 配对评测衡量。<a data-source="implementation/joint_hif4/validation.txt" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/validation.txt" href="../implementation/joint_hif4/validation.txt">验证记录</a></li>
+<li><a data-source="implementation/joint_hif4/check_indexer.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/check_indexer.py" href="../implementation/joint_hif4/check_indexer.py">HiF4 数值与缓存校验</a> 以 BF16 参考实现核对 Q 和解码后的 K，覆盖分页读写、无效槽位、同批多个请求、候选块及因果掩码。</li>
+<li><a data-source="implementation/joint_hif4/check_native_scores.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/check_native_scores.py" href="../implementation/joint_hif4/check_native_scores.py">原生评分对照</a> 对两条评分路径输入相同的、MXFP4 可精确表示的 Q/K。已记录的单卡样例中，原生算子返回的 512 个分数逐个相同，选中位置也相同。这个检查验证评分逻辑。模型精度变化由 GPQA 配对评测衡量。<a data-source="implementation/joint_hif4/validation.txt" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/validation.txt" href="../implementation/joint_hif4/validation.txt">验证记录</a></li>
 </ul>
 </article>
 <footer><a href="weights.html"><small>← 上一篇</small>转换与加载</a><a href="graph.html"><small>下一篇 →</small>NPU 局部图</a></footer>
@@ -108,8 +109,12 @@ python<span class="w"> </span><span class="s2">"</span><span class="nv">$INDEXER
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
+<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
+<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
+<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
+
 </body></html>
