@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="weights">
 <header class="site-bar"><div class="bar-inner">
@@ -49,6 +51,7 @@
 <div class="meta">工程扩展　/　14　转换与加载</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#数据怎么走">数据怎么走</a><a href="#修改位置">修改位置</a><a href="#历史部署与本地复现">历史部署与本地复现</a><a href="#核对源码版本">核对源码版本</a></details>
 <article><h1>DeepSeek-V4.1-Flash-1017 路由专家离线 HiF4 权重</h1>
+<p class="lead">沿着模型分片找到本卡负责的专家，核对离线文件和启动配置。</p>
 <p>首次部署请从<a href="lab.html">四卡实操</a>开始。服务需要同时读取原始 checkpoint 和离线专家分片。教程中两者分别挂载到 <code>/model</code> 和 <code>/packed</code>，环境变量 <code>DSV41_HIF4_PACKED_DIR</code> 指向后者。</p>
 <p>目录中 <code>index.json</code> 为完整发布清单。每个 safetensors 文件包含同层连续 8 个全局专家的 w1、w3、w2 编码和尺度。覆盖主模型 40 层、15,360 个路由专家，1,920 个分片。其他模型参数继续从原始模型加载。分片有效载荷和文件头合计 305,765,744,640 字节。完整性核验见 <a data-source="implementation/offline_hif4/readback.json" data-report="readback" aria-haspopup="dialog" aria-label="权重分片回读，查看报告" href="reports/readback.html">readback.json</a>，真机回放见 <a data-source="implementation/offline_hif4/verification.json" data-report="verification" aria-haspopup="dialog" aria-label="四卡投影回放，查看报告" href="reports/verification.html">verification.json</a>。</p>
 <figure><img src="../docs/visuals/figures/shards.svg" alt="从模型清单定位到一个权重块" /></figure>

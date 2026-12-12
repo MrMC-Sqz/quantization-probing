@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="aisbench">
 <header class="site-bar"><div class="bar-inner">
@@ -49,6 +51,7 @@
 <div class="meta">对照与评测　/　06　追踪一次判分</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#先跑这一题">先跑这一题</a><a href="#答错了先读哪份文件">答错了，先读哪份文件？</a></details>
 <article><h1>用 AISBench 发一道题，再看它为什么得这个分</h1>
+<p class="lead">从模型的原始回答追到提取结果，检查分数是怎样算出来的。</p>
 <p>假设一道选择题的标准答案是 B。模型写了一大段推理，最后一句是 <code>Answer: B</code>。AISBench 发出题目，收到整段文字，按这套 GPQA 配置提取最后一个符合格式的选项，再和标准答案比。<strong>评分器看到的那个字母，决定了这一题得几分。</strong></p>
 <figure><img src="../docs/visuals/guide/score.svg" alt="GPQA 的模型原话、答案提取与评分" /></figure>
 <p>第一次见 AISBench，可以把一次评测拆成三个角色：模型服务接收提示词并生成文本；评测客户端负责发题、收答卷；评分器从答卷提取可比较的答案。沿图找一下参考答案 B 在哪一步参与比较。服务器成功返回一段文字，只完成了中间一步。</p>

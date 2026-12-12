@@ -39,4 +39,15 @@
 <rect x="714.5" y="259.0" width="175" height="42" rx="5" fill="#ffcaca" stroke="#66656a"/>
 <text x="802" y="285.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">w3  ·  2304 至 4607</text>
 <polyline points="411 283 480 283 480 238 802 238 802 259" stroke="#7355ae" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#aux)" stroke-dasharray="5 4"/>
+
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#7355ae"]{fill:#075eb5}
+rect[fill="#ffdbc4"]{fill:#fff0dc}
+rect[fill="#fff1c6"]{fill:#e2efff}
+rect[fill="#ffcaca"]{fill:#ffe5e3}
+rect[stroke="#66656a"],rect[stroke-dasharray]{stroke:#b8c4d3}
+rect[rx="5"]{rx:8px}
+polyline[stroke="#16161b"]{stroke:#738194}
+</style>
 </svg>

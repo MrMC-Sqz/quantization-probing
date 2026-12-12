@@ -19,4 +19,11 @@
 <text x="760.0" y="184" font-size="17" fill="#203746" text-anchor="middle" font-weight="400">1.75</text>
 <text x="685.0" y="137" font-size="16" fill="#a45331" text-anchor="middle" font-weight="400">输入 1.5</text>
 <path d="M685.0 147 L760.0 147" fill="none" stroke="#a45331" stroke-width="3"/>
-<text x="760.0" y="153" font-size="22" fill="#a45331" text-anchor="middle" font-weight="400">▸</text></g></svg>
+<text x="760.0" y="153" font-size="22" fill="#a45331" text-anchor="middle" font-weight="400">▸</text></g>
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#216a6a"]{fill:#075eb5}
+text[fill="#a45331"]{fill:#a23f1e}
+rect[fill="#fbfcfb"]{fill:#fff}
+</style>
+</svg>

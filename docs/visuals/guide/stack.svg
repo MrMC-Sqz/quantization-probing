@@ -12,4 +12,13 @@
 <text x="201" y="197" font-size="20" fill="#203746" text-anchor="start" font-weight="400">grouped_linear：舍入本次激活，按活跃专家分段</text>
 <rect x="131" y="219" width="769" height="44" rx="3" fill="#e4eeee"/>
 <text x="146" y="248" font-size="17" fill="#216a6a" text-anchor="start" font-weight="600">计算</text>
-<text x="229" y="248" font-size="20" fill="#203746" text-anchor="start" font-weight="400">expert_linear：重建本专家权重，交给 F.linear</text></g></svg>
+<text x="229" y="248" font-size="20" fill="#203746" text-anchor="start" font-weight="400">expert_linear：重建本专家权重，交给 F.linear</text></g>
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#216a6a"]{fill:#075eb5}
+rect[fill="#fbfcfb"]{fill:#fff}
+rect[fill="#e4eeee"]{fill:#e2efff}
+rect[fill="#f0f3f3"]{fill:#f2f5fa}
+rect[rx="3"]{rx:8px}
+</style>
+</svg>

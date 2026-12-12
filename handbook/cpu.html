@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="cpu">
 <header class="site-bar"><div class="bar-inner">
@@ -49,6 +51,7 @@
 <div class="meta">基础与数值　/　02　在 CPU 上验算舍入</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#换用-hif4-后乘法看到了什么">换用 HiF4 后，乘法看到了什么？</a><a href="#在电脑上跑一遍">在电脑上跑一遍</a></details>
 <article><h1>同一个 1.5，为什么一边变成 2，另一边变成 1.75？</h1>
+<p class="lead">用两个数手算一次点积，再用 CPU 验证两种舍入结果。</p>
 <p>假设一个专家只算一道乘法题。它从当前 token 读到两个数 <strong>7、1.5</strong>，又从模型权重里读到 <strong>6、1.5</strong>。对应位置相乘，再把结果加起来：</p>
 <pre><code class="language-text">当前输入（激活）      7       1.5
 模型参数（权重）  ×   6   ×   1.5

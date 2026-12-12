@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="lab">
 <header class="site-bar"><div class="bar-inner">
@@ -49,6 +51,7 @@
 <div class="meta">实现与部署　/　11　四卡端到端实操</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#1-在宿主机认清设备取得材料">1. 在宿主机认清设备，取得材料</a><a href="#2-取得完整-vllm-ascend亲手接入改动">2. 取得完整 vLLM-Ascend，亲手接入改动</a><a href="#3-在宿主机准备离线权重">3. 在宿主机准备离线权重</a><a href="#4-配置推理容器把环境与路径对齐">4. 配置推理容器，把环境与路径对齐</a><a href="#5-改启动脚本先辨认谁设置变量谁真正启动服务">5. 改启动脚本：先辨认谁设置变量，谁真正启动服务</a><a href="#6-先用四张卡回放三个层再拉起整个模型">6. 先用四张卡回放三个层，再拉起整个模型</a><a href="#7-启动服务用另一个终端发一条真的推理请求">7. 启动服务，用另一个终端发一条真的推理请求</a><a href="#8-用-aisbench-发一题读懂第一份成绩">8. 用 AISBench 发一题，读懂第一份成绩</a><a href="#离开教程后用这张表自己定位">离开教程后，用这张表自己定位</a></details>
 <article><h1>从空工作目录到第一份答卷：四卡离线 HiF4 实操</h1>
+<p class="lead">从准备权重到发出第一道题，逐步核对四张卡上的加载和推理结果。</p>
 <p><strong>结束时，你应该能拿出三样东西</strong>：一份能说明四个进程各加载了哪些离线权重的启动日志，一份自己的 HTTP 推理响应，一道能从模型原话追到判分的 GPQA 答卷。只看到服务名 <code>dsv41</code> 还不能确认用上了离线权重。</p>
 <p>本章复现 DeepSeek-V4.1-Flash-1017 在四张 Ascend 950DT 上的路由专家实验。用 <strong>Linux Bash</strong>。宿主机负责文件和 Docker，推理容器负责加载模型、回放和提供 API，评测客户端负责发题。前两者看到的同一块磁盘可以有不同路径。下文把容器内的工作目录固定为 <code>/work</code>，原始模型为 <code>/model</code>，离线专家分片为 <code>/packed</code>。</p>
 <figure><img src="../docs/visuals/figures/deploy.svg" alt="从原始模型到一份可复核的答卷" /></figure>

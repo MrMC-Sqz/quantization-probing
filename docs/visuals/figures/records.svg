@@ -32,4 +32,15 @@
 <rect x="730.0" y="152.0" width="190" height="38" rx="5" fill="#fff" stroke="#66656a"/>
 <text x="825" y="177.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">查看汇总</text>
 <text x="825" y="224.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">得分与样本数</text>
+
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#7355ae"]{fill:#075eb5}
+rect[fill="#ffdbc4"]{fill:#fff0dc}
+rect[fill="#fff1c6"]{fill:#e2efff}
+rect[fill="#e2dcff"]{fill:#ede8ff}
+rect[stroke="#66656a"]{stroke:#b8c4d3}
+rect[rx="5"]{rx:8px}
+polyline[stroke="#16161b"]{stroke:#738194}
+</style>
 </svg>

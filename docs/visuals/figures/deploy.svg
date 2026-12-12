@@ -46,4 +46,16 @@
 <polyline points="286 190 343 190 343 133 385 133" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
 <polyline points="286 304 343 304 343 133 385 133" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
 <polyline points="609 304 651 304 651 133 691 133" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#7355ae"]{fill:#075eb5}
+rect[fill="#ffdbc4"]{fill:#fff0dc}
+rect[fill="#fff1c6"]{fill:#e2efff}
+rect[fill="#e2dcff"]{fill:#ede8ff}
+rect[fill="#ffcaca"]{fill:#ffe5e3}
+rect[stroke="#66656a"],rect[stroke-dasharray]{stroke:#b8c4d3}
+rect[rx="5"]{rx:8px}
+polyline[stroke="#16161b"]{stroke:#738194}
+</style>
 </svg>

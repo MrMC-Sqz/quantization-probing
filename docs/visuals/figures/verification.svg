@@ -203,4 +203,15 @@
 <rect x="902.4" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
 <text x="244" y="293.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">w13 和 w2 输出逐值对齐在线参考</text>
 <text x="715" y="293.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">每个 rank 都应覆盖 40 层</text>
+
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#7355ae"]{fill:#075eb5}
+rect[fill="#ffdbc4"]{fill:#fff0dc}
+rect[fill="#fff1c6"]{fill:#e2efff}
+rect[fill="#e2dcff"]{fill:#ede8ff}
+rect[fill="#ffcaca"]{fill:#ffe5e3}
+rect[stroke="#66656a"],rect[stroke-dasharray]{stroke:#b8c4d3}
+polyline[stroke="#16161b"]{stroke:#738194}
+</style>
 </svg>

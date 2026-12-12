@@ -13,4 +13,12 @@
 <rect x="205" y="160" width="527" height="22" rx="3" fill="#e7eeee"/>
 <rect x="205" y="160" width="506.94765" height="22" rx="3" fill="#56898a"/>
 <text x="750" y="179" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">0.192390</text>
-<text x="24" y="225" font-size="16" fill="#203746" text-anchor="start" font-weight="400">横向满刻度为 0.20。参考使用解码后的 MXFP4 权重和 BF16 输入。</text></g></svg>
+<text x="24" y="225" font-size="16" fill="#203746" text-anchor="start" font-weight="400">横向满刻度为 0.20。参考使用解码后的 MXFP4 权重和 BF16 输入。</text></g>
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#216a6a"]{fill:#075eb5}
+rect[fill="#fbfcfb"]{fill:#fff}
+rect[fill="#e7eeee"]{fill:#f2f5fa}
+rect[rx="3"]{rx:8px}
+</style>
+</svg>

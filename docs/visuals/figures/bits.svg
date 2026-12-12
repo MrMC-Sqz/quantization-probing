@@ -45,4 +45,16 @@
 <polyline points="687 280 687 311" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
 <rect x="51.0" y="311.0" width="804" height="46" rx="5" fill="#fff1c6" stroke="#66656a"/>
 <text x="453" y="340.8" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">BF16     [ 0 ]   7 × 0.875 = 6.125                         [ 1 ]   2 × 0.875 = 1.75</text>
+
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#7355ae"]{fill:#075eb5}
+rect[fill="#ffdbc4"]{fill:#fff0dc}
+rect[fill="#fff1c6"]{fill:#e2efff}
+rect[fill="#e2dcff"]{fill:#ede8ff}
+rect[fill="#ffcaca"]{fill:#ffe5e3}
+rect[stroke="#66656a"],rect[stroke-dasharray]{stroke:#b8c4d3}
+rect[rx="5"]{rx:8px}
+polyline[stroke="#16161b"]{stroke:#738194}
+</style>
 </svg>

@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="precision">
 <header class="site-bar"><div class="bar-inner">
@@ -49,9 +51,10 @@
 <div class="meta">基础与数值　/　03　精度格式与论文</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#怎样解释这次比较">怎样解释这次比较</a><a href="#论文与交互算例">论文与交互算例</a><a href="#论文索引">论文索引</a></details>
 <article><h1>从模型精度表读到一次 HiF4 穿刺</h1>
-<blockquote>
+<p class="lead">对照精度表和代码，辨认哪些数值发生了变化，哪些计算仍使用原有精度。</p>
+<details class="version"><summary>在线参考与当前离线方案有什么区别？</summary>
 <p>本页的在线参考路径在投影时把 MXFP4 权重转为 HiF4。当前方案在离线阶段完成权重舍入，投影时展开为 BF16；两次输入激活仍实时舍入。<a href="offline.html">当前方案、容量和计时</a></p>
-</blockquote>
+</details>
 <p>读 DeepSeek-V4.1-Flash-1017 的精度表时，先选一个模块，再沿数据流找它读取的权重、接收的激活以及保存的缓存。以路由专家为例，gate/up 读取当前 token 的隐藏状态，down 读取刚经过门控的中间结果。即使两次乘法用同一种格式，它们也要分别处理自己的输入。</p>
 <figure><img src="../docs/hif4/transformer-module-map.png" alt="Transformer 内 Attention、缓存和 FFN 模块的位置" /></figure>
 <div class="scroll"><table>

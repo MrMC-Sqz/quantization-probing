@@ -30,4 +30,16 @@
 <rect x="743.0" y="166.0" width="140" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
 <text x="813" y="191.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">Δ = +0.75</text>
 <text x="480" y="282.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">第一项始终贡献 42，第二项从 1.5 × 1.5 变为 2 × 1.5</text>
+
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#7355ae"]{fill:#075eb5}
+rect[fill="#ffdbc4"]{fill:#fff0dc}
+rect[fill="#fff1c6"]{fill:#e2efff}
+rect[fill="#e2dcff"]{fill:#ede8ff}
+rect[fill="#ffcaca"]{fill:#ffe5e3}
+rect[stroke="#66656a"],rect[stroke-dasharray]{stroke:#b8c4d3}
+rect[rx="5"]{rx:8px}
+polyline[stroke="#16161b"]{stroke:#738194}
+</style>
 </svg>

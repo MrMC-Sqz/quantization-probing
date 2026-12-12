@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="graph">
 <header class="site-bar"><div class="bar-inner">
@@ -49,6 +51,7 @@
 <div class="meta">工程扩展　/　16　NPU 局部图</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#1-给离线运行代码打补丁">1. 给离线运行代码打补丁</a><a href="#2-在服务启动前打开开关">2. 在服务启动前打开开关</a><a href="#3-跟一次录图和重放">3. 跟一次录图和重放</a><a href="#4-检查确实生效并读懂速度">4. 检查确实生效，并读懂速度</a></details>
 <article><h1>把路由专家的两段 HiF4 投影录成 NPU 图</h1>
+<p class="lead">跟一次录图和重放，核对复用条件，再比较两次投影的耗时。</p>
 <p>这份操作说明适用于已经跑通离线 HiF4 路由专家的 vLLM-Ascend 服务。每生成一个 token，路由可能选中不同的专家。只要设备、执行流、输入形状和权重形状相同，就可以把新数据拷入固定缓冲区，重放同一张投影图。gate/up（<code>w13</code>）和 down（<code>w2</code>）分别录图。路由、跨卡通信、Indexer 和主注意力在图外执行。<a href="weights.html">离线 HiF4 部署说明</a></p>
 <h2 id="1-给离线运行代码打补丁">1. 给离线运行代码打补丁</h2>
 <p>在容器中准备两个路径。<code>PROBE_REPO</code> 指向本仓库；<code>RUNTIME</code> 指向一份可编辑的、已经能加载离线权重的运行代码，其下应有 <code>vllm_ascend/quantization/hif4_routed_reference.py</code>。对首次接入的副本执行以下命令。已有 <code>_ProjectionGraph</code> 的部署直接看第二步。</p>

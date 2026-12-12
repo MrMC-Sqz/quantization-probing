@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="intro">
 <header class="site-bar"><div class="bar-inner">
@@ -49,6 +51,7 @@
 <div class="meta">基础与数值　/　01　从 token 到专家</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#一次乘法怎样把一行数变成另一行">一次乘法怎样把一行数变成另一行？</a><a href="#量化究竟改了哪一个数">量化究竟改了哪一个数？</a><a href="#用一行算式检验理解">用一行算式检验理解</a></details>
 <article><h1>从一句话，到专家里的一次乘法</h1>
+<p class="lead">从查词表到专家投影，跟着一行向量区分激活和权重。</p>
 <p>模型收到“中国的首都是”这几个字，要算出接下来各个 token 的分数。token 是分词器使用的文字片段，可能是一个字，也可能更长。分词器给片段一个整数编号。编号适合查表，但两个编号相减并不能告诉模型两个词有多像。模型先用编号从词嵌入表取出一行数，再一层层更新它。这个案例中，一行有 5120 个数。</p>
 <figure><img src="../docs/visuals/guide/embedding.svg" alt="从 token ID 查到一行向量，经过前序网络，再进入路由专家" /></figure>
 <p><strong>跟读图时先问“谁随这句话变化？”</strong> 查出的那行数经过前面各层，变成当前 token 的隐藏状态。在某一层里，把这次拿来计算的数据叫作<strong>激活</strong>（A）。模型训练后保存下来、供不同句子反复使用的参数叫作<strong>权重</strong>（W）。同一个 token 出现在不同上下文，进入专家的激活可以不同。模型推理时使用的那份专家权重可以相同。</p>

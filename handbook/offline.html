@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="offline">
 <header class="site-bar"><div class="bar-inner">
@@ -49,6 +51,7 @@
 <div class="meta">实现与部署　/　10　离线专家权重</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#算一个值分清舍入和展开">算一个值，分清“舍入”和“展开”</a><a href="#为什么能省时间又能装进卡里">为什么能省时间，又能装进卡里？</a><a href="#怎样确认自己跑的是新路径">怎样确认自己跑的是新路径？</a></details>
 <article><h1>权重只舍入一次：路由专家怎样用离线 HiF4 做 BF16 乘法？</h1>
+<p class="lead">沿着权重加载和请求执行两条路径，看哪些工作可以提前完成。</p>
 <p>假设两个请求先后选中了专家 7。它们带来的激活不同，但专家 7 的权重相同。旧实现在两次请求里都要解开原始 MXFP4 权重，按原 scale 还原数值，再决定每个值落在哪个 HiF4 格点。现在提前做好这项决定，把选中的编码和对应尺度写成一份紧凑的权重文件。两个请求都从这份结果开始算。</p>
 <p><a href="../docs/visuals/offline-expert-flow.html">播放完整流程动画：从离线权重到专家输出</a>（下载后用浏览器打开）。</p>
 <figure><img src="../docs/visuals/guide/offline-routed.svg" alt="离线生成 HiF4 编码与尺度，每次投影只对命中专家展开 BF16，激活仍按当前输入舍入" /></figure>

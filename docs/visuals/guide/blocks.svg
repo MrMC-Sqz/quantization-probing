@@ -29,4 +29,11 @@
 <rect x="642.25" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
 <rect x="674.125" y="114" width="29.875" height="24" rx="3" fill="#dce8e7"/>
 <text x="739" y="134" font-size="18" fill="#203746" text-anchor="start" font-weight="400">局部倍率 s4</text>
-<text x="20" y="193" font-size="17" fill="#203746" text-anchor="start" font-weight="400">同一行的 64 个位置。左端高亮展示第一个元素在每一级所共享的范围。</text></g></svg>
+<text x="20" y="193" font-size="17" fill="#203746" text-anchor="start" font-weight="400">同一行的 64 个位置。左端高亮展示第一个元素在每一级所共享的范围。</text></g>
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+rect[fill="#fbfcfb"]{fill:#fff}
+rect[fill="#dce8e7"]{fill:#e2efff}
+rect[rx="3"]{rx:8px}
+</style>
+</svg>

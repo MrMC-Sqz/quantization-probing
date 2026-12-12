@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="source">
 <header class="site-bar"><div class="bar-inner">
@@ -49,9 +51,10 @@
 <div class="meta">实现与部署　/　09　路由专家源码</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#在第-39-行停两次">在第 39 行停两次</a><a href="#权重在做乘法前才转换">权重在做乘法前才转换</a><a href="#分给多个专家的三行输入怎样对应权重">分给多个专家的三行输入怎样对应权重？</a><a href="#怎么知道服务真的走了这两处">怎么知道服务真的走了这两处？</a></details>
 <article><h1>去源码里找专家的两次乘法</h1>
-<blockquote>
+<p class="lead">跟着一个 token 走过两次投影，找出激活舍入和权重重建分别发生在哪一行。</p>
+<details class="version"><summary>在线参考与当前离线方案有什么区别？</summary>
 <p>本页的在线参考路径在投影时把 MXFP4 权重转为 HiF4。当前方案在离线阶段完成权重舍入，投影时展开为 BF16；两次输入激活仍实时舍入。<a href="offline.html">当前方案、容量和计时</a> · <a href="weights.html">离线版源码和启动说明</a></p>
-</blockquote>
+</details>
 <p>在<a href="cpu.html">手算例子</a>里，激活中的 1.5 变成 2，权重中的 1.5 变成 1.75。到了服务端，你要找的就是这两个时刻：<strong>哪一行改了激活？哪一行把新权重送进乘法？</strong></p>
 <p>可以一边读源码，一边在<a href="../docs/visuals/probe-map.html">交互图</a>里切换 w13 和 w2。</p>
 <figure><img src="../docs/visuals/guide/stack.svg" alt="从模型、路由专家模块到执行投影的 Python 函数" /></figure>
@@ -59,7 +62,7 @@
 <figure><img src="../docs/visuals/guide/widths.svg" alt="同一个 grouped_linear 入口先后收到两种宽度的激活" /></figure>
 <h2 id="在第-39-行停两次">在第 39 行停两次</h2>
 <p>打开 <code>hif4_routed_reference.py</code>。函数 <code>grouped_linear</code> 的第 39 行只有一句：</p>
-<pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">fake_quant_hif4_bf16</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<pre data-file="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" data-start="39"><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">fake_quant_hif4_bf16</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
 </code></pre>
 <p><strong>第一次到这里</strong>，上层调用的是 <code>apply_gmm1</code>。它传入 <code>w13</code> 和刚分给专家的 token，每个 token 有 5120 个数。第 39 行把每行输入按 HiF4 舍入。w13 合并了 gate 和 up 两份权重，因此一次乘法就能算出两半结果。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L27-L35" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L27-L35">第一次调用</a> · <a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L36-L40" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L36-L40">第 39 行</a></p>
 <p><strong>第二次到这里</strong>，上层调用的是 <code>apply_gmm2</code>，传入的是 <code>w2</code>。现在每个 token 只有 2304 个数，它们是 gate 和 up 经过门控刚算出来的，当然要重新舍入。如果你跟代码跟到了 <code>apply_act_quant</code>，再往下走一步。这个函数在本实现中只在有 <code>topk_scales</code> 时乘上路由系数；第二次 HiF4 舍入发生在 <code>apply_gmm2</code> 调回第 39 行时。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L37-L43" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L37-L43">门控后的处理和第二次调用</a></p>
@@ -67,7 +70,7 @@
 <figure><img src="../docs/visuals/figures/breakpoint.svg" alt="同一处断点为何命中两次？" /></figure>
 <p>往下看第 56 行。程序给本轮收到 token 的每个专家取出自己的权重字节 <code>packed[expert]</code> 和缩放值 <code>scales[expert]</code>，然后调用 <code>expert_linear</code>。这里传 <code>quantize_activation=False</code> 的原因很简单：同一份输入刚在第 39 行舍入过。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L49-L57" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L49-L57">按专家取权重</a></p>
 <p>进入 <code>expert_linear</code>，NPU 路径第 25 行就是实际的乘法：</p>
-<pre><code class="language-python"><span class="k">return</span> <span class="n">F</span><span class="o">.</span><span class="n">linear</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">reconstruct_hif4_weight</span><span class="p">(</span><span class="n">packed</span><span class="p">,</span> <span class="n">scales</span><span class="p">))</span>
+<pre data-file="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" data-start="25"><code class="language-python"><span class="k">return</span> <span class="n">F</span><span class="o">.</span><span class="n">linear</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">reconstruct_hif4_weight</span><span class="p">(</span><span class="n">packed</span><span class="p">,</span> <span class="n">scales</span><span class="p">))</span>
 </code></pre>
 <p>括号里先把 MXFP4 字节解回数值，按 HiF4 舍入，再写成 BF16 权重。外层才把它和刚处理好的激活相乘。第一次取 w13，权重矩阵是 4608 行、5120 列；第二次取 w2，是 5120 行、2304 列。服务加载权重时只检查形状，模型文件保留发布时的紧凑格式。计时会包含运行中的权重重建开销。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L15-L25" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L15-L25">加载时的检查</a> · <a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L20-L33" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L20-L33">第 25 行及 CPU 参考路径</a></p>
 <figure><img src="../docs/visuals/guide/decode.svg" alt="MXFP4 编码、原有刻度与 HiF4 权重重建" /></figure>

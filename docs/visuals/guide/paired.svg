@@ -16,4 +16,13 @@
 <text x="530.5" y="164" font-size="16" fill="#203746" text-anchor="middle" font-weight="400">换入各自新卷</text>
 <text x="651.0" y="150" font-size="24" fill="#216a6a" text-anchor="middle" font-weight="400">→</text>
 <text x="771.5" y="140" font-size="18" fill="#203746" text-anchor="middle" font-weight="600">两组各有 4 份</text>
-<text x="771.5" y="164" font-size="16" fill="#203746" text-anchor="middle" font-weight="400">每题预算对齐</text></g></svg>
+<text x="771.5" y="164" font-size="16" fill="#203746" text-anchor="middle" font-weight="400">每题预算对齐</text></g>
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#216a6a"]{fill:#075eb5}
+rect[fill="#fbfcfb"]{fill:#fff}
+rect[fill="#f4f1ec"]{fill:#fff0dc}
+rect[fill="#eff4f4"]{fill:#f2f5fa}
+rect[rx="3"]{rx:8px}
+</style>
+</svg>

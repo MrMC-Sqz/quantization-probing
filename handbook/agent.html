@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="agent">
 <header class="site-bar"><div class="bar-inner">
@@ -49,6 +51,7 @@
 <div class="meta">对照与评测　/　08　Agent 评测</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#deepswe-为什么还需要一台能跑任务镜像的机器">DeepSWE 为什么还需要一台能跑任务镜像的机器？</a></details>
 <article><h1>查天气和修代码，各测什么？</h1>
+<p class="lead">比较 BFCL 的工具调用和 DeepSWE 的代码任务，找到各自的判分依据。</p>
 <p>假设用户说“帮我查北京天气”，面前有天气和日历两个工具。模型要选中天气函数，还要把城市填成北京。<strong>BFCL 检查的就是模型打算调用哪个函数、传哪些参数。</strong> 读一条失败记录时，先看题目提供了什么工具，再看原始回复和解析出的调用。</p>
 <div class="scroll"><table>
 <thead>

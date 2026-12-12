@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="reader.css">
 <link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="design">
 <header class="site-bar"><div class="bar-inner">
@@ -49,9 +51,10 @@
 <div class="meta">实现与部署　/　13　独立设计实验</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#先写预测再运行现成实现">先写预测，再运行现成实现</a><a href="#从单次乘法迁移到真实调用链">从单次乘法迁移到真实调用链</a><a href="#写一份别人能复核的结论">写一份别人能复核的结论</a></details>
 <article><h1>独立设计实验：只改 down 的输入，能解释多大的差异？</h1>
-<blockquote>
+<p class="lead">固定权重和其他输入，只改变一次舍入，观察它对输出的影响。</p>
+<details class="version"><summary>在线参考与当前离线方案有什么区别？</summary>
 <p>本页的在线参考路径在投影时把 MXFP4 权重转为 HiF4。当前方案在离线阶段完成权重舍入，投影时展开为 BF16；两次输入激活仍实时舍入。<a href="offline.html">当前方案、容量和计时</a></p>
-</blockquote>
+</details>
 <p>完整穿刺同时改变两次投影的权重和输入。假设同事问：“输出变了多少是因为第二次乘法的输入被舍入？”原来的两组总分无法单独回答。先固定一次 down 收到的激活和它使用的权重，做一个可验算的局部实验。再决定怎样在服务里提出同样的问题。</p>
 <h2 id="先写预测再运行现成实现">先写预测，再运行现成实现</h2>
 <p>沿用 CPU 算例，把 <code>[7, 1.5]</code> 当成一行<strong>已经过门控</strong>的教学输入，其余 62 项为零。down 读取的有效权重前两项为 <code>[6, 1.5]</code>。参考组用解码后的权重和原输入。实验组保留同一权重，只把这行输入按 HiF4 舍入。两组之差应为 <code>(2 − 1.5) × 1.5 = 0.75</code>。这里直接给出了门控的输出，所以这个算例可以隔离 down，却无法衡量上游门控产生了多少误差。</p>

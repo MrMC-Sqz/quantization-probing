@@ -10,4 +10,12 @@
 <rect x="205" y="114" width="527" height="22" rx="3" fill="#e7eeee"/>
 <rect x="205" y="114" width="153.70833333333334" height="22" rx="3" fill="#56898a"/>
 <text x="750" y="133" font-size="19" fill="#216a6a" text-anchor="start" font-weight="600">7 / 500</text>
-<text x="24" y="179" font-size="16" fill="#203746" text-anchor="start" font-weight="400">条长表示触达上限的回答数；右侧分母是各题集题数。</text></g></svg>
+<text x="24" y="179" font-size="16" fill="#203746" text-anchor="start" font-weight="400">条长表示触达上限的回答数；右侧分母是各题集题数。</text></g>
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+text[fill="#216a6a"]{fill:#075eb5}
+rect[fill="#fbfcfb"]{fill:#fff}
+rect[fill="#e7eeee"]{fill:#f2f5fa}
+rect[rx="3"]{rx:8px}
+</style>
+</svg>

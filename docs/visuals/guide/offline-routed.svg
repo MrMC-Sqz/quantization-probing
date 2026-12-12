@@ -10,4 +10,9 @@
 <text x="212" y="146" font-size="18">命中专家的编码与尺度　→　展开 BF16 权重</text>
 <text x="212" y="204" font-size="18">本次输入激活　　　　　→　HiF4 舍入值（BF16）</text>
 <path d="M635 141 H665 V196 H635 M665 168 H692" fill="none" stroke="#427876" stroke-width="2"/><text x="699" y="176" font-weight="bold" font-size="21">F.linear</text>
-</g></svg>
+</g>
+<style>
+text{font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#202734}
+rect[fill="#fbfcfb"]{fill:#fff}
+</style>
+</svg>
