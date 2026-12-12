@@ -44,3 +44,21 @@ button:not(:disabled):active,.pill:active {transform: scale(.97)}
   *,*::before,*::after {transition:none!important; animation-duration:0s!important}
 }
 @media print{.site-bar{display:none}}
+
+/* Motion is limited to feedback and changes of context. */
+:root{--settle:cubic-bezier(.22,1,.36,1)}
+@media screen and (prefers-reduced-motion:no-preference){
+  button,.pill{transition:transform .24s var(--settle),background-color .18s,color .18s,opacity .18s}
+  button:not(:disabled):active,.pill:active{transition-duration:.09s}
+  details::details-content{
+    interpolate-size:allow-keywords;
+    block-size:0;
+    opacity:0;
+    overflow:clip;
+    transition:block-size .28s var(--settle),opacity .18s,content-visibility .28s allow-discrete;
+  }
+  details[open]::details-content{block-size:auto;opacity:1}
+}
+@media (prefers-reduced-motion:reduce){
+  *::details-content,dialog::backdrop{transition:none!important}
+}

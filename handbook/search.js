@@ -130,6 +130,21 @@ const passages = [
   "处理截断。 如果放宽输出预算，取两组截断题号的并集，让双方按新预算成对重答。即使总分相同，也要列出双方各自答对的题。"
  ],
  [
+  "index.html#现有记录能说明什么",
+  "阅读路线",
+  "现有记录能说明什么"
+ ],
+ [
+  "index.html#现有记录能说明什么",
+  "阅读路线",
+  "分片回读覆盖 1,920 个文件。四卡回放抽取第 0、20、39 层，每卡每层取两个专家。核对的 849,346,560 个权重元素和两次投影输出均与在线 HiF4 参考一致。"
+ ],
+ [
+  "index.html#现有记录能说明什么",
+  "阅读路线",
+  "这说明离线转换在这些样本上保留了在线 HiF4 的计算结果。要判断对答题的影响，还需把 HiF4 与原生服务逐题比较。已有的首轮成绩只列出原生组，不能据此推算 HiF4 的准确率变化。"
+ ],
+ [
   "index.html#延伸实验",
   "阅读路线",
   "延伸实验"
@@ -522,7 +537,7 @@ const passages = [
  [
   "precision.html#怎样解释这次比较",
   "精度格式与论文",
-  "两组都从已经量化的 MXFP4 专家权重出发。原生路径把打包权重及刻度送入分组乘法，激活使用 MXFP8。实验路径临时解码活跃专家的投影权重，把权重和激活分别按 HiF4 舍入，再用 BF16 张量做线性计算。因此任务得分回答的是“在这份 checkpoint 上切换专家数值路径会怎样”。要估计原生 HiF4 硬件的吞吐，还需要相应内核的实测。"
+  "两组都从已经量化的 MXFP4 专家权重出发。原生路径把打包权重及刻度送入分组乘法，激活使用 MXFP8。在线参考在每次投影前解码并舍入权重。离线实现提前保存舍入后的编码与尺度，前向只展开命中的专家。两种 HiF4 路径都对 w13 和 w2 各自的输入实时舍入，再用 BF16 张量做线性计算。因此任务得分回答的是“在这份 checkpoint 上切换专家数值路径会怎样”。要估计原生 HiF4 硬件的吞吐，还需要相应内核的实测。"
  ],
  [
   "precision.html#怎样解释这次比较",
@@ -682,425 +697,425 @@ const passages = [
  [
   "memory.html#",
   "四卡容量与精度",
-  "从一个问题开始：552B 模型如果全用 BF16，光权重就要 1,104 GB，为什么这套 DeepSeek-V4.1-Flash-1017 可以在四张 96 GiB 的卡上跑？下面按对话顺序整理六个问题。运行证据来自这次四卡服务，容量算例另外注明假设。"
+  "从一个问题开始：552B 模型如果全用 BF16，光权重就要 1,104 GB，为什么这套 DeepSeek-V4.1-Flash-1017 可以在四张 96 GiB 的卡上跑？下面从权重存储、专家切分和主机卸载三方面解释容量，再对照原生组和在线 HiF4 参考组的算子。"
  ],
  [
   "memory.html#",
   "四卡容量与精度",
-  "打开离线交互图解"
+  "打开四卡容量与在线投影交互图"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
-  "1.「552B，bf16 那不是要 1000 多 G，8 卡都不够，为什么我这个能在 4 卡跑？」"
+  "1. 552B 模型为什么能装进四张 96 GiB 的卡？"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
-  "你的乘法是对的。552B 是 5520 亿个参数，BF16 每个数 2 字节。假设全部参数同时以 BF16 常驻卡上，单权重就要 1,104 GB，约 1,028.2 GiB；即使均分到八卡，也要每卡 128.5 GiB，超过这台机器的单卡容量。"
+  "552B 是 5520 亿个参数，BF16 每个数 2 字节。假设全部参数同时以 BF16 常驻卡上，单权重就要 1,104 GB，约 1,028.2 GiB；即使均分到八卡，也要每卡 128.5 GiB，超过这台机器的单卡容量。"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "容量口径"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "全部"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "四卡平均"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "假设所有权重用 BF16，仅计算权重"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "1,104 GB"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "257.0 GiB/卡"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "假设所有权重用标准 MXFP4，含每 32 个值一个 8 位 scale"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "293.25 GB"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "68.3 GiB/卡"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "本次 HiF4 服务日志的模型加载占用"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "四个 worker 各有记录"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "每个 worker 78.85 GiB"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "前两行是两种理想化算法；实际部署有混合精度、跨卡重复的部分和主机卸载，不能用第二行去推算 KV 缓存的大小。GB 按十进制字节换算，GiB 按 2³⁰ 字节换算。"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "四卡容量的理想权重均分与实机观测"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "第一次读部署日志时，先把单位换齐。5520 亿个权重乘以 2 字节，再除以 4 张卡和每 GiB 的 2³⁰ 字节，得到约 257 GiB/卡。这里假设权重均分。实际要按模型怎样切分逐项核算：DP 是数据并行，TP 是张量并行，专家并行则把不同专家放到不同卡。看到 DP=4、TP=1 时，还要查专家并行和主机卸载配置，才能解释每张卡存了什么。"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "四卡装得下有三个具体原因："
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
-  "权重怎么存。 路由专家原生权重是 MXFP4，一个字节装两个 4 位编码，另存共享刻度。HiF4 实验也保留这份打包权重，计算当前专家的投影时才临时还原。"
+  "权重怎么存。 路由专家原生权重是 MXFP4，一个字节装两个 4 位编码，另存共享刻度。在线 HiF4 参考组保留原始编码，投影前再转换。离线组把本地专家的编码替换为 HiF4，尺度放在主机，计算时才展开为 BF16。"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "权重放在哪张卡。 服务配置为 DP=4、TP=1，启用专家并行。不同卡负责不同路由专家。每个 token 只选几个专家参与计算；没被选中的本地专家仍然占用存储。"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "哪些数据放在卡外。 Engram 查找表启用了主机内存卸载和 DP 共享。日志中有一张表报告 94.42 GiB；每个 worker 都能看到注册信息，不能看到四条日志就把同一张共享表乘四。"
  ],
  [
-  "memory.html#1552bbf16-那不是要-1000-多-g8-卡都不够为什么我这个能在-4-卡跑",
+  "memory.html#1-552b-模型为什么能装进四张-96-gib-的卡",
   "四卡容量与精度",
   "四张 Ascend 950DT 每张 96 GiB。一次推理期间的板卡快照约为 89.5～89.9 GiB/卡。快照覆盖板卡上的总占用，和加载阶段的 78.85 GiB 口径不同。"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
-  "2.「是不是跑得有问题，按照我的那个量化配置？」"
+  "2. 如何确认两次投影都启用了 HiF4？"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
-  "按你最终确认的实验范围，本次完整穿刺覆盖了路由专家两次矩阵乘的两组权重和两处输入激活。旧实验只在入口额外加一次 HiF4 舍入，需与本轮区分。Router 负责选专家，共享专家另走原生分支。"
+  "本次实验只改动路由专家两次矩阵乘的两组权重和两处输入激活。旧实验只在入口额外加一次 HiF4 舍入，需与本轮区分。Router 负责选专家，共享专家另走原生分支。"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "送进哪次矩阵乘"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "权重来源与处理"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "激活来源与处理"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "第一次，gate/up，代码记为 w13"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "checkpoint 的 MXFP4 gate 和 up 权重合并为一组投影，解码后按 HiF4 舍入"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "送到该专家的 token 激活按 HiF4 舍入"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "第二次，down，代码记为 w2"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "checkpoint 的 MXFP4 down 权重解码后按 HiF4 舍入"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "门控产生新的中间激活，若该分支有路由系数则先按代码乘入，再在第二次矩阵乘前按 HiF4 舍入"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "同一个 grouped_linear 入口先后收到两种宽度的激活"
  ],
  [
-  "memory.html#2是不是跑得有问题按照我的那个量化配置",
+  "memory.html#2-如何确认两次投影都启用了-hif4",
   "四卡容量与精度",
   "启动参数关闭旧入口开关 enable_dsv41_hif4_fake_quant，打开 enable_dsv41_hif4_routed_w4a4。四个 worker 分别记录了 reference projection w13 和 reference projection w2。源码给出两处输入的处理方式，日志证明分支在各 worker 上执行过。它们支持穿刺位置正确的判断；任务得分以及与目标硬件 HiF4 金标的逐值一致性属于另外的验证。"
  ],
  [
-  "memory.html#3每次计算的时候临时反量化我的基准怎么能跑基准就是量化过的权重吗",
+  "memory.html#3-原生组和-hif4-组分别怎样读取权重",
   "四卡容量与精度",
-  "3.「每次计算的时候临时反量化？我的基准怎么能跑，基准就是量化过的权重吗？」"
+  "3. 原生组和 HiF4 组分别怎样读取权重？"
  ],
  [
-  "memory.html#3每次计算的时候临时反量化我的基准怎么能跑基准就是量化过的权重吗",
+  "memory.html#3-原生组和-hif4-组分别怎样读取权重",
   "四卡容量与精度",
   "是，基准使用模型发布时已经量化的专家权重。 两组从同一份打包 MXFP4 checkpoint 开始，区别出现在矩阵乘入口。"
  ],
  [
-  "memory.html#3每次计算的时候临时反量化我的基准怎么能跑基准就是量化过的权重吗",
+  "memory.html#3-原生组和-hif4-组分别怎样读取权重",
   "四卡容量与精度",
   "原生基准把打包权重和 scale 交给原生 W4A8 算子，输入激活按 MXFP8 动态量化。"
  ],
  [
-  "memory.html#3每次计算的时候临时反量化我的基准怎么能跑基准就是量化过的权重吗",
+  "memory.html#3-原生组和-hif4-组分别怎样读取权重",
   "四卡容量与精度",
-  "HiF4 实验在处理有 token 分配的专家时，取这个专家当前投影的权重，按原 MXFP4 刻度解码，按 HiF4 再次舍入，临时用 BF16 张量承载结果做线性计算。输入激活也按 HiF4 舍入后用 BF16 承载。这条参考实现按需转换；它没有把全模型提前展开成 BF16。"
+  "在线 HiF4 参考组在处理有 token 分配的专家时，取这个专家当前投影的权重，按原 MXFP4 刻度解码，按 HiF4 再次舍入，临时用 BF16 张量承载结果做线性计算。输入激活也按 HiF4 舍入后用 BF16 承载。这条参考实现按需转换；它没有把全模型提前展开成 BF16。"
  ],
  [
-  "memory.html#3每次计算的时候临时反量化我的基准怎么能跑基准就是量化过的权重吗",
+  "memory.html#3-原生组和-hif4-组分别怎样读取权重",
   "四卡容量与精度",
   "同一份 MXFP4 专家权重在两套服务中的计算路径"
  ],
  [
-  "memory.html#3每次计算的时候临时反量化我的基准怎么能跑基准就是量化过的权重吗",
+  "memory.html#3-原生组和-hif4-组分别怎样读取权重",
   "四卡容量与精度",
   "这就是伪量化。假设某个数按目标格式舍入后得到 1.0，用 BF16 装的仍是 1.0。扩大承载类型不会找回被舍掉的细节。于是可以测数值误差对答题的影响。这里测的是已有 MXFP4 权重再转 HiF4 的效果，不能直接推成高精度原稿转 HiF4 的效果。"
  ],
  [
-  "memory.html#4基准用的量化权重需要反量化吗",
+  "memory.html#4-原生乘法怎样用编码和尺度还原数值",
   "四卡容量与精度",
-  "4.「基准用的量化权重需要反量化吗？」"
+  "4. 原生乘法怎样用编码和尺度还原数值？"
  ],
  [
-  "memory.html#4基准用的量化权重需要反量化吗",
+  "memory.html#4-原生乘法怎样用编码和尺度还原数值",
   "四卡容量与精度",
   "从数学上看，必须把编码和刻度一起解释。例如 MXFP4 元素代表 1.5，这一组的 scale 为 0.5，有效权重就是 0.75。真实运算需要体现 0.75 对点积的贡献。"
  ],
  [
-  "memory.html#4基准用的量化权重需要反量化吗",
+  "memory.html#4-原生乘法怎样用编码和尺度还原数值",
   "四卡容量与精度",
   "同一个编码配上不同共享刻度时，对点积的贡献不同"
  ],
  [
-  "memory.html#4基准用的量化权重需要反量化吗",
+  "memory.html#4-原生乘法怎样用编码和尺度还原数值",
   "四卡容量与精度",
   "从软件接口看，基准允许把打包的权重和刻度一起送入量化算子，调用方无需先建一张完整的 BF16 权重矩阵。算子内部可以结合点积应用刻度。已核对的是算子入口，芯片内部的指令顺序没有做追踪。"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
-  "5.「整体是 W4A8C8，然后部分模块是其他的？」"
+  "5. 为什么不能用 W4A8C8 概括整个模型？"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "W 指权重，A 指当前运算的输入激活，C 指缓存里保存的数据。三个字母都要附上模块名称。比如专家的 A8 是临时进矩阵乘的数据，SWA 的 C8 是留给后续 token 读取的缓存，两者的用途不同。"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "Transformer 内 Attention、缓存和 FFN 模块的位置"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "模块"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "原生基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "本次实验"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "QKV 主投影"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "W8A8（MXFP8 路径）"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "沿用基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "Indexer Proj"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "表中写 W8A8；具体投影范围待确认。已见 wq_b 走 W8A8，wk、weights_proj 为 BF16"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "沿用基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "Indexer QK／缓存"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "A4C4（MXFP4）"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "沿用基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "CSA Attention"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "KV FP4，原生表未列激活位宽"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "沿用基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "SWA Attention"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "KV FP8，原生表未列激活位宽"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "沿用基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "O-Proj"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "表中写 W8A8；本次基准核对为 MXFP8 路径"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "沿用基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "独立 Dense MLP"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "表中为「–」，40 个文本主干层使用 MoE"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "沿用基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "MoE 路由专家"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "W4（MXFP4）A8（MXFP8）"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "W4（HiF4）A4（HiF4）"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "MoE 共享专家"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "W8A8（MXFP8 路径）"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
   "沿用基准"
  ],
  [
-  "memory.html#5整体是-w4a8c8然后部分模块是其他的",
+  "memory.html#5-为什么不能用-w4a8c8-概括整个模型",
   "四卡容量与精度",
-  "因此比较结果应写成「原生混合精度基准 vs. 仅路由专家 W4A4（HiF4）穿刺」。原表中完整 A6 还有 Indexer 和 O-Proj 等项目；本次用户确认的范围仅含路由专家。"
+  "因此比较结果应写成「原生混合精度基准 vs. 仅路由专家 W4A4（HiF4）穿刺」。原表中完整 A6 还有 Indexer 和 O-Proj 等项目；这里的四卡对照仅含路由专家。若要同时改变 Indexer 的打分输入，参见联合实验。"
  ],
  [
-  "memory.html#6输入-token-转化的向量是什么格式bf16-吗",
+  "memory.html#6-从-token-id-到专家输入精度怎样变化",
   "四卡容量与精度",
-  "6.「输入 token 转化的向量是什么格式，BF16 吗？」"
+  "6. 从 token ID 到专家输入，精度怎样变化？"
  ],
  [
-  "memory.html#6输入-token-转化的向量是什么格式bf16-吗",
+  "memory.html#6-从-token-id-到专家输入精度怎样变化",
   "四卡容量与精度",
   "是。 文本分词后先得到整数 token ID。模型用这个编号查词嵌入表，取出一行作为输入向量。实际 embed.weight 是 BF16，形状为 [129280, 5120]，即 129280 行，每个 token 查到 5120 个 BF16 数。一个这样的向量占 10,240 字节，即 10 KiB，两组起点相同。"
  ],
  [
-  "memory.html#6输入-token-转化的向量是什么格式bf16-吗",
+  "memory.html#6-从-token-id-到专家输入精度怎样变化",
   "四卡容量与精度",
   "跟着一个 token 走：整数 ID → BF16 词向量 → 经过前面网络变换 → Router 选择专家 → gate/up → 门控 → down。专家第一次吃到的是当时的隐藏状态；第二次吃到的是 gate/up 和门控新算出的值。两处都会形成自己的 A，这就是为什么只在词嵌入或专家入口做一次舍入，覆盖不了完整实验。"
  ],
  [
-  "memory.html#6输入-token-转化的向量是什么格式bf16-吗",
+  "memory.html#6-从-token-id-到专家输入精度怎样变化",
   "四卡容量与精度",
   "整数 token 编号如何变成专家两次乘法的输入"
  ],
@@ -1252,7 +1267,7 @@ const passages = [
  [
   "memory.html#这些结论可以去哪里核对",
   "四卡容量与精度",
-  "以下为对话中核查过的位置，路径相对远端实验目录 /home/mrmc/dsv41-hif4。本地页面可独立阅读，不依赖远端服务。"
+  "下表记录原实验环境中的相对路径。完整模型和服务日志未随仓库发布，可直接阅读本页末尾的实现快照。"
  ],
  [
   "memory.html#这些结论可以去哪里核对",
@@ -1407,7 +1422,7 @@ const passages = [
  [
   "baseline.html#这次只动专家里的两次乘法",
   "建立原生对照",
-  "两组从同一份发布权重开始。这里量到的变化包含“已经用 MXFP4 存过的数，再改用 HiF4”这一步。Router、共享专家、Attention 和缓存用两组共有的配置。原表中 Indexer Proj 对应哪个具体投影，仍待确认。"
+  "两组从同一份发布权重开始。这里量到的变化包含“已经用 MXFP4 存过的数，再改用 HiF4”这一步。Router、共享专家、Attention 和缓存用两组共有的配置。如果同时开启 Indexer 量化，需把成绩单独列为联合实验。"
  ],
  [
   "baseline.html#从启动命令认出原生和-hif4",
@@ -1418,6 +1433,11 @@ const passages = [
   "baseline.html#从启动命令认出原生和-hif4",
   "建立原生对照",
   "在 --additional-config 里找 enable_dsv41_hif4_routed_w4a4。它默认是 false，框架为路由专家选择原生 W4A8 方法。设为 true 后，符合条件的 DeepSeek V4.1 路由专家会改用 HiF4RoutedReference。开关定义 · 选择专家方法的代码"
+ ],
+ [
+  "baseline.html#从启动命令认出原生和-hif4",
+  "建立原生对照",
+  "区分在线和离线。 两种 HiF4 实现共用投影入口。要确认离线权重生效，先在启动日志中按进程和层号核对 Loaded offline routed HiF4 weights for。只设置权重目录或看到投影日志都不足以确认加载成功。"
  ],
  [
   "baseline.html#从启动命令认出原生和-hif4",
@@ -1437,7 +1457,7 @@ const passages = [
  [
   "baseline.html#从启动命令认出原生和-hif4",
   "建立原生对照",
-  "在已有实验目录中，用配套环境执行。单专家回放与四卡服务各自需要空闲设备。切组前确认旧服务已经释放卡和端口。"
+  "以下命令依赖原实验目录里的虚拟环境、模型和完整插件源码。baseline/serve-command.sh 未随仓库发布。第一次部署可直接看四卡实操。单专家回放与四卡服务各自需要空闲设备。切组前确认旧服务已经释放卡和端口。"
  ],
  [
   "baseline.html#从启动命令认出原生和-hif4",
@@ -1587,12 +1607,27 @@ const passages = [
  [
   "aisbench.html#答错了先读哪份文件",
   "追踪一次判分",
-  "这段命令需要实验目录中的 audit_api.py。在本仓库根目录用 Bash 运行，服务监听 8000，并给代理留出 8001。每套题单独生成一份 http.jsonl。切到另一组时，先切换服务，再改 PHASE 作为输出目录名。"
+  "沿用单题示例的环境变量，从仓库根目录执行。去掉末尾的题数参数即可跑全量。先确认 8000 端口对应原生服务。换到 HiF4 服务后，将 PHASE 改为 hif4 再运行。这个变量只决定输出目录，服务配置由启动命令决定。"
  ],
  [
   "aisbench.html#答错了先读哪份文件",
   "追踪一次判分",
-  "export EXP_ROOT=/path/to/experiment\nexport PHASE=baseline  # 切到完整 HiF4 服务后改为 hif4\n(\n  set -eu\n  for task in gpqa aime math500; do\n    out=\"results/16k/$PHASE/$task\"\n    mkdir -p \"$out\"\n    test ! -e \"$out/http.jsonl\"\n    python3 \"$EXP_ROOT/audit_api.py\" \"$out/http.jsonl\" > \"$out/proxy.log\" 2>&1 &\n    proxy=$!\n    trap 'kill \"$proxy\" 2>/dev/null || true' EXIT\n    for _ in {1..10}; do\n      curl -fsS http://127.0.0.1:8001/v1/models >/dev/null 2>&1 && break\n      sleep 1\n    done\n    kill -0 \"$proxy\"\n    MODEL_PORT=8001 ./scripts/run-aisbench.sh \"$task\" \"$out/aisbench\"\n    kill \"$proxy\"\n    wait \"$proxy\" || true\n    trap - EXIT\n  done\n)"
+  "(\n  set -eu\n  PHASE=baseline\n  export MAX_OUT_LEN=16384 BATCH_SIZE=4\n  for task in gpqa aime math500; do\n    ./scripts/run-aisbench.sh \"$task\" \"results/16k/$PHASE/$task/aisbench\"\n  done\n)"
+ ],
+ [
+  "aisbench.html#答错了先读哪份文件",
+  "追踪一次判分",
+  "脚本会拒绝复用已有输出目录。直接请求模型服务能保留预测与评分明细，但不会生成下面的 HTTP 记录。需要核对原始请求时，在首轮开始前就选用代理方案。"
+ ],
+ [
+  "aisbench.html#答错了先读哪份文件",
+  "追踪一次判分",
+  "可选的请求记录方案。 以下命令依赖原实验环境的 audit_api.py，仓库未收录该脚本。在本仓库根目录用 Bash 运行，服务监听 8000，并给代理留出 8001。每套题单独生成一份 http.jsonl。切到另一组时，先切换服务，再改 PHASE 作为输出目录名。"
+ ],
+ [
+  "aisbench.html#答错了先读哪份文件",
+  "追踪一次判分",
+  "export EXP_ROOT=/path/to/experiment\nexport PHASE=baseline  # 切到完整 HiF4 服务后改为 hif4\n(\n  set -eu\n  for task in gpqa aime math500; do\n    out=\"results/16k/$PHASE/$task\"\n    mkdir -p \"$out\"\n    test ! -e \"$out/http.jsonl\"\n    python3 \"$EXP_ROOT/audit_api.py\" \"$out/http.jsonl\" > \"$out/proxy.log\" 2>&1 &\n    proxy=$!\n    trap 'kill \"$proxy\" 2>/dev/null || true' EXIT\n    for _ in {1..10}; do\n      curl -fsS http://127.0.0.1:8001/v1/models >/dev/null 2>&1 && break\n      sleep 1\n    done\n    kill -0 \"$proxy\"\n    curl -fsS http://127.0.0.1:8001/v1/models >/dev/null\n    MODEL_HOST=127.0.0.1 MODEL_PORT=8001 MAX_OUT_LEN=16384 BATCH_SIZE=4 ./scripts/run-aisbench.sh \"$task\" \"$out/aisbench\"\n    kill \"$proxy\"\n    wait \"$proxy\" || true\n    trap - EXIT\n  done\n)"
  ],
  [
   "aisbench.html#答错了先读哪份文件",
@@ -1602,7 +1637,7 @@ const passages = [
  [
   "aisbench.html#答错了先读哪份文件",
   "追踪一次判分",
-  "如果两组都有题还没写完，接着看哪些题该给双方再答一次。"
+  "只要任一组有题没写完，接着看哪些题该给双方再答一次。"
  ],
  [
   "paired.html#",
@@ -1767,7 +1802,7 @@ const passages = [
  [
   "paired.html#把四份成绩摊开看",
   "截断与成对补测",
-  "再读后两列。 放宽第 2、3 题以后，两组都是 3/4。总分看起来一样，但第 3 题只有原生答对，第 4 题只有 HiF4 答对。报告写“两组各对三题，其中两题的对错发生了交换”，比只写“准确率相同”交代得更清楚。这份成绩应注明“16K 首轮，任一侧截断的题双方补到 32K”。"
+  "再读后两列。 放宽第 2、3 题以后，两组都是 3/4。总分看起来一样，但第 3 题只有原生答对，第 4 题只有 HiF4 答对。报告写“两组各对三题，其中两题双方判分不同”，比只写“准确率相同”交代得更清楚。这份成绩应注明“16K 首轮，任一侧截断的题双方补到 32K”。"
  ],
  [
   "paired.html#把四份成绩摊开看",
@@ -1873,6 +1908,11 @@ const passages = [
   "paired.html#真实首轮是什么情况",
   "截断与成对补测",
   "如果看到 HTTP 502，先补回缺的答卷。 查代理、超时和服务日志，然后用同一提示词、原来的 16K 上限重发。保留失败记录，成功补发算回原题。若还缺一份，写清缺哪题以及当前分母。对同题有多份成功答卷时，应按预先确定的规则采用一次。"
+ ],
+ [
+  "paired.html#真实首轮是什么情况",
+  "截断与成对补测",
+  "下列两个脚本只存在于原实验环境，仓库没有附带。自行补测时，先对齐两组首轮题号，再取任一侧触达上限的题号并集。用同一份子集和相同的新预算重跑两组，按原题号同时替换双方答卷。仅设置 MAX_OUT_LEN=32768 不会自动选题，还需给服务留出容纳提示词的上下文空间。"
  ],
  [
   "paired.html#真实首轮是什么情况",
@@ -2007,7 +2047,7 @@ const passages = [
  [
   "agent.html#deepswe-为什么还需要一台能跑任务镜像的机器",
   "Agent 评测",
-  "另外两类分别使用 BFCL_gen_multiple、BFCL_gen_parallel，每次换新的输出目录。原生和 HiF4 保持相同题号、thinking_mode 和 512-token 输出预算。实验目录已有 bfcl-pilot.sh；分数从 evaluator 的逐题结果读取。"
+  "另外两类分别使用 BFCL_gen_multiple、BFCL_gen_parallel，每次换新的输出目录。原生和 HiF4 保持相同题号、thinking_mode 和 512-token 输出预算。从 evaluator 的逐题结果分别统计各类答对的题数。"
  ],
  [
   "source.html#",
@@ -2192,7 +2232,7 @@ const passages = [
  [
   "source.html#怎么知道服务真的走了这两处",
   "路由专家源码",
-  "参考列用解码后的 MXFP4 权重和 BF16 输入。整模型原生服务用 MXFP8 激活；想知道它究竟少答对几题，要让两组做同样的题。原始回放记录在实验目录的 results/hif4-full-20261130T124006Z/fast-real-expert.log。"
+  "参考列用解码后的 MXFP4 权重和 BF16 输入。整模型原生服务用 MXFP8 激活；想知道答对的题数和题号如何变化，要让两组做同样的题。原始回放记录在实验目录的 results/hif4-full-20261130T124006Z/fast-real-expert.log。"
  ],
  [
   "source.html#怎么知道服务真的走了这两处",
@@ -2232,7 +2272,7 @@ const passages = [
  [
   "source.html#怎么知道服务真的走了这两处",
   "路由专家源码",
-  "(cd implementation/vllm-ascend && shasum -a 256 -c ../serve-source.sha256)"
+  "(cd implementation/vllm-ascend && sha256sum -c ../serve-source.sha256)"
  ],
  [
   "source.html#怎么知道服务真的走了这两处",
@@ -2527,7 +2567,7 @@ const passages = [
  [
   "lab.html#3-在宿主机准备离线权重",
   "四卡端到端实操",
-  "8 是示例并发度，可以按主机 CPU 和磁盘吞吐调整。转换器按层和专家分组，每个分片装 8 个专家。中断后用相同源模型、目标目录和命令续跑，程序会校验已完成分片。出现 Destination belongs to another source 时，为另一份源模型选择独立输出目录。"
+  "--workers 8 控制转换并发度，可以按主机 CPU 和磁盘吞吐调整。每个分片固定保存同层的 8 个专家，调整并发度不会改变分片布局。中断后用相同源模型、目标目录和命令续跑，程序会校验已完成分片。出现 Destination belongs to another source 时，为另一份源模型选择独立输出目录。"
  ],
  [
   "lab.html#3-在宿主机准备离线权重",
@@ -2537,7 +2577,7 @@ const passages = [
  [
   "lab.html#3-在宿主机准备离线权重",
   "四卡端到端实操",
-  "python3 - \"$PACKED_HOST_DIR\" <<'PY'\nimport json, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1])\nindex = json.loads((root / \"index.json\").read_text())\nassert (index[\"format\"], index[\"layers\"], index[\"experts\"], index[\"experts_per_shard\"]) == (\"dsv41-hif4-block64-v1\", 40, 384, 8)\nshards = index[\"shards\"]\nassert len(shards) == 1920\nfor name, row in shards.items():\n    assert (root / name).stat().st_size == row[\"bytes\"], name\nprint(\"分片数\", len(shards), \"总字节\", sum(row[\"bytes\"] for row in shards.values()))\nPY"
+  "python3 - \"$PACKED_HOST_DIR\" <<'PY'\nimport json, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1])\nindex = json.loads((root / \"index.json\").read_text())\nassert (index[\"format\"], index[\"layers\"], index[\"experts\"], index[\"experts_per_shard\"]) == (\"dsv41-hif4-block64-v1\", 40, 384, 8)\nshards = index[\"shards\"]\nexpected = {\n    f\"layer-{layer:02d}/experts-{first:03d}-{first + 7:03d}.safetensors\"\n    for layer in range(40) for first in range(0, 384, 8)\n}\nassert set(shards) == expected, \"分片缺失或文件名与层号、专家编号不匹配\"\nfor name, row in shards.items():\n    assert (root / name).stat().st_size == row[\"bytes\"], name\nprint(\"分片数\", len(shards), \"总字节\", sum(row[\"bytes\"] for row in shards.values()))\nPY"
  ],
  [
   "lab.html#3-在宿主机准备离线权重",
@@ -2712,7 +2752,7 @@ const passages = [
  [
   "lab.html#6-先用四张卡回放三个层再拉起整个模型",
   "四卡端到端实操",
-  "应有 rank 0–3 各一条摘要，层号为 0、20、39，both_projection_outputs_exact 为 true。原记录每个 rank 核对 212,336,640 个权重元素。若报 Native source mismatch，先查离线包对应的 checkpoint、gate/up 顺序和专家映射。回放脚本 · 历史四卡参考输出"
+  "应有 rank 0–3 各一条摘要，层号为 0、20、39，both_projection_outputs_exact 为 true。原记录每个 rank 核对 212,336,640 个权重元素。每卡抽 3 层，每层取 2 个专家，每个专家有 gate、up、down 三个矩阵，每个矩阵含 5120 × 2304 个元素。因此四卡合计核对 4 × 3 × 2 × 3 × 5120 × 2304 = 849,346,560 个元素。这里比较的是在线与离线 HiF4，原生组的任务成绩要另测。若报 Native source mismatch，先查离线包对应的 checkpoint、gate/up 顺序和专家映射。回放脚本 · 历史四卡参考输出"
  ],
  [
   "lab.html#7-启动服务用另一个终端发一条真的推理请求",
@@ -3237,7 +3277,7 @@ const passages = [
  [
   "coding.html#五写前向同一个专家槽位贯穿编码尺度和-token",
   "手写离线 HiF4",
-  "offline_scales is None 时沿用在线分支，从原 MXFP4 权重和原尺度重建。已安装离线编码后必须选上面这条路；否则会把同样宽度的 4 位字节解释成另一种格式。用一个小例子手推：计数为 [2,0,1] 时，槽 0 写输出第 0、1 行，槽 1 跳过，槽 2 写第 2 行。若输入缓冲还有第 3 行填充，它维持为零。第一次投影返回 4608 列，门控后变成 2304 列；第二次换用 w2 的编码和尺度，输出回到 5120 列。完整分段循环"
+  "offline_scales is None 时沿用在线分支，从原 MXFP4 权重和原尺度重建。已安装离线编码后必须选上面这条路；否则会把同样宽度的 4 位字节解释成另一种格式。按上图的计数 [2,0,3] 手推，槽 0 写第 0、1 行，槽 1 跳过，槽 2 写第 2 到 4 行。第 5 行是填充行，保持为零。第一次投影返回 4608 列，门控后变成 2304 列；第二次换用 w2 的编码和尺度，输出回到 5120 列。完整分段循环"
  ],
  [
   "coding.html#六怎样证明这是自己写对的",
@@ -3312,7 +3352,7 @@ const passages = [
  [
   "coding.html#六怎样证明这是自己写对的",
   "手写离线 HiF4",
-  "回到实操第 7 步，确认每个 rank 都加载 40 个层，发送一条请求，然后分别读加载日志、响应和单题明细"
+  "实操第 7 步确认每个 rank 加载 40 层并检查推理响应，第 8 步再读 AISBench 的单题明细"
  ],
  [
   "coding.html#六怎样证明这是自己写对的",
@@ -3322,7 +3362,7 @@ const passages = [
  [
   "coding.html#六怎样证明这是自己写对的",
   "手写离线 HiF4",
-  "先运行 verify_loading.py 里的在线参考，再让同一个脚本安装离线权重；脚本在内部控制这个顺序。启动该脚本时，确保环境里没有预先触发额外安装的自定义初始化。四卡历史验证记录可作参照。第 6 步的运行命令 · 四卡记录"
+  "每个进程只需执行一次 verify_loading.py。脚本对每个抽样层先跑在线参考，再安装离线权重，使用同一份输入逐位比较展开权重和两次投影输出。启动该脚本时，确保环境里没有预先触发额外安装的自定义初始化。四卡历史验证记录可作参照。第 6 步的运行命令 · 四卡记录"
  ],
  [
   "coding.html#六怎样证明这是自己写对的",
@@ -3577,12 +3617,7 @@ const passages = [
  [
   "weights.html#",
   "转换与加载",
-  "服务器为 195.121.2.18。原始模型目录是 /home/mrmc/dsv41-hif4/models/DeepSeek-V4.1-Flash-1017。数据盘上的离线权重目录为"
- ],
- [
-  "weights.html#",
-  "转换与加载",
-  "/data/storage/s30082487/dsv41-hif4/DeepSeek-V4.1-Flash-1017-routed-hif4-v1"
+  "首次部署请从四卡实操开始。服务需要同时读取原始 checkpoint 和离线专家分片。教程中两者分别挂载到 /model 和 /packed，环境变量 DSV41_HIF4_PACKED_DIR 指向后者。"
  ],
  [
   "weights.html#",
@@ -3645,37 +3680,37 @@ const passages = [
   "vllm-ascend-offline.patch 适用于已有在线 HiF4 实验代码。vllm-ascend-complete.patch 适用于干净的 c12397a088f7e63ed9defae66ac98faffee88b81，包含此次离线实现、原有伪量化以及实验所用四卡运行修改。选择与起点匹配的一份补丁即可。"
  ],
  [
-  "weights.html#现有服务器入口",
+  "weights.html#历史部署与本地复现",
   "转换与加载",
-  "现有服务器入口"
+  "历史部署与本地复现"
  ],
  [
-  "weights.html#现有服务器入口",
+  "weights.html#历史部署与本地复现",
   "转换与加载",
   "2026-12-02 启动的 GPQA 服务使用的代码位于 /home/mrmc/dsv41-hif4/runtime/offline-hif4-v1。serve.sh 设置离线权重目录，再调用实验根目录的 serve_routed_hif4.sh，使用设备 0–3 和 8000 端口。本地收录的是完整补丁涉及的 10 个源码文件。复现时应在完整的 vLLM-Ascend 源码上应用补丁，并让启动脚本的 PYTHONPATH 指向打过补丁的完整源码根目录。权重目录在现有专用容器中已只读挂载；重建或重启容器时须恢复这个运行时挂载，例如在创建容器时添加"
  ],
  [
-  "weights.html#现有服务器入口",
+  "weights.html#历史部署与本地复现",
   "转换与加载",
   "--mount type=bind,src=/data/storage/s30082487/dsv41-hif4/DeepSeek-V4.1-Flash-1017-routed-hif4-v1,dst=/data/storage/s30082487/dsv41-hif4/DeepSeek-V4.1-Flash-1017-routed-hif4-v1,readonly"
  ],
  [
-  "weights.html#现有服务器入口",
+  "weights.html#历史部署与本地复现",
   "转换与加载",
-  "服务器已完成转换。重新生成时，在 Linux 主机的代码目录运行以下命令，MODEL_DIR 为原始模型目录、OUT_DIR 为目标目录。转换可按完整分片续跑。"
+  "原实验已完成转换。若要在新环境中重新生成，在 Linux 主机的本目录运行以下命令，MODEL_DIR 为原始模型目录、OUT_DIR 为目标目录。转换可按完整分片续跑。"
  ],
  [
-  "weights.html#现有服务器入口",
+  "weights.html#历史部署与本地复现",
   "转换与加载",
   "g++ -std=c++17 -O3 -march=native -shared -fPIC -pthread pack.cpp -o pack.so\npython3 convert.py \"$MODEL_DIR\" \"$OUT_DIR\" --workers 48"
  ],
  [
-  "weights.html#现有服务器入口",
+  "weights.html#历史部署与本地复现",
   "转换与加载",
   "四张卡均已验证读取落盘文件、展开 BF16 和两次投影。回放固定第 0、20、39 层，使用真实权重、合成输入及显式专家映射。完整模型的启动核验记录显示 4 个 rank 各加载 40 层，验证请求生成了 14 个 token。启动核验记录"
  ],
  [
-  "weights.html#现有服务器入口",
+  "weights.html#历史部署与本地复现",
   "转换与加载",
   "四卡抽样回放与整模型加载分别检查什么？"
  ],
@@ -3692,7 +3727,7 @@ const passages = [
  [
   "weights.html#核对源码版本",
   "转换与加载",
-  "shasum -a 256 -c runtime-source.sha256"
+  "sha256sum -c runtime-source.sha256"
  ],
  [
   "indexer.html#",

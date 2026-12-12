@@ -33,7 +33,10 @@ nav strong:first-child,aside strong:first-child{margin-top:0}
 nav a,aside a{display:block;color:var(--ink);padding:6px 12px;border-radius:8px}
 nav small{font:12px var(--text);font-variant-numeric:tabular-nums;margin-right:14px;color:var(--muted)}
 nav a:hover,aside a:hover{background:var(--pearl);text-decoration:none}
-nav [aria-current],aside .current{color:var(--action);background:var(--paper);font-weight:600}
+nav [aria-current],aside .current{position:relative;isolation:isolate;color:var(--action);font-weight:600}
+nav [aria-current]::before,aside .current::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--paper)}
+nav [aria-current] small{color:inherit}
+nav [aria-current]::before{background:#eaf3ff}
 aside a{font-size:13px;line-height:1.55;margin:3px 0}
 hr{border:0;border-top:1px solid var(--rule);margin:22px 0}
 main{padding:48px 0 80px;min-width:0;overflow-wrap:anywhere}
@@ -70,7 +73,6 @@ footer{border-top:1px solid var(--rule);display:flex;justify-content:space-betwe
 footer small{display:block;color:var(--muted)}
 footer a:last-child{text-align:right}
 dialog{border:0;padding:0;border-radius:18px;width:min(92vw,690px);max-height:87dvh;color:var(--ink)}
-dialog[open],nav.open{animation:reveal .22s ease-out}
 @keyframes reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 dialog::backdrop{background:rgb(0 0 0 / 42%)}
 body:has(dialog:modal){overflow:hidden}
@@ -94,7 +96,13 @@ aside{display:none}
 .mobile-toc a{display:block;padding:9px 0}
 }
 @media(max-width:833px){
-.site-bar #menu{display:inline-flex}
+.site-bar #menu{display:inline-flex;position:relative}
+#menu svg{display:none}
+#menu::before,#menu::after{content:"";position:absolute;width:17px;height:1.5px;border-radius:1px;background:currentColor}
+#menu::before{transform:translateY(-3px)}
+#menu::after{transform:translateY(3px)}
+#menu[aria-expanded=true]::before{transform:rotate(45deg)}
+#menu[aria-expanded=true]::after{transform:rotate(-45deg)}
 kbd{display:none}
 .layout{display:block;padding:0 5vw}
 nav{display:none;position:fixed;left:0;background:white;width:100%;padding:20px 5vw;border-bottom:1px solid var(--rule);overscroll-behavior:contain;z-index:2}
@@ -174,3 +182,60 @@ a.previewing{background:#e0efff;border-radius:4px;outline:3px solid #e0efff}
 .peek.record .metrics small{font-size:12px}
 .peek.record>button{margin-right:-10px}
 @media print{.peek{display:none}}
+
+/* Keep the text still while the selection moves underneath it. */
+@keyframes move-selection {
+  from {transform:translateY(var(--from-y,0));opacity:.42}
+  to {transform:translateY(0);opacity:1}
+}
+@keyframes enter-reading {
+  from {opacity:.25;translate:0 9px}
+  to {opacity:1;translate:0 0}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  nav a.arriving::before,aside .current::before{animation:move-selection .32s var(--settle)}
+  aside .current::before{animation-duration:.23s}
+  main,.cover{animation:enter-reading .32s var(--settle)}
+  .routes a{transition:transform .3s var(--settle),background-color .2s}
+  .routes a::after,footer a,nav small{transition:translate .24s var(--settle),color .2s}
+  #report-view:not([hidden]) .record,#listing:not(:empty){animation:enter-reading .22s var(--settle)}
+  .peek:not([hidden]){animation-timing-function:var(--settle)}
+  #menu::before,#menu::after{transition:transform .24s var(--settle)}
+  dialog{--offset:0 -10px;--shrink:.98}
+  #source{--offset:36px 0;--shrink:1}
+  #zoom{--offset:0 4px;--shrink:.965}
+  dialog:not([open]){opacity:0;translate:var(--offset);scale:var(--shrink)}
+  dialog{transition:opacity .18s,translate .22s var(--settle),scale .22s var(--settle),
+    display .22s allow-discrete,overlay .22s allow-discrete}
+  dialog[open]{opacity:1;translate:0 0;scale:1;transition-duration:.22s,.32s,.32s,.32s,.32s}
+  dialog::backdrop{transition:background-color .2s,display .22s allow-discrete,overlay .22s allow-discrete}
+  dialog:not([open])::backdrop{background-color:transparent}
+  @starting-style{
+    dialog[open]{opacity:0;translate:var(--offset);scale:var(--shrink)}
+    dialog[open]::backdrop{background-color:transparent}
+  }
+}
+@media screen and (max-width:960px) and (prefers-reduced-motion:no-preference){
+  #source{--offset:0 36px}
+}
+@media screen and (max-width:833px) and (prefers-reduced-motion:no-preference){
+  nav{opacity:0;translate:0 -12px;transition:translate .24s var(--settle),opacity .18s,display .24s allow-discrete}
+  nav.open{opacity:1;translate:0 0}
+  @starting-style{nav.open{opacity:0;translate:0 -12px}}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  nav a:not([aria-current]):hover small{color:var(--action)}
+  .routes a:hover::after,footer a:last-child:hover{translate:3px 0}
+  footer a:first-child:hover{translate:-3px 0}
+  article img{transition:scale .32s var(--settle)}
+  article img:hover{scale:1.008}
+}
+
+.chapter-hover{display:none}
+@media (min-width:834px) and (hover:hover) and (prefers-reduced-motion:no-preference){
+  nav{isolation:isolate}
+  nav a:not([aria-current]):hover{background:transparent}
+  .chapter-hover{display:block;pointer-events:none;position:absolute;inset:0 0 auto;z-index:-1;
+    background:var(--paper);border-radius:8px;opacity:0;transition:opacity .14s}
+  .chapter-hover.tracking{opacity:1;transition:transform .22s var(--settle),opacity .14s}
+}

@@ -47,11 +47,9 @@
 <a href="graph.html"><small>16</small>NPU 局部图</a></nav>
 <main>
 <div class="meta">工程扩展　/　14　转换与加载</div>
-<details class="mobile-toc"><summary>本页目录</summary><a href="#数据怎么走">数据怎么走</a><a href="#修改位置">修改位置</a><a href="#现有服务器入口">现有服务器入口</a><a href="#核对源码版本">核对源码版本</a></details>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#数据怎么走">数据怎么走</a><a href="#修改位置">修改位置</a><a href="#历史部署与本地复现">历史部署与本地复现</a><a href="#核对源码版本">核对源码版本</a></details>
 <article><h1>DeepSeek-V4.1-Flash-1017 路由专家离线 HiF4 权重</h1>
-<p>服务器为 <code>195.121.2.18</code>。原始模型目录是 <code>/home/mrmc/dsv41-hif4/models/DeepSeek-V4.1-Flash-1017</code>。数据盘上的离线权重目录为</p>
-<pre><code class="language-text">/data/storage/s30082487/dsv41-hif4/DeepSeek-V4.1-Flash-1017-routed-hif4-v1
-</code></pre>
+<p>首次部署请从<a href="lab.html">四卡实操</a>开始。服务需要同时读取原始 checkpoint 和离线专家分片。教程中两者分别挂载到 <code>/model</code> 和 <code>/packed</code>，环境变量 <code>DSV41_HIF4_PACKED_DIR</code> 指向后者。</p>
 <p>目录中 <code>index.json</code> 为完整发布清单。每个 safetensors 文件包含同层连续 8 个全局专家的 w1、w3、w2 编码和尺度。覆盖主模型 40 层、15,360 个路由专家，1,920 个分片。其他模型参数继续从原始模型加载。分片有效载荷和文件头合计 305,765,744,640 字节。完整性核验见 <a data-source="implementation/offline_hif4/readback.json" data-report="readback" aria-haspopup="dialog" aria-label="权重分片回读，查看报告" href="reports/readback.html">readback.json</a>，真机回放见 <a data-source="implementation/offline_hif4/verification.json" data-report="verification" aria-haspopup="dialog" aria-label="四卡投影回放，查看报告" href="reports/verification.html">verification.json</a>。</p>
 <figure><img src="../docs/visuals/figures/shards.svg" alt="从模型清单定位到一个权重块" /></figure>
 <h2 id="数据怎么走">数据怎么走</h2>
@@ -66,11 +64,11 @@
 <li><a data-source="implementation/offline_hif4/vllm_ascend/quantization/hif4_fake_quant.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/hif4_fake_quant.py" href="../implementation/offline_hif4/vllm_ascend/quantization/hif4_fake_quant.py">hif4_fake_quant.py</a> 实现 BF16 输入的 HiF4 舍入。原来的完整路由穿刺开关和模型分支在 <code>ascend_config.py</code> 和 <code>quantization/configs/fp8_config.py</code>。</li>
 </ul>
 <p><a data-source="implementation/offline_hif4/vllm-ascend-offline.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm-ascend-offline.patch" href="../implementation/offline_hif4/vllm-ascend-offline.patch">vllm-ascend-offline.patch</a> 适用于已有在线 HiF4 实验代码。<a data-source="implementation/offline_hif4/vllm-ascend-complete.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm-ascend-complete.patch" href="../implementation/offline_hif4/vllm-ascend-complete.patch">vllm-ascend-complete.patch</a> 适用于干净的 <code>c12397a088f7e63ed9defae66ac98faffee88b81</code>，包含此次离线实现、原有伪量化以及实验所用四卡运行修改。选择与起点匹配的一份补丁即可。</p>
-<h2 id="现有服务器入口">现有服务器入口</h2>
+<h2 id="历史部署与本地复现">历史部署与本地复现</h2>
 <p>2026-12-02 启动的 GPQA 服务使用的代码位于 <code>/home/mrmc/dsv41-hif4/runtime/offline-hif4-v1</code>。<a data-source="implementation/offline_hif4/serve.sh" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/serve.sh" href="../implementation/offline_hif4/serve.sh">serve.sh</a> 设置离线权重目录，再调用实验根目录的 <a data-source="implementation/offline_hif4/serve_routed_hif4.sh" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/serve_routed_hif4.sh" href="../implementation/offline_hif4/serve_routed_hif4.sh">serve_routed_hif4.sh</a>，使用设备 0–3 和 8000 端口。本地收录的是完整补丁涉及的 10 个源码文件。复现时应在完整的 vLLM-Ascend 源码上应用补丁，并让启动脚本的 PYTHONPATH 指向打过补丁的完整源码根目录。权重目录在现有专用容器中已只读挂载；重建或重启容器时须恢复这个运行时挂载，例如在创建容器时添加</p>
 <pre><code class="language-bash">--mount<span class="w"> </span><span class="nv">type</span><span class="o">=</span>bind,src<span class="o">=</span>/data/storage/s30082487/dsv41-hif4/DeepSeek-V4.1-Flash-1017-routed-hif4-v1,dst<span class="o">=</span>/data/storage/s30082487/dsv41-hif4/DeepSeek-V4.1-Flash-1017-routed-hif4-v1,readonly
 </code></pre>
-<p>服务器已完成转换。重新生成时，在 Linux 主机的代码目录运行以下命令，<code>MODEL_DIR</code> 为原始模型目录、<code>OUT_DIR</code> 为目标目录。转换可按完整分片续跑。</p>
+<p>原实验已完成转换。若要在新环境中重新生成，在 Linux 主机的本目录运行以下命令，<code>MODEL_DIR</code> 为原始模型目录、<code>OUT_DIR</code> 为目标目录。转换可按完整分片续跑。</p>
 <pre><code class="language-bash">g++<span class="w"> </span>-std<span class="o">=</span>c++17<span class="w"> </span>-O3<span class="w"> </span>-march<span class="o">=</span>native<span class="w"> </span>-shared<span class="w"> </span>-fPIC<span class="w"> </span>-pthread<span class="w"> </span>pack.cpp<span class="w"> </span>-o<span class="w"> </span>pack.so
 python3<span class="w"> </span>convert.py<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$OUT_DIR</span><span class="s2">"</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">48</span>
 </code></pre>
@@ -78,12 +76,12 @@ python3<span class="w"> </span>convert.py<span class="w"> </span><span class="s2
 <figure><img src="../docs/visuals/figures/verification.svg" alt="四卡抽样回放与整模型加载分别检查什么？" /></figure>
 <h2 id="核对源码版本">核对源码版本</h2>
 <p>在本目录运行下列命令，可对照评测容器中的源码、启动脚本和补丁核验本地文件。</p>
-<pre><code class="language-bash">shasum<span class="w"> </span>-a<span class="w"> </span><span class="m">256</span><span class="w"> </span>-c<span class="w"> </span>runtime-source.sha256
+<pre><code class="language-bash">sha256sum<span class="w"> </span>-c<span class="w"> </span>runtime-source.sha256
 </code></pre>
 </article>
 <footer><a href="design.html"><small>← 上一篇</small>独立设计实验</a><a href="indexer.html"><small>下一篇 →</small>Indexer 缓存</a></footer>
 </main>
-<aside><strong>本页目录</strong><a href="#数据怎么走">数据怎么走</a><a href="#修改位置">修改位置</a><a href="#现有服务器入口">现有服务器入口</a><a href="#核对源码版本">核对源码版本</a>
+<aside><strong>本页目录</strong><a href="#数据怎么走">数据怎么走</a><a href="#修改位置">修改位置</a><a href="#历史部署与本地复现">历史部署与本地复现</a><a href="#核对源码版本">核对源码版本</a>
 <hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/README.md" href="../implementation/offline_hif4/README.md">Markdown 原文 ↗</a>
 <a href="#top">回到顶部 ↑</a></aside>
 </div>

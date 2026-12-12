@@ -62,7 +62,7 @@
 <a href="graph.html"><small>16</small>NPU 局部图</a></nav>
 <main>
 <div class="meta">导读　/　00　阅读路线</div>
-<details class="mobile-toc"><summary>本页目录</summary><a href="#先算一次点积">先算一次点积</a><a href="#模型里改了哪两处">模型里改了哪两处</a><a href="#怎样判断实验结果">怎样判断实验结果</a><a href="#延伸实验">延伸实验</a></details>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#先算一次点积">先算一次点积</a><a href="#模型里改了哪两处">模型里改了哪两处</a><a href="#怎样判断实验结果">怎样判断实验结果</a><a href="#现有记录能说明什么">现有记录能说明什么</a><a href="#延伸实验">延伸实验</a></details>
 <article>
 <h2 id="先算一次点积">先算一次点积</h2>
 <p>一个 token 的前两项是 <code>[7, 1.5]</code>，专家权重的前两项是 <code>[6, 1.5]</code>，其余项都为零。原始点积是 <strong>44.25</strong>。只把激活里的 <code>1.5</code> 舍入成 <code>2</code>，点积就变成 <strong>45.00</strong>。增加的 <code>0.75</code> 全部来自第二项。</p>
@@ -105,6 +105,9 @@
 <li><strong>复核单题得分。</strong> 在 <a href="aisbench.html">AISBench 输出目录</a>中，将模型原话、提取出的选项和标准答案按题号对齐。</li>
 <li><strong>处理截断。</strong> 如果放宽输出预算，取两组截断题号的并集，让双方按新预算<a href="paired.html">成对重答</a>。即使总分相同，也要列出双方各自答对的题。</li>
 </ol>
+<h2 id="现有记录能说明什么">现有记录能说明什么</h2>
+<p><a data-source="implementation/offline_hif4/readback.json" data-report="readback" aria-haspopup="dialog" aria-label="权重分片回读，查看报告" href="reports/readback.html">分片回读</a>覆盖 1,920 个文件。<a data-source="implementation/offline_hif4/verification.json" data-report="verification" aria-haspopup="dialog" aria-label="四卡投影回放，查看报告" href="reports/verification.html">四卡回放</a>抽取第 0、20、39 层，每卡每层取两个专家。核对的 849,346,560 个权重元素和两次投影输出均与在线 HiF4 参考一致。</p>
+<p>这说明离线转换在这些样本上保留了在线 HiF4 的计算结果。要判断对答题的影响，还需把 HiF4 与<strong>原生服务</strong>逐题比较。<a href="paired.html">已有的首轮成绩</a>只列出原生组，不能据此推算 HiF4 的准确率变化。</p>
 <h2 id="延伸实验">延伸实验</h2>
 <ul>
 <li><a href="indexer.html">Indexer 的 Q 与 K 缓存</a>同时启用后，GPQA 成绩反映 Indexer 与路由专家的联合影响。</li>
@@ -115,7 +118,7 @@
 </article>
 <footer><span></span><a href="intro.html"><small>下一篇 →</small>从 token 到专家</a></footer>
 </main>
-<aside><strong>本页目录</strong><a href="#先算一次点积">先算一次点积</a><a href="#模型里改了哪两处">模型里改了哪两处</a><a href="#怎样判断实验结果">怎样判断实验结果</a><a href="#延伸实验">延伸实验</a>
+<aside><strong>本页目录</strong><a href="#先算一次点积">先算一次点积</a><a href="#模型里改了哪两处">模型里改了哪两处</a><a href="#怎样判断实验结果">怎样判断实验结果</a><a href="#现有记录能说明什么">现有记录能说明什么</a><a href="#延伸实验">延伸实验</a>
 <hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/README.md" href="../README.md">Markdown 原文 ↗</a>
 <a href="#top">回到顶部 ↑</a></aside>
 </div>
@@ -133,5 +136,13 @@
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
-
+<template id="report-verification"><section class="record">
+<div class="record-title"><h1>四卡投影回放</h1><em class="state-True">通过</em></div>
+<p>4 个进程中，4 个进程的两次投影输出均与在线参考一致。</p><div class="metrics"><div><b>849,346,560</b><small>核对的权重元素</small></div><div><b>0</b><small>不一致的元素</small></div></div>
+<div class="breakdown"><div class="rank-grid"><div class="rank-head"><span>进程</span><span>抽样层</span><span>一致元素数</span><span>两次投影</span></div><div><b>Rank 0</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 1</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 2</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 3</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div></div></div><p class="footnote">每层抽取 2 个专家，使用真实权重和合成输入回放 w13 与 w2。结果仅覆盖抽样计算。</p>
+</section></template><template id="report-readback"><section class="record">
+<div class="record-title"><h1>权重分片回读</h1><em class="state-True">通过</em></div>
+<p>所有分片的 SHA-256 回读校验通过。</p><div class="metrics"><div><b>1,920</b><small>权重分片</small></div><div><b>15,360</b><small>路由专家</small></div></div>
+<div class="breakdown"><p>文件合计 305,765,744,640 字节</p><small>索引 SHA-256</small><code>1635a6e58d4dfddce269e96cbdf9662b000e63dfaf77a2f901a894489f506d43</code></div><p class="footnote">回读校验检查文件完整性。投影数值需要另做回放验证。</p>
+</section></template>
 </body></html>

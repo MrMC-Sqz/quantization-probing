@@ -77,15 +77,16 @@
 </tr>
 </tbody>
 </table></div>
-<p>两组从同一份发布权重开始。这里量到的变化包含“已经用 MXFP4 存过的数，再改用 HiF4”这一步。Router、共享专家、Attention 和缓存用两组共有的配置。原表中 Indexer Proj 对应哪个具体投影，仍待确认。</p>
+<p>两组从同一份发布权重开始。这里量到的变化包含“已经用 MXFP4 存过的数，再改用 HiF4”这一步。Router、共享专家、Attention 和缓存用两组共有的配置。如果同时开启 <a href="indexer.html">Indexer 量化</a>，需把成绩单独列为联合实验。</p>
 <h2 id="从启动命令认出原生和-hif4">从启动命令认出原生和 HiF4</h2>
 <p>在 <code>--additional-config</code> 里找 <code>enable_dsv41_hif4_routed_w4a4</code>。它默认是 false，框架为路由专家选择原生 W4A8 方法。设为 true 后，符合条件的 DeepSeek V4.1 路由专家会改用 <code>HiF4RoutedReference</code>。<a data-source="implementation/routing.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch#L9" href="../implementation/routing.patch#L9">开关定义</a> · <a data-source="implementation/routing.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch#L19-L33" href="../implementation/routing.patch#L19-L33">选择专家方法的代码</a></p>
+<p><strong>区分在线和离线。</strong> 两种 HiF4 实现共用投影入口。要确认离线权重生效，先在启动日志中按进程和层号核对 <code>Loaded offline routed HiF4 weights for</code>。只设置权重目录或看到投影日志都不足以确认加载成功。</p>
 <p>看完配置，再发一条短请求。在完整 HiF4 组的四个 worker 日志里分别找 <code>reference projection w13</code> 和 <code>reference projection w2</code>。配置告诉你<strong>打算启用什么</strong>，日志中的首次命中告诉你<strong>这个 worker 在该服务进程生命周期里走过这段代码</strong>。实现使用 <code>info_once</code>，同一条日志可以只出现一次；要追到某个请求，需要能与该请求关联的记录。要检查数值，再看<a href="source.html">单专家回放</a>。</p>
 <figure><img src="../docs/visuals/guide/flags.svg" alt="服务别名相同，启动配置和运行日志分别说明什么" /></figure>
 <p><strong>怎样检验两组是否可比？</strong> 假设成绩单上只写着“dsv41：80 分”。先给成绩补上模型权重版本、服务启动命令、题集版本和生成预算。如果一边允许生成 16K token、另一边允许 32K，即使两组开关都符合计划，分差里仍混有答题长度的影响。</p>
 <details>
-<summary>复现这次四卡实验时用的参数和命令</summary>
-<p>在已有实验目录中，用配套环境执行。单专家回放与四卡服务各自需要空闲设备。切组前确认旧服务已经释放卡和端口。</p>
+<summary>历史实验的启动参数与目录约定</summary>
+<p>以下命令依赖原实验目录里的虚拟环境、模型和完整插件源码。<code>baseline/serve-command.sh</code> 未随仓库发布。第一次部署可直接看<a href="lab.html">四卡实操</a>。单专家回放与四卡服务各自需要空闲设备。切组前确认旧服务已经释放卡和端口。</p>
 <pre><code class="language-bash"><span class="c1"># 单专家回放</span>
 <span class="nv">REPLAY_DEVICE</span><span class="o">=</span>npu:0<span class="w"> </span>vllm-venv/bin/python<span class="w"> </span>validate_routed_hif4.py
 <span class="c1"># 四卡完整 HiF4 服务</span>

@@ -5,7 +5,7 @@
 <!-- github-only -->
 [在线阅读手册](https://mrmc-sqz.github.io/quantization-probing/handbook/) · [图解索引](https://mrmc-sqz.github.io/quantization-probing/docs/visuals/figure-atlas.html) · [交互演示与调用树](https://mrmc-sqz.github.io/quantization-probing/pages.html)
 
-下载仓库后，双击 [handbook/index.html](handbook/index.html) 即可离线阅读。按 `/` 搜索全书，点击插图放大。
+下载仓库后，双击 [handbook/index.html](handbook/index.html) 即可离线阅读。按 `/` 搜索全书。鼠标停在源码链接上可预览片段，点击后可对照正文读完整文件。手机上直接点按链接即可。
 
 ## 从哪里开始
 
@@ -45,6 +45,12 @@ PYTHONPATH=implementation/vllm-ascend python examples/one_projection.py
 1. **确认服务配置。** 两组可以使用相同的服务名。先查[启动参数和日志](docs/01-建立对照.md)，再核对离线权重是否逐层加载。
 2. **复核单题得分。** 在 [AISBench 输出目录](docs/02-AISBench评测.md)中，将模型原话、提取出的选项和标准答案按题号对齐。
 3. **处理截断。** 如果放宽输出预算，取两组截断题号的并集，让双方按新预算[成对重答](docs/03-成对补测.md)。即使总分相同，也要列出双方各自答对的题。
+
+## 现有记录能说明什么
+
+[分片回读](https://mrmc-sqz.github.io/quantization-probing/handbook/reports/readback.html)覆盖 1,920 个文件。[四卡回放](https://mrmc-sqz.github.io/quantization-probing/handbook/reports/verification.html)抽取第 0、20、39 层，每卡每层取两个专家。核对的 849,346,560 个权重元素和两次投影输出均与在线 HiF4 参考一致。
+
+这说明离线转换在这些样本上保留了在线 HiF4 的计算结果。要判断对答题的影响，还需把 HiF4 与**原生服务**逐题比较。[已有的首轮成绩](docs/03-成对补测.md)只列出原生组，不能据此推算 HiF4 的准确率变化。
 
 ## 延伸实验
 

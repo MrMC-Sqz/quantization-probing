@@ -95,7 +95,18 @@ curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"http:/
 <details>
 <summary>开始全量评测时，展开三套题的命令</summary>
 <p>GPQA Diamond 有 198 题，AIME 2026 有 30 题，MATH-500 有 500 题。原生和 HiF4 使用相同的题库文件、模板、采样设置、批量、上下文及输出上限。每组各留一份逐题结果和数据文件校验值。</p>
-<p>这段命令需要实验目录中的 <code>audit_api.py</code>。在本仓库根目录用 Bash 运行，服务监听 8000，并给代理留出 8001。每套题单独生成一份 <code>http.jsonl</code>。切到另一组时，先切换服务，再改 <code>PHASE</code> 作为输出目录名。</p>
+<p>沿用单题示例的环境变量，从仓库根目录执行。去掉末尾的题数参数即可跑全量。先确认 8000 端口对应原生服务。换到 HiF4 服务后，将 <code>PHASE</code> 改为 <code>hif4</code> 再运行。这个变量只决定输出目录，服务配置由启动命令决定。</p>
+<pre><code class="language-bash"><span class="o">(</span>
+<span class="w">  </span><span class="nb">set</span><span class="w"> </span>-eu
+<span class="w">  </span><span class="nv">PHASE</span><span class="o">=</span>baseline
+<span class="w">  </span><span class="nb">export</span><span class="w"> </span><span class="nv">MAX_OUT_LEN</span><span class="o">=</span><span class="m">16384</span><span class="w"> </span><span class="nv">BATCH_SIZE</span><span class="o">=</span><span class="m">4</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span>task<span class="w"> </span><span class="k">in</span><span class="w"> </span>gpqa<span class="w"> </span>aime<span class="w"> </span>math500<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>./scripts/run-aisbench.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$task</span><span class="s2">"</span><span class="w"> </span><span class="s2">"results/16k/</span><span class="nv">$PHASE</span><span class="s2">/</span><span class="nv">$task</span><span class="s2">/aisbench"</span>
+<span class="w">  </span><span class="k">done</span>
+<span class="o">)</span>
+</code></pre>
+<p>脚本会拒绝复用已有输出目录。直接请求模型服务能保留预测与评分明细，但不会生成下面的 HTTP 记录。需要核对原始请求时，在首轮开始前就选用代理方案。</p>
+<p><strong>可选的请求记录方案。</strong> 以下命令依赖原实验环境的 <code>audit_api.py</code>，仓库未收录该脚本。在本仓库根目录用 Bash 运行，服务监听 8000，并给代理留出 8001。每套题单独生成一份 <code>http.jsonl</code>。切到另一组时，先切换服务，再改 <code>PHASE</code> 作为输出目录名。</p>
 <pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">EXP_ROOT</span><span class="o">=</span>/path/to/experiment
 <span class="nb">export</span><span class="w"> </span><span class="nv">PHASE</span><span class="o">=</span>baseline<span class="w">  </span><span class="c1"># 切到完整 HiF4 服务后改为 hif4</span>
 <span class="o">(</span>
@@ -112,7 +123,8 @@ curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"http:/
 <span class="w">      </span>sleep<span class="w"> </span><span class="m">1</span>
 <span class="w">    </span><span class="k">done</span>
 <span class="w">    </span><span class="nb">kill</span><span class="w"> </span>-0<span class="w"> </span><span class="s2">"</span><span class="nv">$proxy</span><span class="s2">"</span>
-<span class="w">    </span><span class="nv">MODEL_PORT</span><span class="o">=</span><span class="m">8001</span><span class="w"> </span>./scripts/run-aisbench.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$task</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$out</span><span class="s2">/aisbench"</span>
+<span class="w">    </span>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8001/v1/models<span class="w"> </span>&gt;/dev/null
+<span class="w">    </span><span class="nv">MODEL_HOST</span><span class="o">=</span><span class="m">127</span>.0.0.1<span class="w"> </span><span class="nv">MODEL_PORT</span><span class="o">=</span><span class="m">8001</span><span class="w"> </span><span class="nv">MAX_OUT_LEN</span><span class="o">=</span><span class="m">16384</span><span class="w"> </span><span class="nv">BATCH_SIZE</span><span class="o">=</span><span class="m">4</span><span class="w"> </span>./scripts/run-aisbench.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$task</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$out</span><span class="s2">/aisbench"</span>
 <span class="w">    </span><span class="nb">kill</span><span class="w"> </span><span class="s2">"</span><span class="nv">$proxy</span><span class="s2">"</span>
 <span class="w">    </span><span class="nb">wait</span><span class="w"> </span><span class="s2">"</span><span class="nv">$proxy</span><span class="s2">"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
 <span class="w">    </span><span class="nb">trap</span><span class="w"> </span>-<span class="w"> </span>EXIT
@@ -121,7 +133,7 @@ curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"http:/
 </code></pre>
 <p><code>command.txt</code> 保存客户端参数，<code>summary/</code> 是汇总成绩。把请求和答卷对应起来时，看题号和提示词哈希；并发时返回顺序可能变化。想核对 GPQA 的判分细节，在 AISBench 源目录中查看组题文件 <code>ais_bench/benchmark/configs/datasets/gpqa/gpqa_gen_0_shot_cot_chat_prompt.py</code>，以及 <code>ais_bench/benchmark/datasets/gpqa.py</code> 里的 <code>GPQA_Simple_Eval_postprocess</code> 和 <code>GPQAEvaluator.score</code>。</p>
 </details>
-<p>如果两组都有题还没写完，接着看<a href="paired.html">哪些题该给双方再答一次</a>。</p>
+<p>只要任一组有题没写完，接着看<a href="paired.html">哪些题该给双方再答一次</a>。</p>
 </article>
 <footer><a href="baseline.html"><small>← 上一篇</small>建立原生对照</a><a href="paired.html"><small>下一篇 →</small>截断与成对补测</a></footer>
 </main>

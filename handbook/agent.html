@@ -93,7 +93,7 @@
 <span class="w">  </span>--generation-kwargs<span class="w"> </span><span class="s1">'{"temperature":0,"top_p":1,"chat_template_kwargs":{"thinking_mode":"chat"}}'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--dump-eval-details<span class="w"> </span>--work-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$BFCL_OUT</span><span class="s2">"</span>
 </code></pre>
-<p>另外两类分别使用 <code>BFCL_gen_multiple</code>、<code>BFCL_gen_parallel</code>，每次换新的输出目录。原生和 HiF4 保持相同题号、thinking_mode 和 512-token 输出预算。实验目录已有 <code>bfcl-pilot.sh</code>；分数从 evaluator 的逐题结果读取。</p>
+<p>另外两类分别使用 <code>BFCL_gen_multiple</code>、<code>BFCL_gen_parallel</code>，每次换新的输出目录。原生和 HiF4 保持相同题号、thinking_mode 和 512-token 输出预算。从 evaluator 的逐题结果分别统计各类答对的题数。</p>
 </details>
 </article>
 <footer><a href="paired.html"><small>← 上一篇</small>截断与成对补测</a><a href="source.html"><small>下一篇 →</small>路由专家源码</a></footer>

@@ -3,21 +3,78 @@ const nav = $("nav");
 const menu = $("#menu");
 const mobile = matchMedia("(max-width: 833px)");
 
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const chapter = nav.querySelector("[aria-current]");
+const chapterLinks = [...nav.querySelectorAll("a")];
+const chapterIndex = chapterLinks.indexOf(chapter);
+const navKey = "handbook:chapter:" + new URL(".", location.href).pathname;
+
+// Carry the sidebar position across static pages, including offline file:// links.
+function rememberChapter() {
+  if (mobile.matches || !nav.clientHeight) return;
+  try {
+    sessionStorage.setItem(navKey, JSON.stringify({index:chapterIndex, top:nav.scrollTop}));
+  } catch { /* Storage can be unavailable for local files. */ }
+}
+
+function revealChapter() {
+  const margin = 12;
+  const start = chapter.offsetTop - margin;
+  const end = chapter.offsetTop + chapter.offsetHeight + margin;
+  if (start < nav.scrollTop) nav.scrollTop = start;
+  else if (end > nav.scrollTop + nav.clientHeight) nav.scrollTop = end - nav.clientHeight;
+}
+
+function restoreChapter() {
+  if (mobile.matches) return;
+  let previous;
+  try { previous = JSON.parse(sessionStorage.getItem(navKey)); } catch {}
+  const from = chapterLinks[previous?.index];
+  if (from) nav.scrollTop = previous.top;
+  revealChapter();
+  if (!from || from === chapter || reducedMotion.matches) return;
+  const distance = from.offsetTop - previous.top - (chapter.offsetTop - nav.scrollTop);
+  chapter.style.setProperty("--from-y", Math.max(-320, Math.min(320, distance)) + "px");
+  chapter.classList.add("arriving");
+  chapter.addEventListener("animationend", () => chapter.classList.remove("arriving"), {once:true});
+}
+
+addEventListener("pagehide", rememberChapter);
+addEventListener("pageshow", e => { if (e.persisted) restoreChapter(); });
+restoreChapter();
+
+// One shared hover surface follows the pointer without moving the labels.
+const hoverBand = document.createElement("div");
+hoverBand.className = "chapter-hover";
+hoverBand.setAttribute("aria-hidden", "true");
+nav.append(hoverBand);
+for (const link of chapterLinks) {
+  link.addEventListener("pointerenter", e => {
+    if (mobile.matches || reducedMotion.matches || e.pointerType === "touch") return;
+    hoverBand.style.height = link.offsetHeight + "px";
+    hoverBand.style.transform = "translateY(" + link.offsetTop + "px)";
+    hoverBand.classList.toggle("tracking", link !== chapter);
+  });
+}
+nav.addEventListener("pointerleave", () => hoverBand.classList.remove("tracking"));
+nav.addEventListener("pointerover", e => {
+  if (!e.target.closest("a")) hoverBand.classList.remove("tracking");
+});
+
 function showMenu(open) {
   nav.classList.toggle("open", open);
   menu.setAttribute("aria-expanded", String(open));
-  const active = nav.querySelector("[aria-current]");
-  if (active.offsetTop > nav.clientHeight) nav.scrollTop = active.offsetTop - nav.clientHeight / 2;
+  if (open) revealChapter();
 }
 showMenu(false);
-mobile.onchange = () => showMenu(false);
+mobile.onchange = () => { showMenu(false); if (!mobile.matches) revealChapter(); };
 const chapters = $(".cover a[href='#chapters']");
 if (chapters) chapters.onclick = e => {
   if (mobile.matches) {
     e.preventDefault();
     e.stopPropagation();
     showMenu(true);
-    nav.querySelector("a").focus();
+    chapter.focus({preventScroll:true});
   }
 };
 menu.onclick = () => showMenu(!nav.classList.contains("open"));
@@ -27,11 +84,21 @@ document.addEventListener("click", e => {
 
 const sections = [...document.querySelectorAll("article h2, article h3")];
 const toc = [...document.querySelectorAll("aside a[href^='#']:not([href='#top'])")];
+let activeSection = -1;
 function update() {
   const max = document.documentElement.scrollHeight - innerHeight;
   $("progress").value = max > 0 ? scrollY / max : 1;
   const current = sections.filter(h => h.getBoundingClientRect().top <= 112).length - 1;
-  toc.forEach((a, i) => a.classList.toggle("current", i === current));
+  if (current !== activeSection) {
+    const before = toc[activeSection];
+    const next = toc[current];
+    before?.classList.remove("current");
+    if (next) {
+      next.style.setProperty("--from-y", (before ? before.offsetTop - next.offsetTop : 0) + "px");
+      next.classList.add("current");
+    }
+    activeSection = current;
+  }
 }
 addEventListener("scroll", update, {passive:true});
 addEventListener("resize", update);
@@ -230,7 +297,11 @@ function closeSource() {
   if (restore) scrollTo(0, originalY);
   else scrollBy(0, anchor.getBoundingClientRect().top - top);
   anchor.focus({preventScroll:true});
-  listing.replaceChildren();
+  // Leave the code visible during the closing transition.
+  if (!panel.getAnimations().length) listing.replaceChildren();
+  else Promise.allSettled(panel.getAnimations().map(a => a.finished)).then(() => {
+    if (!panel.open) listing.replaceChildren();
+  });
 }
 $("#dismiss").onclick = closeSource;
 panel.oncancel = event => { event.preventDefault(); closeSource(); };

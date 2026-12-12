@@ -101,7 +101,7 @@ git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><s
 g++<span class="w"> </span>-std<span class="o">=</span>c++17<span class="w"> </span>-O3<span class="w"> </span>-march<span class="o">=</span>native<span class="w"> </span>-shared<span class="w"> </span>-fPIC<span class="w"> </span>-pthread<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/pack.cpp"</span><span class="w"> </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB</span><span class="s2">/pack.so"</span>
 python3<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/convert.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL_HOST_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED_HOST_DIR</span><span class="s2">"</span><span class="w"> </span>--library<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB</span><span class="s2">/pack.so"</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">8</span>
 </code></pre>
-<p>8 是示例并发度，可以按主机 CPU 和磁盘吞吐调整。转换器按层和专家分组，每个分片装 8 个专家。中断后用相同源模型、目标目录和命令续跑，程序会校验已完成分片。出现 <code>Destination belongs to another source</code> 时，为另一份源模型选择独立输出目录。</p>
+<p><code>--workers 8</code> 控制转换并发度，可以按主机 CPU 和磁盘吞吐调整。每个分片固定保存同层的 8 个专家，调整并发度不会改变分片布局。中断后用相同源模型、目标目录和命令续跑，程序会校验已完成分片。出现 <code>Destination belongs to another source</code> 时，为另一份源模型选择独立输出目录。</p>
 <p><strong>验收</strong>：检查格式、覆盖范围和实际文件大小。要从存储介质逐字节复核已有包，再执行下面的可选全量哈希，耗时取决于读取约 306 GB 数据的速度。</p>
 <pre><code class="language-bash">python3<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED_HOST_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
 <span class="s">import json, sys</span>
@@ -110,7 +110,11 @@ python3<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</s
 <span class="s">index = json.loads((root / "index.json").read_text())</span>
 <span class="s">assert (index["format"], index["layers"], index["experts"], index["experts_per_shard"]) == ("dsv41-hif4-block64-v1", 40, 384, 8)</span>
 <span class="s">shards = index["shards"]</span>
-<span class="s">assert len(shards) == 1920</span>
+<span class="s">expected = {</span>
+<span class="s">    f"layer-{layer:02d}/experts-{first:03d}-{first + 7:03d}.safetensors"</span>
+<span class="s">    for layer in range(40) for first in range(0, 384, 8)</span>
+<span class="s">}</span>
+<span class="s">assert set(shards) == expected, "分片缺失或文件名与层号、专家编号不匹配"</span>
 <span class="s">for name, row in shards.items():</span>
 <span class="s">    assert (root / name).stat().st_size == row["bytes"], name</span>
 <span class="s">print("分片数", len(shards), "总字节", sum(row["bytes"] for row in shards.values()))</span>
@@ -205,7 +209,7 @@ diff<span class="w"> </span>-u<span class="w"> </span><span class="s2">"</span><
 <span class="w">  </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/verify_loading.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DSV41_MODEL</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DSV41_HIF4_PACKED_DIR</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/replay.log"</span>
 </code></pre>
 <figure><img src="../docs/visuals/figures/verification.svg" alt="四卡抽样回放与整模型加载分别检查什么？" /></figure>
-<p>应有 rank 0–3 各一条摘要，层号为 0、20、39，<code>both_projection_outputs_exact</code> 为 true。原记录每个 rank 核对 212,336,640 个权重元素。若报 <code>Native source mismatch</code>，先查离线包对应的 checkpoint、gate/up 顺序和专家映射。<a data-source="implementation/offline_hif4/verify_loading.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/verify_loading.py" href="../implementation/offline_hif4/verify_loading.py">回放脚本</a> · <a data-source="implementation/offline_hif4/verification.json" data-report="verification" aria-haspopup="dialog" aria-label="四卡投影回放，查看报告" href="reports/verification.html">历史四卡参考输出</a></p>
+<p>应有 rank 0–3 各一条摘要，层号为 0、20、39，<code>both_projection_outputs_exact</code> 为 true。原记录每个 rank 核对 212,336,640 个权重元素。每卡抽 3 层，每层取 2 个专家，每个专家有 gate、up、down 三个矩阵，每个矩阵含 5120 × 2304 个元素。因此四卡合计核对 <code>4 × 3 × 2 × 3 × 5120 × 2304 = 849,346,560</code> 个元素。这里比较的是在线与离线 HiF4，原生组的任务成绩要另测。若报 <code>Native source mismatch</code>，先查离线包对应的 checkpoint、gate/up 顺序和专家映射。<a data-source="implementation/offline_hif4/verify_loading.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/verify_loading.py" href="../implementation/offline_hif4/verify_loading.py">回放脚本</a> · <a data-source="implementation/offline_hif4/verification.json" data-report="verification" aria-haspopup="dialog" aria-label="四卡投影回放，查看报告" href="reports/verification.html">历史四卡参考输出</a></p>
 <h2 id="7-启动服务用另一个终端发一条真的推理请求">7. 启动服务，用另一个终端发一条真的推理请求</h2>
 <p>在刚跑完回放的终端 A 执行。先查端口是否已有监听；若有人在用，协调空闲端口，并同步修改启动和客户端设置。下面沿用 8000。</p>
 <pre><code class="language-bash">ss<span class="w"> </span>-lnt<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">':8000 '</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>

@@ -98,7 +98,7 @@
 </tbody>
 </table></div>
 <figure><img src="../docs/visuals/guide/l2.svg" alt="同一专家回放中，相对 L2 误差随舍入对象变化" /></figure>
-<p>参考列用解码后的 MXFP4 权重和 BF16 输入。整模型原生服务用 MXFP8 激活；想知道它究竟少答对几题，要让两组做同样的题。原始回放记录在实验目录的 <code>results/hif4-full-20261130T124006Z/fast-real-expert.log</code>。</p>
+<p>参考列用解码后的 MXFP4 权重和 BF16 输入。整模型原生服务用 MXFP8 激活；想知道答对的题数和题号如何变化，要让两组做同样的题。原始回放记录在实验目录的 <code>results/hif4-full-20261130T124006Z/fast-real-expert.log</code>。</p>
 <details>
 <summary>核对舍入公式和 NPU 实现时展开</summary>
 <p><strong>解开 MXFP4。</strong> 沿输入维度，每个字节先读低四位、再读高四位。符号位决定正负，幅值查表得到 0、0.5、1、1.5、2、3、4、6。每 32 个数共用倍率 <code>2^(s−127)</code>。手算例子的第一个字节是 <code>0x37</code>，s 是 127，所以解出 6 和 1.5。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L8-L17" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L8-L17">解码函数</a></p>
@@ -113,7 +113,7 @@
 <details>
 <summary>核对代码版本或复现回放时展开</summary>
 <p>vLLM-Ascend 基础提交为 <code>c12397a088f7e63ed9defae66ac98faffee88b81</code>。<a data-source="implementation/routing.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch" href="../implementation/routing.patch">接入补丁</a>列出完整 W4A4 在配置和专家方法选择上的两处框架改动，<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/tree/main/implementation/vllm-ascend" href="../implementation/vllm-ascend">源码快照</a>包括新增模块和标量单测。可以在本仓库根目录核对服务启动时记录的三个文件指纹。</p>
-<pre><code class="language-bash"><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>implementation/vllm-ascend<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>shasum<span class="w"> </span>-a<span class="w"> </span><span class="m">256</span><span class="w"> </span>-c<span class="w"> </span>../serve-source.sha256<span class="o">)</span>
+<pre><code class="language-bash"><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>implementation/vllm-ascend<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span>../serve-source.sha256<span class="o">)</span>
 </code></pre>
 <p>回放脚本从自身所在目录找 <code>models/</code> 和 <code>src/vllm-ascend/</code>，运行时会导入 <code>torch_npu</code>。单专家和四卡实机的命令见<a href="baseline.html">启动配置</a>。</p>
 </details>

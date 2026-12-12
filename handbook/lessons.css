@@ -93,3 +93,17 @@
   .figure-atlas figure{break-inside:avoid}
   .hif4-explained .hero,.hif4-explained .hero *{background:white;color:black!important}
 }
+
+@media screen and (prefers-reduced-motion:no-preference){
+  .lesson-page :is(.switch,.modes,.stages) button,.probe-map .project,.four-card .op-compare dl>div{
+    transition:background-color .22s,color .22s,border-color .22s,transform .26s var(--settle);
+  }
+  .four-card #estbar{transition:width .42s var(--settle)}
+  .figure-atlas figure,.directory li a{transition:transform .32s var(--settle),color .2s}
+  .lesson-page :is(.tag,.frame,.answer){animation:lesson-enter .24s var(--settle)}
+  @keyframes lesson-enter{from{opacity:.45;translate:0 5px}}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .figure-atlas figure:hover{transform:scale(1.008)}
+  .directory li a:hover{transform:translateX(4px)}
+}

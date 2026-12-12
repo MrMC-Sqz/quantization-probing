@@ -37,6 +37,6 @@ cd "$AISBENCH_SRC"
   --dump-eval-details --work-dir "$BFCL_OUT"
 ~~~
 
-另外两类分别使用 `BFCL_gen_multiple`、`BFCL_gen_parallel`，每次换新的输出目录。原生和 HiF4 保持相同题号、thinking_mode 和 512-token 输出预算。实验目录已有 `bfcl-pilot.sh`；分数从 evaluator 的逐题结果读取。
+另外两类分别使用 `BFCL_gen_multiple`、`BFCL_gen_parallel`，每次换新的输出目录。原生和 HiF4 保持相同题号、thinking_mode 和 512-token 输出预算。从 evaluator 的逐题结果分别统计各类答对的题数。
 
 </details>

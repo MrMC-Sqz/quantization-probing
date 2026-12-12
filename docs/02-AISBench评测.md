@@ -48,7 +48,22 @@ find results/try-gpqa -type f \( -path '*/predictions/*' -o -path '*/results/*' 
 
 GPQA Diamond 有 198 题，AIME 2026 有 30 题，MATH-500 有 500 题。原生和 HiF4 使用相同的题库文件、模板、采样设置、批量、上下文及输出上限。每组各留一份逐题结果和数据文件校验值。
 
-这段命令需要实验目录中的 `audit_api.py`。在本仓库根目录用 Bash 运行，服务监听 8000，并给代理留出 8001。每套题单独生成一份 `http.jsonl`。切到另一组时，先切换服务，再改 `PHASE` 作为输出目录名。
+沿用单题示例的环境变量，从仓库根目录执行。去掉末尾的题数参数即可跑全量。先确认 8000 端口对应原生服务。换到 HiF4 服务后，将 `PHASE` 改为 `hif4` 再运行。这个变量只决定输出目录，服务配置由启动命令决定。
+
+~~~bash
+(
+  set -eu
+  PHASE=baseline
+  export MAX_OUT_LEN=16384 BATCH_SIZE=4
+  for task in gpqa aime math500; do
+    ./scripts/run-aisbench.sh "$task" "results/16k/$PHASE/$task/aisbench"
+  done
+)
+~~~
+
+脚本会拒绝复用已有输出目录。直接请求模型服务能保留预测与评分明细，但不会生成下面的 HTTP 记录。需要核对原始请求时，在首轮开始前就选用代理方案。
+
+**可选的请求记录方案。** 以下命令依赖原实验环境的 `audit_api.py`，仓库未收录该脚本。在本仓库根目录用 Bash 运行，服务监听 8000，并给代理留出 8001。每套题单独生成一份 `http.jsonl`。切到另一组时，先切换服务，再改 `PHASE` 作为输出目录名。
 
 ~~~bash
 export EXP_ROOT=/path/to/experiment
@@ -67,7 +82,8 @@ export PHASE=baseline  # 切到完整 HiF4 服务后改为 hif4
       sleep 1
     done
     kill -0 "$proxy"
-    MODEL_PORT=8001 ./scripts/run-aisbench.sh "$task" "$out/aisbench"
+    curl -fsS http://127.0.0.1:8001/v1/models >/dev/null
+    MODEL_HOST=127.0.0.1 MODEL_PORT=8001 MAX_OUT_LEN=16384 BATCH_SIZE=4 ./scripts/run-aisbench.sh "$task" "$out/aisbench"
     kill "$proxy"
     wait "$proxy" || true
     trap - EXIT
@@ -79,4 +95,4 @@ export PHASE=baseline  # 切到完整 HiF4 服务后改为 hif4
 
 </details>
 
-如果两组都有题还没写完，接着看[哪些题该给双方再答一次](03-成对补测.md)。
+只要任一组有题没写完，接着看[哪些题该给双方再答一次](03-成对补测.md)。

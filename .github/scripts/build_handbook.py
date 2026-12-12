@@ -74,6 +74,13 @@ md = MarkdownIt("commonmark", {"highlight": syntax}).enable("table")
 def link(match, src):
     attr, url = match.groups()
     parts = urlsplit(unescape(url))
+    # README links use published report URLs. Keep the offline reader self-contained.
+    if url.startswith("https://mrmc-sqz.github.io/quantization-probing/handbook/reports/"):
+        for path, (slug, _, _) in reports.items():
+            if parts.path.endswith(f"/{slug}.html"):
+                url = posixpath.relpath(path, src.parent.as_posix())
+                parts = urlsplit(url)
+                break
     if url.startswith("https://github.com/") and attr == "href":
         return f'target="_blank" rel="noopener noreferrer" {match[0]}'
     if parts.scheme or not parts.path:
