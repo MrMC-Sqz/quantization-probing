@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" role="img" aria-labelledby="title"><title id="title">四卡抽样回放与整模型加载分别检查什么？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="340" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">四卡抽样回放与整模型加载分别检查什么？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Verification  /  Recorded Run</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="75" width="440" height="241" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="244.0" y="103.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">抽样回放  ·  同一输入与权重</text>
+<rect x="494" y="75" width="442" height="241" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="715.0" y="103.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">启动日志  ·  按进程和层号去重</text>
+<text x="90" y="131.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">rank 0</text>
+<rect x="145" y="111" width="92" height="30" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="191.0" y="131.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 0</text>
+<rect x="240" y="111" width="92" height="30" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<text x="286.0" y="131.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 20</text>
+<rect x="335" y="111" width="92" height="30" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="381.0" y="131.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 39</text>
+<text x="552" y="131.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">rank 0</text>
+<rect x="606.0" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="613.6" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="621.2" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="628.8" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="636.4" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="644.0" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="651.6" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="659.2" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="666.8" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="674.4" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="682.0" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="689.6" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="697.2" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="704.8" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="712.4" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="720.0" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="727.6" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="735.2" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="742.8" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="750.4" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="758.0" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="765.6" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="773.2" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="780.8" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="788.4" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="796.0" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="803.6" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="811.2" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="818.8" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="826.4" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="834.0" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="841.6" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="849.2" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="856.8" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="864.4" y="114" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="872.0" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="879.5999999999999" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="887.2" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="894.8" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="902.4" y="114" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<text x="90" y="170.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">rank 1</text>
+<rect x="145" y="150" width="92" height="30" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="191.0" y="170.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 0</text>
+<rect x="240" y="150" width="92" height="30" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<text x="286.0" y="170.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 20</text>
+<rect x="335" y="150" width="92" height="30" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="381.0" y="170.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 39</text>
+<text x="552" y="170.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">rank 1</text>
+<rect x="606.0" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="613.6" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="621.2" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="628.8" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="636.4" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="644.0" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="651.6" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="659.2" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="666.8" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="674.4" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="682.0" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="689.6" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="697.2" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="704.8" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="712.4" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="720.0" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="727.6" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="735.2" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="742.8" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="750.4" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="758.0" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="765.6" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="773.2" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="780.8" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="788.4" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="796.0" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="803.6" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="811.2" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="818.8" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="826.4" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="834.0" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="841.6" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="849.2" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="856.8" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="864.4" y="153" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="872.0" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="879.5999999999999" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="887.2" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="894.8" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="902.4" y="153" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<text x="90" y="209.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">rank 2</text>
+<rect x="145" y="189" width="92" height="30" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="191.0" y="209.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 0</text>
+<rect x="240" y="189" width="92" height="30" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<text x="286.0" y="209.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 20</text>
+<rect x="335" y="189" width="92" height="30" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="381.0" y="209.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 39</text>
+<text x="552" y="209.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">rank 2</text>
+<rect x="606.0" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="613.6" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="621.2" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="628.8" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="636.4" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="644.0" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="651.6" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="659.2" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="666.8" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="674.4" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="682.0" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="689.6" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="697.2" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="704.8" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="712.4" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="720.0" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="727.6" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="735.2" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="742.8" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="750.4" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="758.0" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="765.6" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="773.2" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="780.8" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="788.4" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="796.0" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="803.6" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="811.2" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="818.8" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="826.4" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="834.0" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="841.6" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="849.2" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="856.8" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="864.4" y="192" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="872.0" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="879.5999999999999" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="887.2" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="894.8" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="902.4" y="192" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<text x="90" y="248.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">rank 3</text>
+<rect x="145" y="228" width="92" height="30" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="191.0" y="248.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 0</text>
+<rect x="240" y="228" width="92" height="30" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<text x="286.0" y="248.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 20</text>
+<rect x="335" y="228" width="92" height="30" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="381.0" y="248.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">层 39</text>
+<text x="552" y="248.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">rank 3</text>
+<rect x="606.0" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="613.6" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="621.2" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="628.8" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="636.4" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="644.0" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="651.6" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="659.2" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="666.8" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="674.4" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="682.0" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="689.6" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="697.2" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="704.8" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="712.4" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="720.0" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="727.6" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="735.2" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="742.8" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="750.4" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="758.0" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="765.6" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="773.2" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="780.8" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="788.4" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="796.0" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="803.6" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="811.2" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="818.8" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="826.4" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="834.0" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="841.6" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="849.2" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="856.8" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="864.4" y="231" width="4.6" height="24" rx="2" fill="#ffdbc4" stroke="#66656a"/>
+<rect x="872.0" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="879.5999999999999" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="887.2" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="894.8" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<rect x="902.4" y="231" width="4.6" height="24" rx="2" fill="#fff1c6" stroke="#66656a"/>
+<text x="244" y="293.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">w13 和 w2 输出逐值对齐在线参考</text>
+<text x="715" y="293.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">每个 rank 都应覆盖 40 层</text>
+</svg>

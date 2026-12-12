@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>查天气和修代码，各测什么？ · 量化穿刺手册</title>
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<script defer src="reader.js"></script>
+</head>
+<body>
+<header><div>
+<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
+<a class="brand" href="index.html"><i></i>量化穿刺</a>
+<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
+<button id="find">搜索全书 <kbd>/</kbd></button>
+<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+<div class="layout">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html"><small>00</small>阅读路线</a>
+<strong>基础与数值</strong>
+<a href="intro.html"><small>01</small>从 token 到专家</a>
+<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>03</small>精度格式与论文</a>
+<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>05</small>建立原生对照</a>
+<a href="aisbench.html"><small>06</small>追踪一次判分</a>
+<a href="paired.html"><small>07</small>截断与成对补测</a>
+<a href="agent.html" aria-current="page"><small>08</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>09</small>路由专家源码</a>
+<a href="offline.html"><small>10</small>离线专家权重</a>
+<a href="lab.html"><small>11</small>四卡端到端实操</a>
+<a href="coding.html"><small>12</small>手写离线 HiF4</a>
+<a href="design.html"><small>13</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>14</small>转换与加载</a>
+<a href="indexer.html"><small>15</small>Indexer 缓存</a>
+<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">对照与评测　 /　 08　 Agent 评测</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#deepswe-为什么还需要一台能跑任务镜像的机器">DeepSWE 为什么还需要一台能跑任务镜像的机器？</a></details>
+<article><h1>查天气和修代码，各测什么？</h1>
+<p>假设用户说“帮我查北京天气”，面前有天气和日历两个工具。模型要选中天气函数，还要把城市填成北京。<strong>BFCL 检查的就是模型打算调用哪个函数、传哪些参数。</strong> 读一条失败记录时，先看题目提供了什么工具，再看原始回复和解析出的调用。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>回复中发生了什么</th>
+<th>这道题暴露了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>调了日历函数</td>
+<td>选错工具</td>
+</tr>
+<tr>
+<td>调了天气函数，城市填上海</td>
+<td>工具选对，参数填错</td>
+</tr>
+<tr>
+<td>文字里说“查北京”，却没解析出调用</td>
+<td>要检查模型回复的格式以及解析器收到的原文</td>
+</tr>
+<tr>
+<td>用户要北京和上海，模型只查北京</td>
+<td>漏掉一个调用</td>
+</tr>
+</tbody>
+</table></div>
+<p>上面是说明读法的例子。这次实验计划用 AISBench 的 BFCL v3 跑三类题：simple 给一个工具，multiple 让模型从多个工具里选，parallel 要它给出多个可并行的调用。两组每类先取相同的 3 题，看整套流程能否正确判分。报告时分别写每类答对几题、实际评了几题。</p>
+<figure><img src="../docs/visuals/guide/tools.svg" alt="BFCL 三类任务的工具供给与预期调用" /></figure>
+<p><strong>读一条失败答卷。</strong> 假设题目要求查北京和上海，原文有两次天气函数调用，评分明细只解析出一次。先对照调用列表与原文，检查第二次调用在哪一步消失。如果原文自己就少了上海，下一步才转向模型生成与输出上限。这条排查路径也适用于两组得分不同的同一道题。</p>
+<h2 id="deepswe-为什么还需要一台能跑任务镜像的机器">DeepSWE 为什么还需要一台能跑任务镜像的机器？</h2>
+<p>把题目换成“修好仓库里的一个 bug”。这次得给 agent 一个真实工作目录，让它读代码、改文件、运行测试，再由任务程序验收。<strong>模型跑在哪里，和这个工作目录跑在哪里，可以分开。</strong> 模型可以继续在 ARM 昇腾机上提供 API，另一台机器运行装有题目环境的容器。</p>
+<p>本次查到的 AISBench DeepSWE 预构建镜像标注为 x86_64，这个架构要求落在运行任务容器的机器上。已有 ARM 环境可以先测上述 BFCL，也可以针对多步任务查看提供 aarch64 镜像的 Terminal-Bench 2.0。多步任务要同时记下 agent、任务镜像、题目、步数上限和超时；环境启动失败也要单列。<a href="https://ais-bench-benchmark.readthedocs.io/en/latest/base_tutorials/scenes_intro/agent_benchmark.html">AISBench 环境与架构支持表</a></p>
+<figure><img src="../docs/visuals/guide/hosts.svg" alt="DeepSWE 的模型服务与任务容器分工" /></figure>
+<details>
+<summary>运行 BFCL 小样本时展开</summary>
+<p>在本仓库根目录先执行 <code>export BFCL_CONFIG_DIR=&quot;$PWD/configs&quot;</code>。将 <code>AISBENCH_SRC</code> 指向 AISBench 源码，<code>BFCL_AISBENCH_BIN</code> 指向装有 BFCL 依赖的 ais_bench 可执行文件，<code>BFCL_OUT</code> 指向新的绝对输出路径。这份配置设了 <code>returns_tool_calls=False</code>，从回复文本中解析函数调用。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/configs/models/bfcl_prompt_chat.py" href="../configs/models/bfcl_prompt_chat.py">模型配置</a></p>
+<pre><code class="language-bash"><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$AISBENCH_SRC</span><span class="s2">"</span>
+<span class="s2">"</span><span class="nv">$BFCL_AISBENCH_BIN</span><span class="s2">"</span><span class="w"> </span>--config-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$BFCL_CONFIG_DIR</span><span class="s2">"</span><span class="w"> </span>--models<span class="w"> </span>bfcl_prompt_chat<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--datasets<span class="w"> </span>BFCL_gen_simple<span class="w"> </span>--host-ip<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--host-port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--model-name<span class="w"> </span>dsv41<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--num-prompts<span class="w"> </span><span class="m">3</span><span class="w"> </span>--num-warmups<span class="w"> </span><span class="m">0</span><span class="w"> </span>--batch-size<span class="w"> </span><span class="m">3</span><span class="w"> </span>--max-num-workers<span class="w"> </span><span class="m">1</span><span class="w"> </span>--max-out-len<span class="w"> </span><span class="m">512</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--generation-kwargs<span class="w"> </span><span class="s1">'{"temperature":0,"top_p":1,"chat_template_kwargs":{"thinking_mode":"chat"}}'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dump-eval-details<span class="w"> </span>--work-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$BFCL_OUT</span><span class="s2">"</span>
+</code></pre>
+<p>另外两类分别使用 <code>BFCL_gen_multiple</code>、<code>BFCL_gen_parallel</code>，每次换新的输出目录。原生和 HiF4 保持相同题号、thinking_mode 和 512-token 输出预算。实验目录已有 <code>bfcl-pilot.sh</code>；分数从 evaluator 的逐题结果读取。</p>
+</details>
+</article>
+<footer><a href="paired.html"><small>← 上一篇</small>截断与成对补测</a><a href="source.html"><small>下一篇 →</small>路由专家源码</a></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#deepswe-为什么还需要一台能跑任务镜像的机器">DeepSWE 为什么还需要一台能跑任务镜像的机器？</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/docs/04-Agent%E8%AF%84%E6%B5%8B.md" href="../docs/04-Agent%E8%AF%84%E6%B5%8B.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+</body></html>

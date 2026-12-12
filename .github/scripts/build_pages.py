@@ -65,6 +65,9 @@ def build(destination):
             while target.relative_to(destination).as_posix() in tracked:
                 target = target.with_suffix(target.suffix + ".html")
         target.write_text(text, encoding="utf-8")
+        # The handbook has its own chapter navigation.
+        if source.parent == Path("handbook") and source.name != "index.html":
+            continue
         path = quote(target.relative_to(destination).as_posix())
         entries.append((source != TREE, path + ("#decoder-trees" if source == TREE else ""), label))
 

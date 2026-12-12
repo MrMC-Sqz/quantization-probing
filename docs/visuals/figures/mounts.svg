@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 960 320" role="img" aria-labelledby="title"><title id="title">同一份文件在宿主机与容器里的路径</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="320" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">同一份文件在宿主机与容器里的路径</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Docker  /  Bind Mounts</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="75" width="273" height="221" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="160.5" y="103.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">宿主机变量</text>
+<rect x="371" y="75" width="184" height="221" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="463.0" y="103.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">容器挂载点</text>
+<rect x="607" y="75" width="329" height="221" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="771.5" y="103.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">容器内用途</text>
+<rect x="37.0" y="126.0" width="246" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="160" y="151.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">$LAB</text>
+<polyline points="283 145 393 145" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="334" y="135.76" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" fill="#16161b">读写</text>
+<rect x="393.0" y="126.0" width="140" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="463" y="151.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">/work</text>
+<polyline points="533 145 621 145" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="621.0" y="126.0" width="302" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="772" y="151.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">源码、日志与运行目录</text>
+<rect x="37.0" y="184.0" width="246" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="160" y="209.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">$MODEL_HOST_DIR</text>
+<polyline points="283 203 393 203" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="334" y="193.76" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" fill="#16161b">只读</text>
+<rect x="393.0" y="184.0" width="140" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="463" y="209.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">/model</text>
+<polyline points="533 203 621 203" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="621.0" y="184.0" width="302" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="772" y="209.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">DSV41_MODEL</text>
+<rect x="37.0" y="242.0" width="246" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="160" y="267.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">$PACKED_HOST_DIR</text>
+<polyline points="283 261 393 261" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="334" y="251.76" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" fill="#16161b">只读</text>
+<rect x="393.0" y="242.0" width="140" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="463" y="267.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">/packed</text>
+<polyline points="533 261 621 261" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="621.0" y="242.0" width="302" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="772" y="267.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">DSV41_HIF4_PACKED_DIR</text>
+</svg>

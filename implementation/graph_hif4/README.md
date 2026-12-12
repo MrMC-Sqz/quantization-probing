@@ -14,6 +14,8 @@ export PYTHONPATH="$RUNTIME${PYTHONPATH:+:$PYTHONPATH}"
 
 补丁修改 `grouped_linear()`。先根据路由分组得到每个专家收到的 token 数。走离线 HiF4 路径、位于 NPU、处于无梯度推理且本次所有专家都各自最多收到 4 个 token 时，非空分组使用局部图。只要有一个专家收到 5 个或更多，本次分组调用整体走 eager。这里的 4 指单个专家分到的 token 数，服务的并发请求数可以不同。[完整补丁](local-projection.patch)
 
+![一次分组投影何时可以重放？](../../docs/visuals/figures/graph.svg)
+
 ## 2. 在服务启动前打开开关
 
 ```bash
@@ -49,5 +51,7 @@ Ascend 950DT 的既有记录中，120 次输出逐位一致，共捕获 8 张图
 | --- | ---: | ---: | ---: |
 | gate/up | 1.736 ms | 1.416 ms | 1.23× |
 | down | 1.121 ms | 0.864 ms | 1.30× |
+
+![分组投影的同步计时中位数](../../docs/visuals/figures/graph-time.svg)
 
 要测整机收益，在同一份联合 HiF4 配方上只切换局部图开关，固定卡数、请求、并发和生成长度，两边都预热后再统计输出 token/s。分别记录所有卡的总输出吞吐和每请求速度。

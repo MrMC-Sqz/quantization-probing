@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>量化穿刺 · 图解索引</title>
+<style>
+body{max-width:980px;margin:3em auto;padding:0 16px;color:#19191c;font:16px/1.7 Arial,"Microsoft YaHei",sans-serif}
+h1,h2{font-family:"Times New Roman",SimSun,serif;font-weight:400;border-bottom:1px solid;padding-bottom:8px}
+nav{display:flex;gap:20px;flex-wrap:wrap}a{color:#594291;text-underline-offset:4px}
+figure{margin:24px 0 42px;overflow:auto}img{display:block;width:100%;min-width:700px}
+@media print{figure{break-inside:avoid}nav{display:none}}
+</style>
+<h1 id="top">量化穿刺 · 图解索引</h1>
+<nav><a href="#s0">实验对照与评测</a>
+<a href="#s1">部署与核验</a>
+<a href="#s2">离线实现</a>
+<a href="#s3">扩展实验</a>
+</nav>
+<h2 id="s0">实验对照与评测</h2>
+<figure><a href="figures/scope.svg"><img src="figures/scope.svg" alt="路由专家与 Indexer 分别改了哪里？"></a></figure>
+<figure><a href="figures/records.svg"><img src="figures/records.svg" alt="怎样从一次请求追到逐题得分？"></a></figure>
+<figure><a href="figures/answers.svg"><img src="figures/answers.svg" alt="两组都答对三题，差异落在哪两题？"></a></figure>
+<figure><a href="figures/breakpoint.svg"><img src="figures/breakpoint.svg" alt="同一处断点为何命中两次？"></a></figure>
+<figure><a href="figures/ablation.svg"><img src="figures/ablation.svg" alt="只改变 down 的输入，点积移动多少？"></a></figure>
+<figure><a href="figures/design.svg"><img src="figures/design.svg" alt="两次投影共用函数，在哪一步控制舍入？"></a></figure>
+<a href="#top">回到目录 ↑</a>
+<h2 id="s1">部署与核验</h2>
+<figure><a href="figures/deploy.svg"><img src="figures/deploy.svg" alt="从原始模型到一份可复核的答卷"></a></figure>
+<figure><a href="figures/shards.svg"><img src="figures/shards.svg" alt="从模型清单定位到一个权重块"></a></figure>
+<figure><a href="figures/mounts.svg"><img src="figures/mounts.svg" alt="同一份文件在宿主机与容器里的路径"></a></figure>
+<figure><a href="figures/launch.svg"><img src="figures/launch.svg" alt="启动脚本怎样选中离线专家？"></a></figure>
+<figure><a href="figures/verification.svg"><img src="figures/verification.svg" alt="四卡抽样回放与整模型加载分别检查什么？"></a></figure>
+<a href="#top">回到目录 ↑</a>
+<h2 id="s2">离线实现</h2>
+<figure><a href="figures/lifecycle.svg"><img src="figures/lifecycle.svg" alt="加载时安装权重，前向时选中专家"></a></figure>
+<figure><a href="figures/bits.svg"><img src="figures/bits.svg" alt="一个 64 元素块怎样还原前两个权重？"></a></figure>
+<figure><a href="figures/handoff.svg"><img src="figures/handoff.svg" alt="在线参考怎样分两步迁移到离线实现？"></a></figure>
+<figure><a href="figures/slot.svg"><img src="figures/slot.svg" alt="全局专家 95 如何写入本卡槽位 0？"></a></figure>
+<figure><a href="figures/groups.svg"><img src="figures/groups.svg" alt="三种分组写法指向相同的 token 行"></a></figure>
+<figure><a href="figures/timing.svg"><img src="figures/timing.svg" alt="单专家回放的耗时中位数"></a></figure>
+<a href="#top">回到目录 ↑</a>
+<h2 id="s3">扩展实验</h2>
+<figure><a href="figures/indexer.svg"><img src="figures/indexer.svg" alt="Indexer 如何选择可见的历史位置？"></a></figure>
+<figure><a href="figures/graph.svg"><img src="figures/graph.svg" alt="一次分组投影何时可以重放？"></a></figure>
+<figure><a href="figures/graph-time.svg"><img src="figures/graph-time.svg" alt="分组投影的同步计时中位数"></a></figure>
+<a href="#top">回到目录 ↑</a>
+</html>

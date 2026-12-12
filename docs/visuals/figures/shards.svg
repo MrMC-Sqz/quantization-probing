@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="341" viewBox="0 0 960 341" role="img" aria-labelledby="title"><title id="title">从模型清单定位到一个权重块</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="341" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">从模型清单定位到一个权重块</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Checkpoint  /  Storage Layout</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="40.0" y="89.0" width="190.0" height="38" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="135.0" y="114.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">40 层</text>
+<polyline points="230.0 108 270.0 108" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="270.0" y="89.0" width="190.0" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="365.0" y="114.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">每层 384 个专家</text>
+<polyline points="460.0 108 500.0 108" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="500.0" y="89.0" width="190.0" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="595.0" y="114.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">每片 8 个专家</text>
+<polyline points="690.0 108 730.0 108" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="730.0" y="89.0" width="190.0" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="825.0" y="114.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">共 1,920 个分片</text>
+<rect x="24" y="163" width="430" height="154" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="239.0" y="191.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">每片包含三组投影的编码与尺度</text>
+<rect x="43.0" y="218.0" width="122" height="42" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="104" y="244.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">w1  ·  gate</text>
+<rect x="179.0" y="218.0" width="122" height="42" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="240" y="244.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">w3  ·  up</text>
+<rect x="315.0" y="218.0" width="122" height="42" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="376" y="244.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">w2  ·  down</text>
+<text x="239" y="293.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">每个投影按行切成 64 元素块</text>
+<polyline points="454 240 508 240" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="508" y="163" width="428" height="154" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="722.0" y="191.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">每块共 36 B</text>
+<rect x="542" y="221" width="320" height="36" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<rect x="862" y="221" width="40" height="36" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="702" y="245.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">32 B  ·  64 个四位码</text>
+<text x="722" y="293.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">另有 4 B 尺度字，加载后留在主机</text>
+</svg>

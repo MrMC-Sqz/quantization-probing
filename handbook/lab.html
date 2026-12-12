@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从空工作目录到第一份答卷：四卡离线 HiF4 实操 · 量化穿刺手册</title>
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<script defer src="reader.js"></script>
+</head>
+<body>
+<header><div>
+<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
+<a class="brand" href="index.html"><i></i>量化穿刺</a>
+<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
+<button id="find">搜索全书 <kbd>/</kbd></button>
+<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+<div class="layout">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html"><small>00</small>阅读路线</a>
+<strong>基础与数值</strong>
+<a href="intro.html"><small>01</small>从 token 到专家</a>
+<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>03</small>精度格式与论文</a>
+<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>05</small>建立原生对照</a>
+<a href="aisbench.html"><small>06</small>追踪一次判分</a>
+<a href="paired.html"><small>07</small>截断与成对补测</a>
+<a href="agent.html"><small>08</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>09</small>路由专家源码</a>
+<a href="offline.html"><small>10</small>离线专家权重</a>
+<a href="lab.html" aria-current="page"><small>11</small>四卡端到端实操</a>
+<a href="coding.html"><small>12</small>手写离线 HiF4</a>
+<a href="design.html"><small>13</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>14</small>转换与加载</a>
+<a href="indexer.html"><small>15</small>Indexer 缓存</a>
+<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">实现与部署　 /　 11　 四卡端到端实操</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#1-在宿主机认清设备取得材料">1. 在宿主机认清设备，取得材料</a><a href="#2-取得完整-vllm-ascend亲手接入改动">2. 取得完整 vLLM-Ascend，亲手接入改动</a><a href="#3-在宿主机准备离线权重">3. 在宿主机准备离线权重</a><a href="#4-配置推理容器把环境与路径对齐">4. 配置推理容器，把环境与路径对齐</a><a href="#5-改启动脚本先辨认谁设置变量谁真正启动服务">5. 改启动脚本：先辨认谁设置变量，谁真正启动服务</a><a href="#6-先用四张卡回放三个层再拉起整个模型">6. 先用四张卡回放三个层，再拉起整个模型</a><a href="#7-启动服务用另一个终端发一条真的推理请求">7. 启动服务，用另一个终端发一条真的推理请求</a><a href="#8-用-aisbench-发一题读懂第一份成绩">8. 用 AISBench 发一题，读懂第一份成绩</a><a href="#离开教程后用这张表自己定位">离开教程后，用这张表自己定位</a></details>
+<article><h1>从空工作目录到第一份答卷：四卡离线 HiF4 实操</h1>
+<p><strong>结束时，你应该能拿出三样东西</strong>：一份能说明四个进程各加载了哪些离线权重的启动日志，一份自己的 HTTP 推理响应，一道能从模型原话追到判分的 GPQA 答卷。只看到服务名 <code>dsv41</code> 还不能确认用上了离线权重。</p>
+<p>本章复现 DeepSeek-V4.1-Flash-1017 在四张 Ascend 950DT 上的路由专家实验。用 <strong>Linux Bash</strong>。宿主机负责文件和 Docker，推理容器负责加载模型、回放和提供 API，评测客户端负责发题。前两者看到的同一块磁盘可以有不同路径。下文把容器内的工作目录固定为 <code>/work</code>，原始模型为 <code>/model</code>，离线专家分片为 <code>/packed</code>。</p>
+<figure><img src="../docs/visuals/figures/deploy.svg" alt="从原始模型到一份可复核的答卷" /></figure>
+<details>
+<summary>查看 Mermaid 流程图源码</summary>
+<pre><code class="language-text">```mermaid
+flowchart TD
+  A[&quot;宿主机 · 原始模型&quot;] --&gt; B[&quot;生成或复用 HiF4 分片&quot;]
+  C[&quot;固定版本的完整插件源码&quot;] --&gt; D[&quot;应用补丁，核对 10 个文件&quot;]
+  B --&gt; E[&quot;容器 · 四卡抽样回放&quot;]
+  D --&gt; E
+  E --&gt; F[&quot;启动 vLLM，核对逐层加载日志&quot;]
+  F --&gt; G[&quot;发送一条聊天请求&quot;]
+  G --&gt; H[&quot;AISBench 发一道题，读取原文和判分&quot;]
+```
+</code></pre>
+</details>
+<h2 id="1-在宿主机认清设备取得材料">1. 在宿主机认清设备，取得材料</h2>
+<p>先申请四张可用的 950DT。执行 <code>npu-smi info</code>，核对型号、设备号和正在占卡的进程。下面沿用原实验的 0–3 号卡、每卡 96 GiB。还需要完整的 DeepSeek-V4.1-Flash-1017 checkpoint（含 tokenizer）、可用的模型推理环境，以及评测时用的 AISBench 和 GPQA 数据。Git 仓库保存实现和校验记录，模型与题库需从自己的模型库、数据目录或实验环境取得。</p>
+<p>在宿主机填写下面三个绝对路径。选自己可写的工作目录。若已有离线权重，第三项指向包含 <code>index.json</code> 的那一级。</p>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">LAB</span><span class="o">=</span>/data/my-hif4-lab
+<span class="nb">export</span><span class="w"> </span><span class="nv">MODEL_HOST_DIR</span><span class="o">=</span>/data/models/DeepSeek-V4.1-Flash-1017
+<span class="nb">export</span><span class="w"> </span><span class="nv">PACKED_HOST_DIR</span><span class="o">=</span>/data/models/DeepSeek-V4.1-Flash-1017-routed-hif4-v1
+mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED_HOST_DIR</span><span class="s2">"</span>
+<span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LAB</span><span class="s2">"</span>
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/MrMC-Sqz/quantization-probing.git<span class="w"> </span>course
+<span class="nb">export</span><span class="w"> </span><span class="nv">KIT</span><span class="o">=</span><span class="s2">"</span><span class="nv">$LAB</span><span class="s2">/course/implementation/offline_hif4"</span>
+<span class="nb">test</span><span class="w"> </span>-r<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL_HOST_DIR</span><span class="s2">/config.json"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">test</span><span class="w"> </span>-r<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL_HOST_DIR</span><span class="s2">/model.safetensors.index.json"</span>
+df<span class="w"> </span>-h<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL_HOST_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED_HOST_DIR</span><span class="s2">"</span>
+<span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span>runtime-source.sha256<span class="o">)</span>
+</code></pre>
+<p>通过标志是源码、补丁和启动脚本都显示 OK。这个指纹清单检查的是程序文件，模型分片另在第 3 步核验。重复练习时复用已有 checkout，记录 <code>git -C &quot;$LAB/course&quot; rev-parse HEAD</code>。从新终端继续时也要重新设置路径变量。</p>
+<h2 id="2-取得完整-vllm-ascend亲手接入改动">2. 取得完整 vLLM-Ascend，亲手接入改动</h2>
+<p>vLLM 是接收请求的推理框架，vLLM-Ascend 是让它在昇腾上执行的插件。本实验修改的是插件里的配置分派、专家加载和两次投影。先在宿主机的新目录还原实验的插件基线。</p>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">PLUGIN</span><span class="o">=</span><span class="s2">"</span><span class="nv">$LAB</span><span class="s2">/vllm-ascend"</span>
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/vllm-project/vllm-ascend.git<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span>
+git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span><span class="w"> </span>switch<span class="w"> </span>--detach<span class="w"> </span>c12397a088f7e63ed9defae66ac98faffee88b81
+</code></pre>
+<p><strong>学习自己开发时，在这里分路。</strong> 保留上面的干净 checkout，进入<a href="coding.html">第 2 步源码实作：从已有注册名追到加载与前向，手写离线 HiF4</a>。完成后从本页第 3 步继续。若今天要逐字复现原实验，则接着执行下面的补丁路线。</p>
+<pre><code class="language-bash">git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>--stat<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/vllm-ascend-complete.patch"</span>
+git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>--check<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/vllm-ascend-complete.patch"</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">  </span>git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/vllm-ascend-complete.patch"</span>
+<span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'$2 ~ /^vllm_ascend\// {print}'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/runtime-source.sha256"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span>-<span class="o">)</span>
+</code></pre>
+<p><strong>先看最后 10 行是否全是 OK。</strong> 若补丁提示已存在改动，先跑指纹核验；全部一致即可继续。失败时核对提交和 <code>git status --short</code>。完整补丁用于干净基线；<code>vllm-ascend-offline.patch</code> 只用于已装好对应在线 HiF4 实现的起点。两份补丁选与起点匹配的一份。</p>
+<p>读源码只需先跟三个位置：在 <code>process_weights_after_loading</code> 找到 <code>DSV41_HIF4_PACKED_DIR</code>，跟到 <code>install_offline</code> 看权重编码如何进入本地专家槽位，再去 <code>grouped_linear</code> 找 <code>expand</code> 和 <code>F.linear</code>。这样，第 7 步看到的加载日志就能对应到实际分支。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" href="../implementation/offline_hif4/vllm_ascend/quantization/methods/w4a8/hif4_routed.py">加载入口</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py" href="../implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py">安装与展开</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/hif4_routed_reference.py" href="../implementation/offline_hif4/vllm_ascend/quantization/hif4_routed_reference.py">前向</a></p>
+<h2 id="3-在宿主机准备离线权重">3. 在宿主机准备离线权重</h2>
+<p>已有同版本完整离线包，可以直接做下方核验。从原模型重新生成时，宿主机需要小端 Linux、Python 3.11 或更高版本、支持 C++17 的 g++，以及足够的输出空间。历史记录中 <strong>1,920 个分片共 305,765,744,640 字节</strong>，还要给清单、临时文件和文件系统留余量。原模型也要保留，服务仍从中加载其他参数并检查专家映射。</p>
+<pre><code class="language-bash">python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import sys; assert sys.version_info &gt;= (3, 11) and sys.byteorder == "little"'</span>
+g++<span class="w"> </span>-std<span class="o">=</span>c++17<span class="w"> </span>-O3<span class="w"> </span>-march<span class="o">=</span>native<span class="w"> </span>-shared<span class="w"> </span>-fPIC<span class="w"> </span>-pthread<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/pack.cpp"</span><span class="w"> </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB</span><span class="s2">/pack.so"</span>
+python3<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/convert.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL_HOST_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED_HOST_DIR</span><span class="s2">"</span><span class="w"> </span>--library<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB</span><span class="s2">/pack.so"</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">8</span>
+</code></pre>
+<p>8 是示例并发度，可以按主机 CPU 和磁盘吞吐调整。转换器按层和专家分组，每个分片装 8 个专家。中断后用相同源模型、目标目录和命令续跑，程序会校验已完成分片。出现 <code>Destination belongs to another source</code> 时，为另一份源模型选择独立输出目录。</p>
+<p><strong>验收</strong>：检查格式、覆盖范围和实际文件大小。要从存储介质逐字节复核已有包，再执行下面的可选全量哈希，耗时取决于读取约 306 GB 数据的速度。</p>
+<pre><code class="language-bash">python3<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED_HOST_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, sys</span>
+<span class="s">from pathlib import Path</span>
+<span class="s">root = Path(sys.argv[1])</span>
+<span class="s">index = json.loads((root / "index.json").read_text())</span>
+<span class="s">assert (index["format"], index["layers"], index["experts"], index["experts_per_shard"]) == ("dsv41-hif4-block64-v1", 40, 384, 8)</span>
+<span class="s">shards = index["shards"]</span>
+<span class="s">assert len(shards) == 1920</span>
+<span class="s">for name, row in shards.items():</span>
+<span class="s">    assert (root / name).stat().st_size == row["bytes"], name</span>
+<span class="s">print("分片数", len(shards), "总字节", sum(row["bytes"] for row in shards.values()))</span>
+<span class="s">PY</span>
+</code></pre>
+<pre><code class="language-bash"><span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED_HOST_DIR</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>-o<span class="w"> </span>pipefail<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import json; d=json.load(open("index.json")); print("\n".join(v["sha256"]+"  "+k for k,v in d["shards"].items()))'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sha256sum<span class="w"> </span>--check<span class="w"> </span>--quiet<span class="w"> </span>-<span class="o">)</span>
+</code></pre>
+<figure><img src="../docs/visuals/figures/shards.svg" alt="从模型清单定位到一个权重块" /></figure>
+<h2 id="4-配置推理容器把环境与路径对齐">4. 配置推理容器，把环境与路径对齐</h2>
+<figure><img src="../docs/visuals/figures/mounts.svg" alt="同一份文件在宿主机与容器里的路径" /></figure>
+<p><strong>优先用跑通过这个模型的环境。</strong> 在宿主机用 <code>docker inspect --format '{{.Config.Image}} {{.Image}} {{.HostConfig.ShmSize}}' 已有容器名</code> 记录镜像名、镜像 ID 和共享内存。用 <code>docker inspect --format '{{range .Mounts}}{{println .Source &quot;-&gt;&quot; .Destination}}{{end}}' 已有容器名</code> 查挂载。若原环境把 Python 虚拟环境、算子库或框架源码放在宿主机卷里，新容器也要挂载相同文件到原路径。历史部署给 Engram 主机卸载和 DP 共享预留了 256 GiB 容器共享内存，宿主机也需有足够可用内存。</p>
+<p>已有容器具备所需挂载时直接进入，按实际路径替换后文的 <code>/work</code>、<code>/model</code>、<code>/packed</code>。若从已有运行镜像新开实验容器，下面是四卡 Ubuntu 950DT 的启动模板；把 <code>IMAGE</code> 改成自己的镜像 ID，并补齐刚查到的外部依赖卷。若需要从源码构建环境，可在第 2 步的完整源码目录用 <code>docker build -f Dockerfile.a5 --build-arg VLLM_COMMIT=&quot;$VLLM_CORE_COMMIT&quot; -t hif4-lab:a5 .</code>。其中 <code>VLLM_CORE_COMMIT</code> 是支持此模型和启动参数的 <strong>vLLM 主仓</strong>提交，应从可运行环境的源码或安装元数据取得。实验记录固定了插件提交，尚不足以唯一还原原镜像与 vLLM 主仓版本；自行构建的镜像需通过后续检查。<a href="https://github.com/vllm-project/vllm-ascend/blob/c12397a088f7e63ed9defae66ac98faffee88b81/Dockerfile.a5">固定版本的 A5 构建文件</a></p>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">IMAGE</span><span class="o">=</span>替换为本机已准备好的推理镜像
+docker<span class="w"> </span>run<span class="w"> </span>--name<span class="w"> </span>hif4-study<span class="w"> </span>--network<span class="w"> </span>host<span class="w"> </span>--shm-size<span class="o">=</span>256g<span class="w"> </span>-it<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--device<span class="w"> </span>/dev/davinci0<span class="w"> </span>--device<span class="w"> </span>/dev/davinci1<span class="w"> </span>--device<span class="w"> </span>/dev/davinci2<span class="w"> </span>--device<span class="w"> </span>/dev/davinci3<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--device<span class="w"> </span>/dev/davinci_manager<span class="w"> </span>--device<span class="w"> </span>/dev/ummu<span class="w"> </span>--device<span class="w"> </span>/dev/uburma<span class="w"> </span>--device<span class="w"> </span>/dev/hisi_hdc<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/usr/local/dcmi:/usr/local/dcmi:ro<span class="w"> </span>-v<span class="w"> </span>/usr/local/bin/npu-smi:/usr/local/bin/npu-smi:ro<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/usr/local/Ascend/driver/tools/hccn_tool:/usr/local/Ascend/driver/tools/hccn_tool:ro<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64:ro<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info:ro<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/etc/ascend_install.info:/etc/ascend_install.info:ro<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--mount<span class="w"> </span><span class="s2">"type=bind,src=</span><span class="nv">$LAB</span><span class="s2">,dst=/work"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--mount<span class="w"> </span><span class="s2">"type=bind,src=</span><span class="nv">$MODEL_HOST_DIR</span><span class="s2">,dst=/model,readonly"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--mount<span class="w"> </span><span class="s2">"type=bind,src=</span><span class="nv">$PACKED_HOST_DIR</span><span class="s2">,dst=/packed,readonly"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$IMAGE</span><span class="s2">"</span><span class="w"> </span>bash
+</code></pre>
+<p><strong>以下都在推理容器内执行。</strong> 把下面的环境段保存为 <code>/work/env.sh</code>，然后在每个要使用它的终端执行 <code>source /work/env.sh</code>。先把 <code>VLLM_PY</code> 改成容器里能运行 vLLM 的解释器绝对路径。已激活原虚拟环境时，<code>python -c 'import sys; print(sys.executable)'</code> 可查。</p>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">KIT</span><span class="o">=</span>/work/course/implementation/offline_hif4
+<span class="nb">export</span><span class="w"> </span><span class="nv">VLLM_PY</span><span class="o">=</span>/实际推理环境/bin/python
+<span class="nb">export</span><span class="w"> </span><span class="nv">DSV41_MODEL</span><span class="o">=</span>/model
+<span class="nb">export</span><span class="w"> </span><span class="nv">DSV41_HIF4_PACKED_DIR</span><span class="o">=</span>/packed
+<span class="nb">export</span><span class="w"> </span><span class="nv">ASCEND_RT_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span>,1,2,3
+<span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"/work/vllm-ascend</span><span class="si">${</span><span class="nv">PYTHONPATH</span><span class="p">:+:</span><span class="nv">$PYTHONPATH</span><span class="si">}</span><span class="s2">"</span>
+</code></pre>
+<pre><code class="language-bash"><span class="nb">source</span><span class="w"> </span>/work/env.sh
+npu-smi<span class="w"> </span>info
+df<span class="w"> </span>-h<span class="w"> </span>/dev/shm
+<span class="nb">test</span><span class="w"> </span>-r<span class="w"> </span><span class="s2">"</span><span class="nv">$DSV41_MODEL</span><span class="s2">/config.json"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">test</span><span class="w"> </span>-r<span class="w"> </span><span class="s2">"</span><span class="nv">$DSV41_HIF4_PACKED_DIR</span><span class="s2">/index.json"</span>
+<span class="s2">"</span><span class="nv">$VLLM_PY</span><span class="s2">"</span><span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import sys, torch, torch_npu, vllm, vllm_ascend</span>
+<span class="s">from importlib.metadata import version</span>
+<span class="s">from vllm_ascend.quantization import hif4_offline_weights as offline</span>
+<span class="s">print(sys.executable, {p: version(p) for p in ("torch", "torch-npu", "vllm", "vllm-ascend")})</span>
+<span class="s">print("离线模块", offline.__file__, "可见卡数", torch.npu.device_count())</span>
+<span class="s">assert torch.npu.device_count() == 4</span>
+<span class="s">PY</span>
+</code></pre>
+<p>模块路径应指向打过补丁的完整插件。若 Python 模块找到了而 <code>.so</code> 或自定义算子无法加载，检查已编译插件与当前源码、TorchNPU、CANN 是否配套。复用已构建镜像时，也可直接使用镜像里<strong>打过同一份补丁且带编译产物</strong>的完整插件目录作为 PYTHONPATH，按第 2 步清单在该目录核验。单独复制仓库里的 10 个 Python 文件无法提供这些编译产物。</p>
+<h2 id="5-改启动脚本先辨认谁设置变量谁真正启动服务">5. 改启动脚本：先辨认谁设置变量，谁真正启动服务</h2>
+<figure><img src="../docs/visuals/figures/launch.svg" alt="启动脚本怎样选中离线专家？" /></figure>
+<p>原实验用两层脚本。外层 <code>serve.sh</code> 检查离线目录，再调用内层；内层 <code>serve_routed_hif4.sh</code> 的末行才执行 Python。只修改外层的实验根目录，内层原有的绝对路径仍会生效。练习时直接用 <code>env.sh</code> 完成外层的配置，在内层副本中改三处，便于看清参数从哪里来。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/serve.sh" href="../implementation/offline_hif4/serve.sh">外层原件</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/serve_routed_hif4.sh" href="../implementation/offline_hif4/serve_routed_hif4.sh">内层原件</a></p>
+<pre><code class="language-bash">cp<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/serve_routed_hif4.sh"</span><span class="w"> </span>/work/serve-study.sh
+vi<span class="w"> </span>/work/serve-study.sh
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>找到的位置</th>
+<th>改成什么</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>export DSV41_MODEL=&quot;$root/models/DeepSeek-V4.1-Flash-1017&quot;</code></td>
+<td><code>export DSV41_MODEL=&quot;${DSV41_MODEL:?先加载 env.sh}&quot;</code></td>
+<td>保留刚才核对过的模型路径</td>
+</tr>
+<tr>
+<td>末行 <code>exec</code> 后的绝对 Python 路径</td>
+<td><code>&quot;$VLLM_PY&quot;</code></td>
+<td>启动已验证的解释器</td>
+</tr>
+<tr>
+<td>同一行 <code>serve</code> 后的绝对模型路径</td>
+<td><code>&quot;$DSV41_MODEL&quot;</code></td>
+<td>CLI 的位置参数也要指向原始模型目录；离线目录由加载器另读</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>vi</code> 中按 <code>i</code> 编辑，按 Esc 后输入 <code>:wq</code> 保存退出。用下面两条命令检查自己的修改。第一条检查引号和续行，第二条显示实际变化；<code>diff</code> 显示差异时返回 1 是正常结果。</p>
+<pre><code class="language-bash">bash<span class="w"> </span>-n<span class="w"> </span>/work/serve-study.sh
+diff<span class="w"> </span>-u<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/serve_routed_hif4.sh"</span><span class="w"> </span>/work/serve-study.sh<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="s2">"</span><span class="nv">$?</span><span class="s2">"</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">1</span>
+</code></pre>
+<p>第一次复现时，保持这组参数：<code>--data-parallel-size 4 --tensor-parallel-size 1 --enable-expert-parallel</code> 对应四进程专家切分；<code>--quantization deepseek_v4_fp8</code> 选模型量化入口；<code>enable_dsv41_hif4_routed_w4a4=true</code> 选路由专家实现；<code>--enforce-eager</code> 与禁用 fused MC2 等选项匹配已验证路径。保留内层原有的 JSON 引号、Engram 卸载设置、回环监听地址和 8000 端口。使用离线权重还取决于环境里的 <code>DSV41_HIF4_PACKED_DIR</code>。</p>
+<h2 id="6-先用四张卡回放三个层再拉起整个模型">6. 先用四张卡回放三个层，再拉起整个模型</h2>
+<p>服务启动前确认四卡空闲。回放脚本用同一份真实权重和合成输入，先走旧实现，再安装离线权重，逐值比较展开结果和两次投影。这个检查能在加载整模型之前定位专家映射、编码或尺度问题。</p>
+<pre><code class="language-bash"><span class="nb">source</span><span class="w"> </span>/work/env.sh
+<span class="nb">export</span><span class="w"> </span><span class="nv">RUN</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="w"> </span>/work/run-XXXXXXXX<span class="k">)</span>
+<span class="nb">printf</span><span class="w"> </span><span class="s1">'%s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">"</span><span class="w">  </span><span class="c1"># 另一个终端要使用这个目录</span>
+<span class="nb">set</span><span class="w"> </span>-o<span class="w"> </span>pipefail
+<span class="s2">"</span><span class="nv">$VLLM_PY</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>torch.distributed.run<span class="w"> </span>--standalone<span class="w"> </span>--nproc-per-node<span class="o">=</span><span class="m">4</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/verify_loading.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DSV41_MODEL</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DSV41_HIF4_PACKED_DIR</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/replay.log"</span>
+</code></pre>
+<figure><img src="../docs/visuals/figures/verification.svg" alt="四卡抽样回放与整模型加载分别检查什么？" /></figure>
+<p>应有 rank 0–3 各一条摘要，层号为 0、20、39，<code>both_projection_outputs_exact</code> 为 true。原记录每个 rank 核对 212,336,640 个权重元素。若报 <code>Native source mismatch</code>，先查离线包对应的 checkpoint、gate/up 顺序和专家映射。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/verify_loading.py" href="../implementation/offline_hif4/verify_loading.py">回放脚本</a> · <a href="../implementation/offline_hif4/verification.json">历史四卡参考输出</a></p>
+<h2 id="7-启动服务用另一个终端发一条真的推理请求">7. 启动服务，用另一个终端发一条真的推理请求</h2>
+<p>在刚跑完回放的终端 A 执行。先查端口是否已有监听；若有人在用，协调空闲端口，并同步修改启动和客户端设置。下面沿用 8000。</p>
+<pre><code class="language-bash">ss<span class="w"> </span>-lnt<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">':8000 '</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
+cp<span class="w"> </span>/work/serve-study.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/"</span>
+git<span class="w"> </span>-C<span class="w"> </span>/work/course<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/course-commit.txt"</span>
+<span class="s2">"</span><span class="nv">$VLLM_PY</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>freeze<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/packages.txt"</span>
+bash<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/serve-study.sh"</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/serve.log"</span>
+</code></pre>
+<p>保持 A 前台运行。在宿主机另开终端，执行 <code>docker exec -it hif4-study bash</code>（复用已有容器时换成其名称）。在这个终端 B 中执行下列命令，将 RUN 填为 A 打印的目录。</p>
+<pre><code class="language-bash"><span class="nb">source</span><span class="w"> </span>/work/env.sh
+<span class="nb">export</span><span class="w"> </span><span class="nv">RUN</span><span class="o">=</span>/work/替换为刚才的run目录
+grep<span class="w"> </span><span class="s1">'Loaded offline routed HiF4 weights for'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/serve.log"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail
+curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8000/v1/models<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="s2">"</span><span class="nv">$VLLM_PY</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>json.tool
+</code></pre>
+<p>先等加载结束。按日志中的 worker 标识和层号去重核对，历史完整运行是 <strong>4 个 rank 各 40 个层</strong>。同一句 w13/w2 命中日志在线和离线都可能出现。接口就绪后，模型列表应有 <code>dsv41</code>，再真正生成一次：</p>
+<pre><code class="language-bash">curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8000/v1/chat/completions<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model":"dsv41","messages":[{"role":"user","content":"请用一个数字回答：一加一等于几？"}],"temperature":0,"max_tokens":128,"stream":false}'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/smoke.json"</span>
+<span class="s2">"</span><span class="nv">$VLLM_PY</span><span class="s2">"</span><span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/smoke.json"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, sys</span>
+<span class="s">r = json.load(open(sys.argv[1]))</span>
+<span class="s">c = r["choices"][0]</span>
+<span class="s">print("模型", r["model"], "生成 token 数", r["usage"]["completion_tokens"])</span>
+<span class="s">print("结束原因", c["finish_reason"], "回复", c["message"].get("content"))</span>
+<span class="s">assert r["usage"]["completion_tokens"] &gt; 0</span>
+<span class="s">PY</span>
+</code></pre>
+<p>把“产生了 token”和“最终答案正确”分别核验。若结束原因为 <code>length</code> 且正文为空，查看原始响应里的推理字段，并给同一个问题更大的输出预算再试。历史服务的冒烟请求生成过 14 个 token；自己的提示词和长度可以不同。<a href="../implementation/offline_hif4/offline-verified.json">历史启动记录</a></p>
+<h2 id="8-用-aisbench-发一题读懂第一份成绩">8. 用 AISBench 发一题，读懂第一份成绩</h2>
+<p>在能通过同一地址访问服务的评测环境中操作。若评测在同一容器的新终端，沿用上面的 RUN。准备已安装 AISBench 的解释器环境、AISBench 源码和对应 GPQA Diamond 数据。客户端从 AISBench 源目录启动，数据位置由该版本的题集配置决定。先打开配置中引用的数据类或路径，确认它能读到本地题库。</p>
+<p>若还没有评测环境，在容器中单独创建客户端虚拟环境。下面给出官方源码安装路线。需要和已有成绩对照时，在安装前先切到同一 AISBench 提交，并使用同一份题库。<a href="https://github.com/AISBench/benchmark/blob/master/README.md">AISBench 安装说明</a></p>
+<pre><code class="language-bash">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/AISBench/benchmark.git<span class="w"> </span>/work/aisbench
+python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>/work/bench-venv
+<span class="nb">cd</span><span class="w"> </span>/work/aisbench
+/work/bench-venv/bin/python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>--use-pep517
+/work/bench-venv/bin/python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements/api.txt<span class="w"> </span>-r<span class="w"> </span>requirements/extra.txt
+/work/bench-venv/bin/ais_bench<span class="w"> </span>-h
+git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/aisbench-commit.txt"</span>
+</code></pre>
+<p>下例采用刚创建的评测目录。若用已有环境，换掉前两个路径。客户端和服务共用宿主机网络时，回环地址才能访问本例服务。</p>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">AISBENCH_SRC</span><span class="o">=</span>/work/aisbench
+<span class="nb">export</span><span class="w"> </span><span class="nv">AISBENCH_BIN</span><span class="o">=</span>/work/bench-venv/bin/ais_bench
+<span class="nb">export</span><span class="w"> </span><span class="nv">MODEL_HOST</span><span class="o">=</span><span class="m">127</span>.0.0.1<span class="w"> </span><span class="nv">MODEL_PORT</span><span class="o">=</span><span class="m">8000</span><span class="w"> </span><span class="nv">MODEL_NAME</span><span class="o">=</span>dsv41
+<span class="nb">test</span><span class="w"> </span>-x<span class="w"> </span><span class="s2">"</span><span class="nv">$AISBENCH_BIN</span><span class="s2">"</span>
+find<span class="w"> </span><span class="s2">"</span><span class="nv">$AISBENCH_SRC</span><span class="s2">"</span><span class="w"> </span>-name<span class="w"> </span>gpqa_gen_0_shot_cot_chat_prompt.py
+<span class="nv">BATCH_SIZE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>bash<span class="w"> </span>/work/course/scripts/run-aisbench.sh<span class="w"> </span>gpqa<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/gpqa-one"</span><span class="w"> </span><span class="m">1</span>
+find<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">/gpqa-one"</span><span class="w"> </span>-type<span class="w"> </span>f<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort
+</code></pre>
+<figure><img src="../docs/visuals/figures/records.svg" alt="怎样从一次请求追到逐题得分？" /></figure>
+<p>末尾的 <code>1</code> 限制题数，<code>BATCH_SIZE=1</code> 控制一次发多少条。先在 <code>command.txt</code> 核对客户端参数，在 <code>predictions/</code> 读原话，再去 <code>results/</code> 的逐题 <code>details</code> 对照提取值、参考答案和得分。即使这题判错，只要发题、生成、提取和计分都能追溯，就跑通了评测链。重跑时换新输出目录。需要全量时去掉最后的题数参数，并为两组固定相同题集、提示词和预算。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/scripts/run-aisbench.sh" href="../scripts/run-aisbench.sh">评测脚本</a> · <a href="aisbench.html">单题判分详解</a> · <a href="paired.html">成对补测规则</a></p>
+<p>结束自己的练习时，回终端 A 用 Ctrl+C 停止自己前台启动的服务，再用 <code>ss -lnt</code> 和 <code>npu-smi info</code> 确认端口和设备释放。保留 RUN 内的启动副本、版本、回放日志、原始响应和评分文件，供下次复核。</p>
+<h2 id="离开教程后用这张表自己定位">离开教程后，用这张表自己定位</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>眼前的现象</th>
+<th>第一项检查</th>
+<th>能缩小到哪一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>宿主机能看卡，容器看不到四卡</td>
+<td>容器设备映射、可见设备号、驱动挂载与 Python 导入</td>
+<td>环境或运行时</td>
+</tr>
+<tr>
+<td>模块导入成功，启动却不认 CLI 参数</td>
+<td>对照服务实际使用的 Python、vLLM 主仓版本和该版本的 serve 帮助</td>
+<td>核心框架和插件配套</td>
+</tr>
+<tr>
+<td>端口可访问，找不到逐层离线加载日志</td>
+<td>查监听进程、运行环境里的离线目录、完整穿刺开关和实际导入文件</td>
+<td>服务身份或分派</td>
+</tr>
+<tr>
+<td>卡在加载、内存不足</td>
+<td>分开看磁盘、主机内存、/dev/shm 与单卡显存，核对 Engram 卸载和已有占用</td>
+<td>加载阶段及内存位置</td>
+</tr>
+<tr>
+<td>手动请求成功，AISBench 找不到数据或缺少答卷</td>
+<td>核对客户端工作目录、题库路径、模型别名、HTTP 日志</td>
+<td>客户端与评测数据</td>
+</tr>
+<tr>
+<td>想证明离线版更快</td>
+<td>同模型、同卡、同输入和输出预算做成对计时，分别记录加载和生成时间</td>
+<td>单专家回放与端到端性能各自的证据</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>独立验收</strong>：合上本页，重新说出原模型目录、离线目录、补丁源码目录和 Python 解释器各被谁读取。再用自己的 RUN 文件回答三个问题：哪一行证明用上了离线权重？哪一份响应证明模型生成过 token？哪一条评分明细能解释这道题的得分？能沿这三条证据回到相应脚本，就具备了迁移路径、重新启动和独立排查的基础。</p>
+<p><a href="index.html">返回课程总目录</a></p>
+</article>
+<footer><a href="offline.html"><small>← 上一篇</small>离线专家权重</a><a href="coding.html"><small>下一篇 →</small>手写离线 HiF4</a></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#1-在宿主机认清设备取得材料">1. 在宿主机认清设备，取得材料</a><a href="#2-取得完整-vllm-ascend亲手接入改动">2. 取得完整 vLLM-Ascend，亲手接入改动</a><a href="#3-在宿主机准备离线权重">3. 在宿主机准备离线权重</a><a href="#4-配置推理容器把环境与路径对齐">4. 配置推理容器，把环境与路径对齐</a><a href="#5-改启动脚本先辨认谁设置变量谁真正启动服务">5. 改启动脚本：先辨认谁设置变量，谁真正启动服务</a><a href="#6-先用四张卡回放三个层再拉起整个模型">6. 先用四张卡回放三个层，再拉起整个模型</a><a href="#7-启动服务用另一个终端发一条真的推理请求">7. 启动服务，用另一个终端发一条真的推理请求</a><a href="#8-用-aisbench-发一题读懂第一份成绩">8. 用 AISBench 发一题，读懂第一份成绩</a><a href="#离开教程后用这张表自己定位">离开教程后，用这张表自己定位</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/docs/08-%E7%A6%BB%E7%BA%BFHiF4%E7%AB%AF%E5%88%B0%E7%AB%AF%E5%AE%9E%E6%93%8D.md" href="../docs/08-%E7%A6%BB%E7%BA%BFHiF4%E7%AB%AF%E5%88%B0%E7%AB%AF%E5%AE%9E%E6%93%8D.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+</body></html>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="315" viewBox="0 0 960 315" role="img" aria-labelledby="title"><title id="title">两次投影共用函数，在哪一步控制舍入？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="315" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">两次投影共用函数，在哪一步控制舍入？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Proposed Ablation  /  w2</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="40.0" y="88.0" width="190.0" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="135.0" y="113.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">w13 输入舍入</text>
+<polyline points="230.0 107 270.0 107" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="270.0" y="88.0" width="190.0" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="365.0" y="113.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">w13 投影</text>
+<polyline points="460.0 107 500.0 107" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="500.0" y="88.0" width="190.0" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="595.0" y="113.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">门控</text>
+<polyline points="690.0 107 730.0 107" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="730.0" y="88.0" width="190.0" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="825.0" y="113.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">同一份 BF16 激活</text>
+<polyline points="825 126 825 148 247 148 247 184" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<polyline points="712 148 712 184" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="107.0" y="184.0" width="280" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="247" y="209.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">保留 BF16 输入</text>
+<polyline points="247 222 247 251" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="107.0" y="251.0" width="280" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="247" y="276.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">w2  ·  相同权重与路由系数</text>
+<rect x="572.0" y="184.0" width="280" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="712" y="209.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">HiF4 舍入输入</text>
+<polyline points="712 222 712 251" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="572.0" y="251.0" width="280" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="712" y="276.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">w2  ·  相同权重与路由系数</text>
+<text x="480" y="209.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#7355ae">仅切换此处</text>
+</svg>

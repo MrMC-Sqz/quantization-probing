@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="398" viewBox="0 0 960 398" role="img" aria-labelledby="title"><title id="title">一次分组投影何时可以重放？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="398" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">一次分组投影何时可以重放？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">NPU Graph  /  Dispatch</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<text x="480" y="87.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">前提为开启局部图、离线 HiF4、NPU 无梯度推理</text>
+<rect x="280.0" y="110.0" width="400" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="480" y="135.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">每个专家最多分到 4 个 token？</text>
+<polyline points="280 129 155 129 155 176" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="212" y="116.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">否</text>
+<rect x="35.0" y="176.0" width="240" height="38" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="155" y="201.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">整次调用走 eager</text>
+<polyline points="680 129 715 129 715 176" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="749" y="134.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">是</text>
+<rect x="502.5" y="176.0" width="425" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="715" y="201.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">非空组按设备、流和输入及权重形状匹配</text>
+<rect x="24" y="248" width="441" height="128" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="244.5" y="276.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">首次遇到该形状</text>
+<rect x="493" y="248" width="443" height="128" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="714.5" y="276.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">同一形状再次出现</text>
+<polyline points="715 214 715 231 244 231 244 248" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<polyline points="715 214 715 248" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="41.00000000000001" y="293.0" width="119.66666666666667" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="100.83333333333334" y="318.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">固定缓冲区</text>
+<polyline points="160.66666666666669 312 184.66666666666669 312" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="184.66666666666669" y="293.0" width="119.66666666666667" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="244.50000000000003" y="318.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">预热 3 次</text>
+<polyline points="304.33333333333337 312 328.33333333333337 312" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="328.33333333333337" y="293.0" width="119.66666666666667" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="388.1666666666667" y="318.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">录图</text>
+<rect x="511.00000000000006" y="293.0" width="119.66666666666667" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="570.8333333333334" y="318.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">拷入新数据</text>
+<polyline points="630.6666666666667 312 654.6666666666667 312" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="654.6666666666667" y="293.0" width="119.66666666666667" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="714.5000000000001" y="318.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">replay</text>
+<polyline points="774.3333333333334 312 798.3333333333334 312" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="798.3333333333334" y="293.0" width="119.66666666666667" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="858.1666666666667" y="318.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">写回结果</text>
+<text x="245" y="359.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">w13 与 w2 各自录图</text>
+<text x="715" y="359.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">每次仍会展开权重并计算 BF16 投影</text>
+</svg>

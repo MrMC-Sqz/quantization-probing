@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从一句话，到专家里的一次乘法 · 量化穿刺手册</title>
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<script defer src="reader.js"></script>
+</head>
+<body>
+<header><div>
+<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
+<a class="brand" href="index.html"><i></i>量化穿刺</a>
+<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
+<button id="find">搜索全书 <kbd>/</kbd></button>
+<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+<div class="layout">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html"><small>00</small>阅读路线</a>
+<strong>基础与数值</strong>
+<a href="intro.html" aria-current="page"><small>01</small>从 token 到专家</a>
+<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>03</small>精度格式与论文</a>
+<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>05</small>建立原生对照</a>
+<a href="aisbench.html"><small>06</small>追踪一次判分</a>
+<a href="paired.html"><small>07</small>截断与成对补测</a>
+<a href="agent.html"><small>08</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>09</small>路由专家源码</a>
+<a href="offline.html"><small>10</small>离线专家权重</a>
+<a href="lab.html"><small>11</small>四卡端到端实操</a>
+<a href="coding.html"><small>12</small>手写离线 HiF4</a>
+<a href="design.html"><small>13</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>14</small>转换与加载</a>
+<a href="indexer.html"><small>15</small>Indexer 缓存</a>
+<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">基础与数值　 /　 01　 从 token 到专家</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#一次乘法怎样把一行数变成另一行">一次乘法怎样把一行数变成另一行？</a><a href="#量化究竟改了哪一个数">量化究竟改了哪一个数？</a><a href="#用一行算式检验理解">用一行算式检验理解</a></details>
+<article><h1>从一句话，到专家里的一次乘法</h1>
+<p>模型收到“中国的首都是”这几个字，要算出接下来各个 token 的分数。token 是分词器使用的文字片段，可能是一个字，也可能更长。分词器给片段一个整数编号。编号适合查表，但两个编号相减并不能告诉模型两个词有多像。模型先用编号从词嵌入表取出一行数，再一层层更新它。这个案例中，一行有 5120 个数。</p>
+<figure><img src="../docs/visuals/guide/embedding.svg" alt="从 token ID 查到一行向量，经过前序网络，再进入路由专家" /></figure>
+<p><strong>跟读图时先问“谁随这句话变化？”</strong> 查出的那行数经过前面各层，变成当前 token 的隐藏状态。在某一层里，把这次拿来计算的数据叫作<strong>激活</strong>（A）。模型训练后保存下来、供不同句子反复使用的参数叫作<strong>权重</strong>（W）。同一个 token 出现在不同上下文，进入专家的激活可以不同。模型推理时使用的那份专家权重可以相同。</p>
+<h2 id="一次乘法怎样把一行数变成另一行">一次乘法怎样把一行数变成另一行？</h2>
+<p>先把宽度从 5120 缩到 2。假设当前激活是 <code>[7, 1.5]</code>，某个输出位置的权重是 <code>[6, 1.5]</code>。对应位置相乘再相加，得到 <code>7 × 6 + 1.5 × 1.5 = 44.25</code>。这叫<strong>点积</strong>。换一行权重就能算出第二个输出。把许多行权重排在一起，就是矩阵；一次算出许多输出，就是这里说的线性投影。形状 <code>[4608, 5120]</code> 表示 4608 行权重，每行读取 5120 个输入，输出共 4608 个数。</p>
+<p><strong>为什么同一个专家要乘两次？</strong> MoE 是“混合专家”。Router 根据输入选择参与计算的专家。被选中的专家先从同一份输入算出两排数，叫 gate 和 up；门控用前一排调节后一排，合成一排新数。第二次投影 down 再把宽度变回 5120。请用手指沿图读一遍：第一次吃的是刚分来的 token，第二次吃的是门控刚算出的数。</p>
+<figure><img src="../docs/visuals/guide/widths.svg" alt="w13 从 5120 算出两排 2304，门控合成一排，再由 w2 投影回 5120" /></figure>
+<h2 id="量化究竟改了哪一个数">量化究竟改了哪一个数？</h2>
+<p>4 位最多能编码 16 种位模式。为了用有限的编码覆盖不同大小的数，会让一组数共用刻度。想象一把只能落在特定格点上的尺：格距是 1 时，1.5 正好在 1 和 2 的中间；本例的元素舍入规则会取 2。换一组邻居后，格距可以变成 0.875，于是离 1.5 最近的格点变成 1.75。这就是为什么读一种量化格式，要同时问“哪些数同组”“刻度怎么算”“正好在中间时选哪边”。</p>
+<figure><img src="../docs/visuals/guide/rulers.svg" alt="同一个 1.5 在两组刻度中的位置" /></figure>
+<p>在这个项目里，<strong>穿刺</strong>指选定计算位置，改变那里使用的数值表示，再看影响。W4A4 表示选定乘法的权重和激活都按 4 位格式处理。实验代码先按 HiF4 规则算出舍入值，再用 BF16（一种 16 位浮点格式）承载结果。例如 1.5 已经变成 2，写进 BF16 张量的就是 2。这种<strong>伪量化</strong>让我们能先研究数值影响。部署表中还会遇到 C，例如 KV cache 的 C8 描述留给后续 token 读取的缓存精度。</p>
+<h2 id="用一行算式检验理解">用一行算式检验理解</h2>
+<p>仍取开头的两行数。这次保持权重不动，只把激活中的 1.5 改成 2。纸上先写出新的点积，顺手标出哪一项保持了原值。</p>
+<details>
+<summary>核对推导，并决定下一步读哪里</summary>
+<p>第一项仍是 7 × 6 = 42；第二项从 1.5 × 1.5 = 2.25 变成 2 × 1.5 = 3。新输出是 45，增加了 0.75。如果算出了 46.5，回头检查是否把权重也换成了另一组数。接下来的 CPU 实验会把两侧的开关分别打开，并打印四种结果。</p>
+</details>
+<p><a href="cpu.html">下一课 · 用 CPU 观察同一个 1.5 的两种去向</a></p>
+</article>
+<footer><a href="index.html"><small>← 上一篇</small>阅读路线</a><a href="cpu.html"><small>下一篇 →</small>在 CPU 上验算舍入</a></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#一次乘法怎样把一行数变成另一行">一次乘法怎样把一行数变成另一行？</a><a href="#量化究竟改了哪一个数">量化究竟改了哪一个数？</a><a href="#用一行算式检验理解">用一行算式检验理解</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/docs/%E4%BB%8E%E9%9B%B6%E5%BC%80%E5%A7%8B.md" href="../docs/%E4%BB%8E%E9%9B%B6%E5%BC%80%E5%A7%8B.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+</body></html>

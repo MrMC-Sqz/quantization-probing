@@ -8,9 +8,13 @@
 
 目录中 `index.json` 为完整发布清单。每个 safetensors 文件包含同层连续 8 个全局专家的 w1、w3、w2 编码和尺度。覆盖主模型 40 层、15,360 个路由专家，1,920 个分片。其他模型参数继续从原始模型加载。分片有效载荷和文件头合计 305,765,744,640 字节。完整性核验见 [readback.json](readback.json)，真机回放见 [verification.json](verification.json)。
 
+![从模型清单定位到一个权重块](../../docs/visuals/figures/shards.svg)
+
 ## 数据怎么走
 
 [convert.py](convert.py) 读取 checkpoint 并组织分片，[pack.cpp](pack.cpp) 在 CPU 上完成 MXFP4 解码与 HiF4 舍入。每 64 个权重占 32 字节编码和 4 字节尺度字。尺度字低 8 位是 E6M2，接着 8 位是每 8 元素的标志，高 16 位是每 4 元素的标志。该布局用于本次 BF16 仿真实现。
+
+![加载时安装权重，前向时选中专家](../../docs/visuals/figures/lifecycle.svg)
 
 当前静态模型加载器先让 vLLM 按正常流程准备本地原生权重；随后对每个本地专家核验原生投影的字节指纹，将持久化 HiF4 编码写入原有显存，并释放原生尺度。HiF4 尺度保存在锁页主机内存。前向时只传本次专家的尺度，在 NPU 临时展开 BF16，w13、w2 各自的输入激活仍实时做 HiF4 舍入。更换 checkpoint 时重新导出并启动服务。
 
@@ -39,6 +43,8 @@ python3 convert.py "$MODEL_DIR" "$OUT_DIR" --workers 48
 ```
 
 四张卡均已验证读取落盘文件、展开 BF16 和两次投影。回放固定第 0、20、39 层，使用真实权重、合成输入及显式专家映射。完整模型的启动核验记录显示 4 个 rank 各加载 40 层，验证请求生成了 14 个 token。[启动核验记录](offline-verified.json)
+
+![四卡抽样回放与整模型加载分别检查什么？](../../docs/visuals/figures/verification.svg)
 
 ## 核对源码版本
 

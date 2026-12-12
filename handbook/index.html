@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>量化穿刺 · 量化穿刺手册</title>
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<script defer src="reader.js"></script>
+</head>
+<body>
+<header><div>
+<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
+<a class="brand" href="index.html"><i></i>量化穿刺</a>
+<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
+<button id="find">搜索全书 <kbd>/</kbd></button>
+<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+<div class="layout">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html" aria-current="page"><small>00</small>阅读路线</a>
+<strong>基础与数值</strong>
+<a href="intro.html"><small>01</small>从 token 到专家</a>
+<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>03</small>精度格式与论文</a>
+<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>05</small>建立原生对照</a>
+<a href="aisbench.html"><small>06</small>追踪一次判分</a>
+<a href="paired.html"><small>07</small>截断与成对补测</a>
+<a href="agent.html"><small>08</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>09</small>路由专家源码</a>
+<a href="offline.html"><small>10</small>离线专家权重</a>
+<a href="lab.html"><small>11</small>四卡端到端实操</a>
+<a href="coding.html"><small>12</small>手写离线 HiF4</a>
+<a href="design.html"><small>13</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>14</small>转换与加载</a>
+<a href="indexer.html"><small>15</small>Indexer 缓存</a>
+<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">导读　 /　 00　 阅读路线</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#先算一次点积">先算一次点积</a><a href="#模型里改了哪两处">模型里改了哪两处</a><a href="#怎样判断实验结果">怎样判断实验结果</a><a href="#延伸实验">延伸实验</a></details>
+<article><h1>量化穿刺</h1>
+<p><strong>把 DeepSeek 路由专家的两次投影换成 HiF4，哪些题的答案会变？</strong> 这份手册用 DeepSeek-V4.1-Flash-1017 做对照实验，从一个能手算的点积开始，跟到四卡推理服务，最后用 AISBench 逐题比较原生组和 HiF4 组的答卷。</p><div class="routes">
+<a href="intro.html"><b>入门</b>从一个 token 跟到一次点积<span>→</span></a>
+<a href="baseline.html"><b>评测</b>建立对照，复核每道题的得分<span>→</span></a>
+<a href="lab.html"><b>实操</b>在四张卡上部署离线 HiF4<span>→</span></a>
+</div>
+<h2 id="先算一次点积">先算一次点积</h2>
+<p>一个 token 的前两项是 <code>[7, 1.5]</code>，专家权重的前两项是 <code>[6, 1.5]</code>，其余项都为零。原始点积是 <strong>44.25</strong>。只把激活里的 <code>1.5</code> 舍入成 <code>2</code>，点积就变成 <strong>45.00</strong>。增加的 <code>0.75</code> 全部来自第二项。</p>
+<p>在装有 PyTorch 的环境中，从仓库根目录运行 <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">CPU 示例</a>。它会依次打印参考值、只舍入权重、只舍入激活和两者都舍入的结果。</p>
+<pre><code class="language-bash"><span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>examples/one_projection.py
+</code></pre>
+<p>为什么同一个 <code>1.5</code> 在权重里会变成 <code>1.75</code>？可以对照 <a href="cpu.html">CPU 算例</a> 看两组刻度，再试着<a href="design.html">只改 down 的输入</a>。</p>
+<h2 id="模型里改了哪两处">模型里改了哪两处</h2>
+<p>路由选中专家后，<code>w13</code> 先算出 gate 和 up 两路结果。门控把它们合成一行新的激活，再由 <code>w2</code> 投影回模型宽度。两次投影各自对输入做 HiF4 舍入。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>当前离线实现</th>
+<th>对照阅读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>转换</td>
+<td>从原始 MXFP4 权重重建数值，提前保存 HiF4 编码与尺度</td>
+<td><a href="offline.html">权重格式与转换</a></td>
+</tr>
+<tr>
+<td>加载</td>
+<td>核对原始权重指纹，按本地专家槽位写入编码，尺度留在主机</td>
+<td><a href="weights.html">转换脚本与加载器</a></td>
+</tr>
+<tr>
+<td>前向</td>
+<td>取出命中专家的尺度，临时展开 BF16 权重，与舍入后的激活做乘法</td>
+<td><a href="coding.html">手写离线实现</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="source.html">在线参考实现</a>在每次投影前转换权重。离线实现把这部分工作提前，同一份输入可以沿两条路径回放，核对展开后的权重和投影输出。</p>
+<h2 id="怎样判断实验结果">怎样判断实验结果</h2>
+<ol>
+<li><strong>确认服务配置。</strong> 两组可以使用相同的服务名。先查<a href="baseline.html">启动参数和日志</a>，再核对离线权重是否逐层加载。</li>
+<li><strong>复核单题得分。</strong> 在 <a href="aisbench.html">AISBench 输出目录</a>中，将模型原话、提取出的选项和标准答案按题号对齐。</li>
+<li><strong>处理截断。</strong> 如果放宽输出预算，取两组截断题号的并集，让双方按新预算<a href="paired.html">成对重答</a>。即使总分相同，也要列出双方各自答对的题。</li>
+</ol>
+<h2 id="延伸实验">延伸实验</h2>
+<ul>
+<li><a href="indexer.html">Indexer 的 Q 与 K 缓存</a>同时启用后，GPQA 成绩反映 Indexer 与路由专家的联合影响。</li>
+<li><a href="graph.html">NPU 局部图</a>分别记录 gate/up 和 down 的投影耗时。整机吞吐需要单独测量。</li>
+<li><a href="agent.html">Agent 评测</a>分别用 BFCL 检查工具调用、用 DeepSWE 验收代码任务。</li>
+<li><a href="precision.html">HiF4 格式与论文</a>收录分组尺度、精度配置和五篇论文的阅读入口。</li>
+</ul>
+</article>
+<footer><span></span><a href="intro.html"><small>下一篇 →</small>从 token 到专家</a></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#先算一次点积">先算一次点积</a><a href="#模型里改了哪两处">模型里改了哪两处</a><a href="#怎样判断实验结果">怎样判断实验结果</a><a href="#延伸实验">延伸实验</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/README.md" href="../README.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+</body></html>

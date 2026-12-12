@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="282" viewBox="0 0 960 282" role="img" aria-labelledby="title"><title id="title">两组都答对三题，差异落在哪两题？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="282" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">两组都答对三题，差异落在哪两题？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">GPQA  /  Illustrative Example</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="75" width="912" height="185" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="480.0" y="103.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">教学示例  ·  第 2、3 题双方都改用 32K 新答卷</text>
+<text x="273" y="143.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">第 1 题</text>
+<text x="447" y="143.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">第 2 题</text>
+<text x="621" y="143.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">第 3 题</text>
+<text x="795" y="143.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">第 4 题</text>
+<text x="110" y="183.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">原生</text>
+<rect x="188" y="159" width="171" height="36" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="273.5" y="182.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">对</text>
+<rect x="362" y="159" width="171" height="36" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="447.5" y="182.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">对</text>
+<rect x="536" y="159" width="171" height="36" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="621.5" y="182.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">对</text>
+<rect x="710" y="159" width="171" height="36" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="795.5" y="182.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">错</text>
+<text x="110" y="228.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">HiF4</text>
+<rect x="188" y="204" width="171" height="36" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="273.5" y="227.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">对</text>
+<rect x="362" y="204" width="171" height="36" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="447.5" y="227.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">对</text>
+<rect x="536" y="204" width="171" height="36" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="621.5" y="227.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">错</text>
+<rect x="710" y="204" width="171" height="36" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="795.5" y="227.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">对</text>
+</svg>

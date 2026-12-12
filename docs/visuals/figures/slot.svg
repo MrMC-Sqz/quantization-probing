@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="345" viewBox="0 0 960 345" role="img" aria-labelledby="title"><title id="title">全局专家 95 如何写入本卡槽位 0？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="345" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">全局专家 95 如何写入本卡槽位 0？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Expert Mapping  /  w3 Example</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="74" width="445" height="248" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="246.5" y="102.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">文件内下标由分片起点决定</text>
+<rect x="491" y="74" width="445" height="248" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="713.5" y="102.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">本地槽位由 ascend_expert_map 决定</text>
+<text x="246" y="139.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">experts-088-095.safetensors</text>
+<rect x="48" y="164" width="47" height="42" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="71.5" y="190.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">88</text>
+<rect x="98" y="164" width="47" height="42" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="121.5" y="190.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">89</text>
+<rect x="148" y="164" width="47" height="42" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="171.5" y="190.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">90</text>
+<rect x="198" y="164" width="47" height="42" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="221.5" y="190.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">91</text>
+<rect x="248" y="164" width="47" height="42" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="271.5" y="190.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">92</text>
+<rect x="298" y="164" width="47" height="42" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="321.5" y="190.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">93</text>
+<rect x="348" y="164" width="47" height="42" rx="2" fill="#f6f6f8" stroke="#66656a"/>
+<text x="371.5" y="190.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">94</text>
+<rect x="398" y="164" width="47" height="42" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="421.5" y="190.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">95</text>
+<text x="246" y="239.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">95 − 88 = 7，取第 7 行（从 0 起）</text>
+<rect x="81.0" y="264.0" width="330" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="246" y="289.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">w3.codes  +  w3.scales</text>
+<rect x="539.0" y="115.0" width="350" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="714" y="140.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">ascend_expert_map[95] = 0</text>
+<polyline points="714 153 714 180" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="539.0" y="180.0" width="350" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="714" y="205.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">槽位 0  ·  w13</text>
+<rect x="538.5" y="259.0" width="175" height="42" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="626" y="285.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">w1  ·  0 至 2303</text>
+<rect x="714.5" y="259.0" width="175" height="42" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="802" y="285.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">w3  ·  2304 至 4607</text>
+<polyline points="411 283 480 283 480 238 802 238 802 259" stroke="#7355ae" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#aux)" stroke-dasharray="5 4"/>
+</svg>

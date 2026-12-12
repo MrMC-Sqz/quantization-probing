@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把路由专家的两段 HiF4 投影录成 NPU 图 · 量化穿刺手册</title>
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<script defer src="reader.js"></script>
+</head>
+<body>
+<header><div>
+<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
+<a class="brand" href="index.html"><i></i>量化穿刺</a>
+<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
+<button id="find">搜索全书 <kbd>/</kbd></button>
+<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+<div class="layout">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html"><small>00</small>阅读路线</a>
+<strong>基础与数值</strong>
+<a href="intro.html"><small>01</small>从 token 到专家</a>
+<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>03</small>精度格式与论文</a>
+<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>05</small>建立原生对照</a>
+<a href="aisbench.html"><small>06</small>追踪一次判分</a>
+<a href="paired.html"><small>07</small>截断与成对补测</a>
+<a href="agent.html"><small>08</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>09</small>路由专家源码</a>
+<a href="offline.html"><small>10</small>离线专家权重</a>
+<a href="lab.html"><small>11</small>四卡端到端实操</a>
+<a href="coding.html"><small>12</small>手写离线 HiF4</a>
+<a href="design.html"><small>13</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>14</small>转换与加载</a>
+<a href="indexer.html"><small>15</small>Indexer 缓存</a>
+<a href="graph.html" aria-current="page"><small>16</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">工程扩展　 /　 16　 NPU 局部图</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#1-给离线运行代码打补丁">1. 给离线运行代码打补丁</a><a href="#2-在服务启动前打开开关">2. 在服务启动前打开开关</a><a href="#3-跟一次录图和重放">3. 跟一次录图和重放</a><a href="#4-检查确实生效并读懂速度">4. 检查确实生效，并读懂速度</a></details>
+<article><h1>把路由专家的两段 HiF4 投影录成 NPU 图</h1>
+<p>这份操作说明适用于已经跑通离线 HiF4 路由专家的 vLLM-Ascend 服务。每生成一个 token，路由可能选中不同的专家。只要设备、执行流、输入形状和权重形状相同，就可以把新数据拷入固定缓冲区，重放同一张投影图。gate/up（<code>w13</code>）和 down（<code>w2</code>）分别录图。路由、跨卡通信、Indexer 和主注意力在图外执行。<a href="weights.html">离线 HiF4 部署说明</a></p>
+<h2 id="1-给离线运行代码打补丁">1. 给离线运行代码打补丁</h2>
+<p>在容器中准备两个路径。<code>PROBE_REPO</code> 指向本仓库；<code>RUNTIME</code> 指向一份可编辑的、已经能加载离线权重的运行代码，其下应有 <code>vllm_ascend/quantization/hif4_routed_reference.py</code>。对首次接入的副本执行以下命令。已有 <code>_ProjectionGraph</code> 的部署直接看第二步。</p>
+<pre><code class="language-bash"><span class="nv">patch_file</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PROBE_REPO</span><span class="s2">/implementation/graph_hif4/local-projection.patch"</span>
+<span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNTIME</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>apply<span class="w"> </span>--check<span class="w"> </span><span class="s2">"</span><span class="nv">$patch_file</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$patch_file</span><span class="s2">"</span><span class="o">)</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$RUNTIME</span><span class="si">${</span><span class="nv">PYTHONPATH</span><span class="p">:+:</span><span class="nv">$PYTHONPATH</span><span class="si">}</span><span class="s2">"</span>
+</code></pre>
+<p>补丁修改 <code>grouped_linear()</code>。先根据路由分组得到每个专家收到的 token 数。走离线 HiF4 路径、位于 NPU、处于无梯度推理且本次所有专家都各自最多收到 4 个 token 时，非空分组使用局部图。只要有一个专家收到 5 个或更多，本次分组调用整体走 eager。这里的 4 指单个专家分到的 token 数，服务的并发请求数可以不同。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/graph_hif4/local-projection.patch" href="../implementation/graph_hif4/local-projection.patch">完整补丁</a></p>
+<figure><img src="../docs/visuals/figures/graph.svg" alt="一次分组投影何时可以重放？" /></figure>
+<h2 id="2-在服务启动前打开开关">2. 在服务启动前打开开关</h2>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">DSV41_HIF4_LOCAL_GRAPH</span><span class="o">=</span><span class="m">1</span>
+</code></pre>
+<p>沿用已跑通的离线服务启动命令。保持 <code>DSV41_HIF4_PACKED_DIR</code> 指向可读的离线权重目录，<code>--additional-config</code> 中的 <code>enable_dsv41_hif4_routed_w4a4</code> 为 <code>true</code>，并确认 worker 最终导入的是第一步打过补丁的运行代码。可以保留 <code>--enforce-eager</code>，因为这里由专家代码显式调用 <code>torch.npu.NPUGraph()</code>。局部图开关在 Python 模块导入时读取；做开关对照时分别启动服务，将该变量设为 <code>0</code> 或 <code>1</code>。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/serve.sh" href="../implementation/offline_hif4/serve.sh">离线启动脚本</a></p>
+<h2 id="3-跟一次录图和重放">3. 跟一次录图和重放</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>时机</th>
+<th>代码做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一次遇到某个形状</td>
+<td>分配固定的激活、权重码、尺度缓冲区，在专用 NPU 流上预热 3 次。进入 <code>with torch.npu.graph(...)</code>，依次录下输入激活的 HiF4 舍入、权重从 HiF4 展开到 BF16、线性投影。</td>
+</tr>
+<tr>
+<td>同形状再次出现</td>
+<td>将当前激活、当前专家的权重码和尺度拷入缓冲区，执行 <code>graph.replay()</code>，再把结果拷到当前专家对应的输出位置。</td>
+</tr>
+<tr>
+<td>从 gate/up 切到 down</td>
+<td>两段投影的权重形状不同，各自匹配对应的图。相同设备和流上的不同层、不同专家可以复用形状匹配的图。</td>
+</tr>
+</tbody>
+</table></div>
+<p>离线转换提前算好了权重的 HiF4 编码。每次重放仍然会展开本次专家的权重，再进行 BF16 乘法。因此图能省下逐项下发操作的开销，权重展开和数据拷贝仍有耗时。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/graph_hif4/local-projection.patch" href="../implementation/graph_hif4/local-projection.patch">录图与重放实现</a></p>
+<h2 id="4-检查确实生效并读懂速度">4. 检查确实生效，并读懂速度</h2>
+<p>先发一个会生成多个 token 的短请求，再在服务日志里查 <code>Captured offline HiF4 projection graph</code>。对这份 TP=1 的模型，日志中的权重码形状 <code>(4608, 2560)</code> 对应 gate/up，<code>(5120, 1152)</code> 对应 down。每个新图只打印一次捕获记录；日志行数不能用作重放次数。</p>
+<p>核对数值时，在空闲测试卡上使用服务的 Python 环境和同一份补丁运行下面的脚本。脚本使用进程可见的第 0 张 NPU，交替开关局部图，覆盖专家切换、空分组和超过 4 个 token 的回退。</p>
+<pre><code class="language-bash">python<span class="w"> </span><span class="s2">"</span><span class="nv">$PROBE_REPO</span><span class="s2">/implementation/graph_hif4/check_grouped.py"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"</span><span class="nv">$DSV41_HIF4_PACKED_DIR</span><span class="s2">"</span><span class="w"> </span>/tmp/hif4-grouped-times.json
+</code></pre>
+<p>Ascend 950DT 的既有记录中，120 次输出逐位一致，共捕获 8 张图。以下为分组投影函数同步计时的中位数。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/graph_hif4/check_grouped.py" href="../implementation/graph_hif4/check_grouped.py">校验脚本</a> · <a href="../implementation/graph_hif4/grouped-times.json">原始计时</a></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>投影</th>
+<th style="text-align:right">eager</th>
+<th style="text-align:right">局部图</th>
+<th style="text-align:right">加速比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gate/up</td>
+<td style="text-align:right">1.736 ms</td>
+<td style="text-align:right">1.416 ms</td>
+<td style="text-align:right">1.23×</td>
+</tr>
+<tr>
+<td>down</td>
+<td style="text-align:right">1.121 ms</td>
+<td style="text-align:right">0.864 ms</td>
+<td style="text-align:right">1.30×</td>
+</tr>
+</tbody>
+</table></div>
+<figure><img src="../docs/visuals/figures/graph-time.svg" alt="分组投影的同步计时中位数" /></figure>
+<p>要测整机收益，在同一份联合 HiF4 配方上只切换局部图开关，固定卡数、请求、并发和生成长度，两边都预热后再统计输出 token/s。分别记录所有卡的总输出吞吐和每请求速度。</p>
+</article>
+<footer><a href="indexer.html"><small>← 上一篇</small>Indexer 缓存</a><span></span></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#1-给离线运行代码打补丁">1. 给离线运行代码打补丁</a><a href="#2-在服务启动前打开开关">2. 在服务启动前打开开关</a><a href="#3-跟一次录图和重放">3. 跟一次录图和重放</a><a href="#4-检查确实生效并读懂速度">4. 检查确实生效，并读懂速度</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/graph_hif4/README.md" href="../implementation/graph_hif4/README.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+</body></html>

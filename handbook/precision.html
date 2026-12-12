@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从模型精度表读到一次 HiF4 穿刺 · 量化穿刺手册</title>
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<script defer src="reader.js"></script>
+</head>
+<body>
+<header><div>
+<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
+<a class="brand" href="index.html"><i></i>量化穿刺</a>
+<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
+<button id="find">搜索全书 <kbd>/</kbd></button>
+<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+<div class="layout">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html"><small>00</small>阅读路线</a>
+<strong>基础与数值</strong>
+<a href="intro.html"><small>01</small>从 token 到专家</a>
+<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
+<a href="precision.html" aria-current="page"><small>03</small>精度格式与论文</a>
+<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>05</small>建立原生对照</a>
+<a href="aisbench.html"><small>06</small>追踪一次判分</a>
+<a href="paired.html"><small>07</small>截断与成对补测</a>
+<a href="agent.html"><small>08</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>09</small>路由专家源码</a>
+<a href="offline.html"><small>10</small>离线专家权重</a>
+<a href="lab.html"><small>11</small>四卡端到端实操</a>
+<a href="coding.html"><small>12</small>手写离线 HiF4</a>
+<a href="design.html"><small>13</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>14</small>转换与加载</a>
+<a href="indexer.html"><small>15</small>Indexer 缓存</a>
+<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">基础与数值　 /　 03　 精度格式与论文</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#怎样解释这次比较">怎样解释这次比较</a><a href="#论文与交互算例">论文与交互算例</a><a href="#论文索引">论文索引</a></details>
+<article><h1>从模型精度表读到一次 HiF4 穿刺</h1>
+<blockquote>
+<p>本页的在线参考路径在投影时把 MXFP4 权重转为 HiF4。当前方案在离线阶段完成权重舍入，投影时展开为 BF16；两次输入激活仍实时舍入。<a href="offline.html">当前方案、容量和计时</a></p>
+</blockquote>
+<p>读 DeepSeek-V4.1-Flash-1017 的精度表时，先选一个模块，再沿数据流找它读取的权重、接收的激活以及保存的缓存。以路由专家为例，gate/up 读取当前 token 的隐藏状态，down 读取刚经过门控的中间结果。即使两次乘法用同一种格式，它们也要分别处理自己的输入。</p>
+<figure><img src="../docs/hif4/transformer-module-map.png" alt="Transformer 内 Attention、缓存和 FFN 模块的位置" /></figure>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>想弄清的问题</th>
+<th>从哪里开始</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一个 token 怎样经过 Attention 和 FFN？W、A、C 各描述什么？</td>
+<td><a href="../docs/hif4/transformer-module-map.png">模块位置图</a>可直接在 GitHub 查看。<a href="../docs/hif4/inference-precision-explained.html">交互精度表</a>可以点选模块，比较各方案。</td>
+</tr>
+<tr>
+<td>552B 为什么四卡装得下？原生和穿刺分别调用什么算子？</td>
+<td><a href="memory.html">四卡实践笔记</a>含容量换算、逐模块精度表、两次矩阵乘的软件入口和证据位置。<a href="../docs/hif4/four-card.html">交互图解</a>可以切换基准与穿刺。</td>
+</tr>
+<tr>
+<td>为什么同一个值换一组邻居，舍入结果就会变？</td>
+<td><a href="../docs/hif4/hif4-explained.html#format">HiF4 三级缩放教程</a>可调节 64 元素块的离群值。<a href="cpu.html">CPU 算例</a>把计算对应到仓库里的实现。</td>
+</tr>
+<tr>
+<td>舍入误差是否影响答题？</td>
+<td><a href="baseline.html">建立对照</a>说明比较条件，<a href="aisbench.html">AISBench 评测</a>说明怎样从回答追到得分。</td>
+</tr>
+</tbody>
+</table></div>
+<p>三个 HTML 均可在克隆仓库后用浏览器打开。精度表中的 A5、A6 是方案对照。本次四卡实验只切换路由专家的 w13、w2 权重及各自的输入激活，其余模块沿用原生配置。</p>
+<h2 id="怎样解释这次比较">怎样解释这次比较</h2>
+<p>两组都从已经量化的 MXFP4 专家权重出发。原生路径把打包权重及刻度送入分组乘法，激活使用 MXFP8。实验路径临时解码活跃专家的投影权重，把权重和激活分别按 HiF4 舍入，再用 BF16 张量做线性计算。因此任务得分回答的是“在这份 checkpoint 上切换专家数值路径会怎样”。要估计原生 HiF4 硬件的吞吐，还需要相应内核的实测。</p>
+<figure><img src="../docs/visuals/guide/contrast.svg" alt="同一份 MXFP4 专家权重在两套服务中的计算路径" /></figure>
+<p>四卡日志里 w13、w2 的命中记录用来确认分支执行。板卡快照和模型加载日志取自不同阶段。下方五篇论文的结果各自对应原文的模型与实验设置，交互教程中的手算输入用于解释公式。</p>
+<h2 id="论文与交互算例">论文与交互算例</h2>
+<p>将 <a href="../docs/hif4/hif4-explained.html">hif4-explained.html</a> 下载到本地，用浏览器打开。教程和三个算例可离线使用，点击原文页码时会打开 arXiv。</p>
+<ul>
+<li><strong>64 元素块</strong> · 调整一个离群值，观察三级刻度、4 位码值和重建误差。</li>
+<li><strong>分位数校准</strong> · 切换最大值与 P90，检查通道缩放以及 W4A4 点积误差。</li>
+<li><strong>双路 GEMM</strong> · 将离群通道切换为高精度，观察两路点积如何合并。</li>
+</ul>
+<figure><img src="../docs/visuals/guide/blocks.svg" alt="64 元素块逐层细分为 8 元素组和 4 元素组" /></figure>
+<p>第一次读论文，可以从一个可核对的问题切入。例如“若一个元素突然变大，哪些邻居的格距可能改变？”先在 64 元素块算例里只改一个峰值，记录它所在的 4 元素组、8 元素组和整块的刻度。再打开推理论文图 5 和附录 D，把三个观察值对应到公式。某一级刻度可能仍落在原来的格点，改变输入后也要实际检查。读实验表时则另记模型、量化范围、基准和指标，才能判断某个得分能否用于自己的比较。</p>
+<h2 id="论文索引">论文索引</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>建议顺序</th>
+<th>论文与版本</th>
+<th>重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数值格式与 LLM 推理</td>
+<td><a href="https://arxiv.org/abs/2602.12635v1">Unleashing Low-Bit Inference on Ascend NPUs</a></td>
+<td>图 5 和附录 D 讲三级缩放。表 3、4、7、8 对照线性层、KV cache 和 attention 量化。</td>
+</tr>
+<tr>
+<td>LLM 校准</td>
+<td><a href="https://arxiv.org/abs/2610.41112v2">Calibration of Large Model Quantization based on HiFloat4 Format</a></td>
+<td>图 2 和算法 1–3 讲 HiGPTQ、HiAutoRound、HiFlatQuant。</td>
+</tr>
+<tr>
+<td>Ascend 预训练</td>
+<td><a href="https://arxiv.org/abs/2604.08826v2">HiFloat4 Format for Language Model Pre-training on Ascend NPUs</a></td>
+<td>图 2 拆解三个 GEMM，图 4 展示稳定化消融。实验在 Ascend 910B3 上模拟 FP4 输入。</td>
+</tr>
+<tr>
+<td>Wan2.2 分位数路线</td>
+<td><a href="https://arxiv.org/abs/2605.26628v1">Tail-Aware HiFloat4</a></td>
+<td>算法 1 和表 III 讲逐通道分位数校准与生成质量。</td>
+</tr>
+<tr>
+<td>Wan2.2 双路路线</td>
+<td><a href="https://arxiv.org/abs/2606.29337v1">W4A4 Quantization for Inference on Wan2.2-I2V-A14B</a></td>
+<td>式 5 和表 I 讲 SmoothQuant 折叠、MixQ 式通道拆分与 VBench I2V 评测。</td>
+</tr>
+</tbody>
+</table></div>
+<p>教程沿用以上论文版本的公式和图表编号。手算与交互算例使用教学输入，实验数据来自对应论文。</p>
+</article>
+<footer><a href="cpu.html"><small>← 上一篇</small>在 CPU 上验算舍入</a><a href="memory.html"><small>下一篇 →</small>四卡容量与精度</a></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#怎样解释这次比较">怎样解释这次比较</a><a href="#论文与交互算例">论文与交互算例</a><a href="#论文索引">论文索引</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/docs/hif4/README.md" href="../docs/hif4/README.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+</body></html>

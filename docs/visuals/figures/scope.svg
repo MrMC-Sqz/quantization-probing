@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" role="img" aria-labelledby="title"><title id="title">路由专家与 Indexer 分别改了哪里？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="380" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">路由专家与 Indexer 分别改了哪里？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">DeepSeek-V4.1  /  Quantization Scope</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="74" width="240" height="280" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="144.0" y="102.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">Decoder Layer</text>
+<rect x="307" y="74" width="629" height="120" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="621.5" y="102.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">联合实验额外修改 Indexer 的打分输入</text>
+<rect x="307" y="213" width="629" height="141" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="621.5" y="241.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">离线专家实验修改两次投影</text>
+<rect x="61.0" y="119.0" width="166" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="144" y="144.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">输入向量</text>
+<polyline points="144 157 144 179" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="61.0" y="179.0" width="166" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="144" y="204.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">稀疏注意力</text>
+<polyline points="144 217 144 239" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="61.0" y="239.0" width="166" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="144" y="264.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">MoE</text>
+<polyline points="144 277 144 299" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="61.0" y="299.0" width="166" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="144" y="324.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">输出向量</text>
+<polyline points="227 198 284 198 284 144 307 144" stroke="#7355ae" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#aux)" stroke-dasharray="5 4"/>
+<polyline points="227 258 284 258 284 278 307 278" stroke="#7355ae" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#aux)" stroke-dasharray="5 4"/>
+<rect x="326.0" y="122.0" width="181.66666666666666" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="416.8333333333333" y="147.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">HiF4 Q / K</text>
+<polyline points="507.66666666666663 141 530.6666666666666 141" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="530.6666666666666" y="122.0" width="181.66666666666666" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="621.5" y="147.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">选择历史位置</text>
+<polyline points="712.3333333333333 141 735.3333333333333 141" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="735.3333333333333" y="122.0" width="181.66666666666666" height="38" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="826.1666666666666" y="147.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">主注意力沿用原配置</text>
+<rect x="326.0" y="259.0" width="175.66666666666666" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="413.8333333333333" y="284.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">w13  ·  gate / up</text>
+<polyline points="501.66666666666663 278 533.6666666666666 278" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="533.6666666666666" y="259.0" width="175.66666666666666" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="621.5" y="284.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">门控</text>
+<polyline points="709.3333333333333 278 741.3333333333333 278" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="741.3333333333333" y="259.0" width="175.66666666666666" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="829.1666666666666" y="284.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">w2  ·  down</text>
+<text x="621" y="334.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">每次投影都实时舍入激活，并将命中专家的 HiF4 权重展开为 BF16</text>
+</svg>

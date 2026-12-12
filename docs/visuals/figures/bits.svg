@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="383" viewBox="0 0 960 383" role="img" aria-labelledby="title"><title id="title">一个 64 元素块怎样还原前两个权重？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="383" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">一个 64 元素块怎样还原前两个权重？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">HiF4  /  Bit Layout</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="74" width="390" height="206" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="219.0" y="102.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">32 B 编码  ·  首字节 0x27</text>
+<rect x="436" y="74" width="500" height="206" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="686.0" y="102.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">4 B 尺度字  ·  0x000101BF</text>
+<rect x="51" y="133" width="39" height="42" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="70.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">0</text>
+<rect x="93" y="133" width="39" height="42" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="112.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">0</text>
+<rect x="135" y="133" width="39" height="42" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="154.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">1</text>
+<rect x="177" y="133" width="39" height="42" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="196.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">0</text>
+<rect x="219" y="133" width="39" height="42" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="238.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">0</text>
+<rect x="261" y="133" width="39" height="42" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="280.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">1</text>
+<rect x="303" y="133" width="39" height="42" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="322.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">1</text>
+<rect x="345" y="133" width="39" height="42" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="364.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">1</text>
+<text x="134" y="206.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">高 4 位  ·  j = 1</text>
+<text x="302" y="206.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">低 4 位  ·  j = 0</text>
+<rect x="69.0" y="227.0" width="130" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="134" y="252.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">幅值 2</text>
+<rect x="237.0" y="227.0" width="130" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="302" y="252.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">幅值 7</text>
+<rect x="456.0" y="133.0" width="230" height="42" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="571.0" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">16 个四元组标志</text>
+<text x="571.0" y="201.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">bit 31 – 16</text>
+<rect x="686.0" y="133.0" width="115" height="42" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="743.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">八元组标志</text>
+<text x="743.5" y="201.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">bit 15 – 8</text>
+<rect x="801.0" y="133.0" width="115" height="42" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="858.5" y="159.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">E6M2</text>
+<text x="858.5" y="201.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">bit 7 – 0</text>
+<text x="686" y="247.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">首组两个标志均为 1，格距 = 0.875 × 4 / 4</text>
+<polyline points="219 280 219 311" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<polyline points="687 280 687 311" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="51.0" y="311.0" width="804" height="46" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="453" y="340.8" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">BF16     [ 0 ]   7 × 0.875 = 6.125                         [ 1 ]   2 × 0.875 = 1.75</text>
+</svg>

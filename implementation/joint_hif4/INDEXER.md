@@ -2,6 +2,8 @@
 
 Indexer 为每个查询挑选可见的历史位置。本次穿刺将参与打分的 Q 和缓存中的 K 从 MXFP4 切换到 HiF4。Indexer 投影、CSA 和 SWA 主注意力缓存继续使用原生配置。与离线路由专家 W4A4 同时开启时，GPQA 测得的是两处量化的联合影响。
 
+![Indexer 如何选择可见的历史位置？](../../docs/visuals/figures/indexer.svg)
+
 | 入口 | 数据流 |
 | --- | --- |
 | `quantize_query` | 在 RoPE 后对 Q 做 HiF4 舍入，得到用 BF16 承载的 HiF4 可表示值。 |

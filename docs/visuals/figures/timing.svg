@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="457" viewBox="0 0 960 457" role="img" aria-labelledby="title"><title id="title">单专家回放的耗时中位数</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="457" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">单专家回放的耗时中位数</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Ascend 950DT  /  20 Runs</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="299" y="77" width="18" height="18" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="328" y="91.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">在线转换</text>
+<rect x="549" y="77" width="18" height="18" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="578" y="91.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">离线编码</text>
+<text x="115" y="151.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">层 2 · 专家 0  /  权重</text>
+<rect x="227" y="123" width="346.96999999999997" height="21" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="582.97" y="138.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">4.420</text>
+<rect x="227" y="149" width="64.213" height="21" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="300.21299999999997" y="164.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">0.818</text>
+<text x="115" y="223.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">层 39 · 专家 383  /  权重</text>
+<rect x="227" y="195" width="400.193" height="21" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="636.193" y="210.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">5.098</text>
+<rect x="227" y="221" width="64.2915" height="21" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="300.2915" y="236.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">0.819</text>
+<text x="115" y="295.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">层 2 · 专家 0  /  整体</text>
+<rect x="227" y="267" width="403.09749999999997" height="21" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="639.0975" y="282.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">5.135</text>
+<rect x="227" y="293" width="117.43599999999999" height="21" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="353.436" y="308.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">1.496</text>
+<text x="115" y="367.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">层 39 · 专家 383  /  整体</text>
+<rect x="227" y="339" width="597.071" height="21" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="833.071" y="354.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">7.606</text>
+<rect x="227" y="365" width="365.5745" height="21" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="601.5745" y="380.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">4.657</text>
+<polyline points="227 112 227 407 855 407" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<text x="227" y="432.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">0</text>
+<text x="384" y="432.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">2</text>
+<text x="541" y="432.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">4</text>
+<text x="698" y="432.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">6</text>
+<text x="855" y="432.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">8</text>
+<text x="906" y="432.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">ms</text>
+</svg>

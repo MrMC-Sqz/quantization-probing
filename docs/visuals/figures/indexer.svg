@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="371" viewBox="0 0 960 371" role="img" aria-labelledby="title"><title id="title">Indexer 如何选择可见的历史位置？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="371" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">Indexer 如何选择可见的历史位置？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Sparse Attention  /  Indexer</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="74" width="912" height="135" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="480.0" y="102.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">查询与键沿两条路径进入评分</text>
+<rect x="46.0" y="118.0" width="248.0" height="38" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="170.0" y="143.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">Q  ·  RoPE</text>
+<polyline points="294.0 137 356.0 137" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="356.0" y="118.0" width="248.0" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="480.0" y="143.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">HiF4 舍入</text>
+<polyline points="604.0 137 666.0 137" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="666.0" y="118.0" width="248.0" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="790.0" y="143.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">BF16 承载 Q</text>
+<rect x="46.0" y="166.0" width="248.0" height="38" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="170.0" y="191.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">K  ·  归一化与 RoPE</text>
+<polyline points="294.0 185 356.0 185" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="356.0" y="166.0" width="248.0" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="480.0" y="191.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">分页写入 HiF4</text>
+<polyline points="604.0 185 666.0 185" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="666.0" y="166.0" width="248.0" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="790.0" y="191.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">按页表读出并展开 K</text>
+<rect x="24" y="232" width="420" height="116" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="234.0" y="260.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">每个 128 维 K 的缓存布局</text>
+<rect x="54" y="282" width="320" height="39" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<rect x="374" y="282" width="40" height="39" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="214" y="307.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">64 B 元素码</text>
+<text x="394" y="306.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">8 B</text>
+<text x="235" y="338.76" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" fill="#16161b">黄色段保存尺度元数据</text>
+<polyline points="914 137 925 137 925 279 900 279" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<polyline points="790 204 790 260" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="492.0" y="260.0" width="408" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="696" y="285.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">打分并应用可见范围与候选块限制</text>
+<polyline points="696 298 696 315" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="492.0" y="315.0" width="408" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="696" y="340.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">按时间顺序返回选中的逻辑位置</text>
+</svg>

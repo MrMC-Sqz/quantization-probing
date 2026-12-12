@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="326" viewBox="0 0 960 326" role="img" aria-labelledby="title"><title id="title">只改变 down 的输入，点积移动多少？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="326" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">只改变 down 的输入，点积移动多少？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Controlled Experiment  /  CPU</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="74" width="912" height="229" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="480.0" y="102.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">教学输入仅前两项非零，两条路径共用同一行权重</text>
+<text x="109" y="155.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">原输入</text>
+<rect x="196.0" y="130.0" width="144.66666666666666" height="38" rx="5" fill="#fff" stroke="#66656a"/>
+<text x="268.3333333333333" y="155.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">[7, 1.5]</text>
+<polyline points="340.66666666666663 149 382.66666666666663 149" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="382.66666666666663" y="130.0" width="144.66666666666666" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="454.99999999999994" y="155.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">×  [6, 1.5]ᵀ</text>
+<polyline points="527.3333333333333 149 569.3333333333333 149" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="569.3333333333333" y="130.0" width="144.66666666666666" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="641.6666666666666" y="155.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">44.25</text>
+<text x="109" y="228.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">HiF4 舍入</text>
+<rect x="196.0" y="203.0" width="144.66666666666666" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="268.3333333333333" y="228.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">[7, 2]</text>
+<polyline points="340.66666666666663 222 382.66666666666663 222" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="382.66666666666663" y="203.0" width="144.66666666666666" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="454.99999999999994" y="228.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">×  [6, 1.5]ᵀ</text>
+<polyline points="527.3333333333333 222 569.3333333333333 222" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="569.3333333333333" y="203.0" width="144.66666666666666" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="641.6666666666666" y="228.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">45.00</text>
+<polyline points="714 149 813 149 813 166" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<polyline points="714 222 813 222 813 204" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="743.0" y="166.0" width="140" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="813" y="191.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">Δ = +0.75</text>
+<text x="480" y="282.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">第一项始终贡献 42，第二项从 1.5 × 1.5 变为 2 × 1.5</text>
+</svg>

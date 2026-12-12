@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="313" viewBox="0 0 960 313" role="img" aria-labelledby="title"><title id="title">分组投影的同步计时中位数</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="313" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">分组投影的同步计时中位数</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Ascend 950DT  /  Local Graph</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="299" y="77" width="18" height="18" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="328" y="91.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">eager</text>
+<rect x="549" y="77" width="18" height="18" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="578" y="91.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">局部图</text>
+<text x="115" y="151.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">gate / up</text>
+<rect x="227" y="123" width="545.104" height="21" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="781.104" y="138.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">1.736</text>
+<rect x="227" y="149" width="444.62399999999997" height="21" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="680.624" y="164.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">1.416</text>
+<text x="115" y="223.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">down</text>
+<rect x="227" y="195" width="351.99399999999997" height="21" rx="2" fill="#e2dcff" stroke="#66656a"/>
+<text x="587.9939999999999" y="210.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">1.121</text>
+<rect x="227" y="221" width="271.296" height="21" rx="2" fill="#ffcaca" stroke="#66656a"/>
+<text x="507.296" y="236.44" text-anchor="start" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">0.864</text>
+<polyline points="227 112 227 263 855 263" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<text x="227" y="288.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">0</text>
+<text x="384" y="288.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">0.5</text>
+<text x="541" y="288.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">1</text>
+<text x="698" y="288.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">1.5</text>
+<text x="855" y="288.1" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" fill="#16161b">2</text>
+<text x="906" y="288.44" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" fill="#16161b">ms</text>
+</svg>

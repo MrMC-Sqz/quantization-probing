@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="326" viewBox="0 0 960 326" role="img" aria-labelledby="title"><title id="title">启动脚本怎样选中离线专家？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="326" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">启动脚本怎样选中离线专家？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">vLLM  /  Runtime Configuration</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<rect x="24" y="75" width="912" height="226" rx="12" fill="#fff" stroke="#16161b" stroke-dasharray="7 5"/>
+<text x="480.0" y="103.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">练习中由 env.sh 提供路径，内层脚本启动服务</text>
+<rect x="49.5" y="127.0" width="411" height="38" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="255" y="152.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">PYTHONPATH</text>
+<polyline points="461 146 550 146" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="550.0" y="127.0" width="360" height="38" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="730" y="152.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">导入完整且已打补丁的插件</text>
+<rect x="49.5" y="186.0" width="411" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="255" y="211.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">enable_dsv41_hif4_routed_w4a4 = true</text>
+<polyline points="461 205 550 205" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="550.0" y="186.0" width="360" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="730" y="211.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">选用 HiF4 路由专家方法</text>
+<rect x="49.5" y="245.0" width="411" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="255" y="270.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">DSV41_HIF4_PACKED_DIR = /packed</text>
+<polyline points="461 264 550 264" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="550.0" y="245.0" width="360" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="730" y="270.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">加载时安装离线权重</text>
+</svg>

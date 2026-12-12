@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="287" viewBox="0 0 960 287" role="img" aria-labelledby="title"><title id="title">在线参考怎样分两步迁移到离线实现？</title><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#16161b"/></marker>
+<marker id="aux" markerWidth="7" markerHeight="7" refX="6.6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7355ae"/></marker>
+</defs><rect width="960" height="287" fill="white"/>
+<text x="24" y="37.48" text-anchor="start" font-family="SimSun, Songti SC, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" fill="#16161b">在线参考怎样分两步迁移到离线实现？</text>
+<text x="936" y="36.8" text-anchor="end" font-family="Times New Roman, serif, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" fill="#16161b">Implementation  /  Migration</text>
+<polyline points="24 53 936 53" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round"/>
+<text x="102" y="130.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">在线参考</text>
+<rect x="195.0" y="105.0" width="208.66666666666666" height="38" rx="5" fill="#f6f6f8" stroke="#66656a"/>
+<text x="299.3333333333333" y="130.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">原始 MXFP4</text>
+<polyline points="403.66666666666663 124 452.66666666666663 124" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="452.6666666666667" y="105.0" width="208.66666666666666" height="38" rx="5" fill="#ffdbc4" stroke="#66656a"/>
+<text x="557.0" y="130.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">前向时解码并舍入</text>
+<polyline points="661.3333333333333 124 710.3333333333333 124" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="710.3333333333333" y="105.0" width="208.66666666666666" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="814.6666666666666" y="130.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">BF16 权重</text>
+<text x="102" y="220.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">离线实现</text>
+<rect x="195.0" y="195.0" width="208.66666666666666" height="38" rx="5" fill="#ffcaca" stroke="#66656a"/>
+<text x="299.3333333333333" y="220.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">提前转换为 HiF4</text>
+<polyline points="403.66666666666663 214 452.66666666666663 214" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="452.6666666666667" y="195.0" width="208.66666666666666" height="38" rx="5" fill="#e2dcff" stroke="#66656a"/>
+<text x="557.0" y="220.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">前向时按槽位展开</text>
+<polyline points="661.3333333333333 214 710.3333333333333 214" stroke="#16161b" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="710.3333333333333" y="195.0" width="208.66666666666666" height="38" rx="5" fill="#fff1c6" stroke="#66656a"/>
+<text x="814.6666666666666" y="220.12" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="18" fill="#16161b">BF16 权重</text>
+<polyline points="815 143 815 195" stroke="#7355ae" stroke-width="1.55" fill="none" stroke-linejoin="round" marker-end="url(#aux)" stroke-dasharray="5 4"/>
+<text x="466" y="265.78" text-anchor="middle" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="17" fill="#16161b">固定同一专家与输入，逐值核对展开权重和两次投影输出</text>
+</svg>

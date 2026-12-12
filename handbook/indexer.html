@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSeek V4.1 Indexer 的 Q 与 K 缓存量化 · 量化穿刺手册</title>
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<script defer src="reader.js"></script>
+</head>
+<body>
+<header><div>
+<button id="menu" aria-label="章节目录" aria-expanded="false">☰</button>
+<a class="brand" href="index.html"><i></i>量化穿刺</a>
+<span class="edition">DeepSeek-V4.1 &nbsp; / &nbsp; HiF4</span>
+<button id="find">搜索全书 <kbd>/</kbd></button>
+<a href="../docs/visuals/figure-atlas.html">图集 ↗</a>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+<div class="layout">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html"><small>00</small>阅读路线</a>
+<strong>基础与数值</strong>
+<a href="intro.html"><small>01</small>从 token 到专家</a>
+<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>03</small>精度格式与论文</a>
+<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>05</small>建立原生对照</a>
+<a href="aisbench.html"><small>06</small>追踪一次判分</a>
+<a href="paired.html"><small>07</small>截断与成对补测</a>
+<a href="agent.html"><small>08</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>09</small>路由专家源码</a>
+<a href="offline.html"><small>10</small>离线专家权重</a>
+<a href="lab.html"><small>11</small>四卡端到端实操</a>
+<a href="coding.html"><small>12</small>手写离线 HiF4</a>
+<a href="design.html"><small>13</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>14</small>转换与加载</a>
+<a href="indexer.html" aria-current="page"><small>15</small>Indexer 缓存</a>
+<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">工程扩展　 /　 15　 Indexer 缓存</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#接入-vllm-ascend">接入 vLLM-Ascend</a><a href="#验证">验证</a></details>
+<article><h1>DeepSeek V4.1 Indexer 的 Q 与 K 缓存量化</h1>
+<p>Indexer 为每个查询挑选可见的历史位置。本次穿刺将参与打分的 Q 和缓存中的 K 从 MXFP4 切换到 HiF4。Indexer 投影、CSA 和 SWA 主注意力缓存继续使用原生配置。与离线路由专家 W4A4 同时开启时，GPQA 测得的是两处量化的联合影响。</p>
+<figure><img src="../docs/visuals/figures/indexer.svg" alt="Indexer 如何选择可见的历史位置？" /></figure>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>入口</th>
+<th>数据流</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quantize_query</code></td>
+<td>在 RoPE 后对 Q 做 HiF4 舍入，得到用 BF16 承载的 HiF4 可表示值。</td>
+</tr>
+<tr>
+<td><code>write_keys</code></td>
+<td>K 经过归一化和 RoPE，再按页号、槽位写入缓存。每个 128 维 K 占 64 字节元素码和 8 字节尺度元数据，无效槽位跳过写入。</td>
+</tr>
+<tr>
+<td><code>read_keys</code>、<code>select</code></td>
+<td>按请求的页表取回 K，复用离线 HiF4 解码器展开为 BF16。按原有可见范围和候选块筛选位置，将选中的逻辑位置按时间顺序交给稀疏注意力。</td>
+</tr>
+</tbody>
+</table></div>
+<p><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/indexer_hif4.py" href="../implementation/joint_hif4/indexer_hif4.py">实现源码</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/integration.patch" href="../implementation/joint_hif4/integration.patch">vLLM-Ascend 接入补丁</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py" href="../implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py">共用的 HiF4 解码器</a></p>
+<h2 id="接入-vllm-ascend">接入 vLLM-Ascend</h2>
+<p>从已接入<a href="weights.html">离线专家实现</a>的 A5 运行源码开始，本次对应的上游版本为 <code>c12397a08</code>。将下面两个路径替换成本机的绝对路径，再执行命令。</p>
+<pre><code class="language-bash"><span class="nv">PROBE_REPO</span><span class="o">=</span>/path/to/quantization-probing
+<span class="nv">ASCEND_SRC</span><span class="o">=</span>/path/to/vllm-ascend
+<span class="nv">INDEXER_DIR</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PROBE_REPO</span><span class="s2">/implementation/joint_hif4"</span>
+
+git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$ASCEND_SRC</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>--check<span class="w"> </span><span class="s2">"</span><span class="nv">$INDEXER_DIR</span><span class="s2">/integration.patch"</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">    </span>git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$ASCEND_SRC</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$INDEXER_DIR</span><span class="s2">/integration.patch"</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">    </span>cp<span class="w"> </span><span class="s2">"</span><span class="nv">$INDEXER_DIR</span><span class="s2">/indexer_hif4.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ASCEND_SRC</span><span class="s2">/vllm_ascend/models/deepseek_v41/indexer_hif4.py"</span>
+</code></pre>
+<p>给新启动的服务设置 <code>PYTHONPATH=&quot;$ASCEND_SRC:$PYTHONPATH&quot;</code> 和 <code>DSV41_HIF4_INDEXER=1</code>。该开关控制 Indexer 的 Q 舍入、K 缓存布局和读取路径。原生组使用 <code>DSV41_HIF4_INDEXER=0</code>。两组需各自创建缓存。路由专家的开关和离线权重目录见上述离线专家说明。</p>
+<h2 id="验证">验证</h2>
+<p>在已配置好 vLLM、torch_npu、Triton 和配套 A5 算子的 NPU 环境中运行。两个脚本直接调用待测函数。</p>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$ASCEND_SRC</span><span class="s2">:</span><span class="nv">$PYTHONPATH</span><span class="s2">"</span>
+python<span class="w"> </span><span class="s2">"</span><span class="nv">$INDEXER_DIR</span><span class="s2">/check_indexer.py"</span>
+python<span class="w"> </span><span class="s2">"</span><span class="nv">$INDEXER_DIR</span><span class="s2">/check_native_scores.py"</span>
+</code></pre>
+<ul>
+<li><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/check_indexer.py" href="../implementation/joint_hif4/check_indexer.py">HiF4 数值与缓存校验</a> 以 BF16 参考实现核对 Q 和解码后的 K，覆盖分页读写、无效槽位、同批多个请求、候选块及因果掩码。</li>
+<li><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/check_native_scores.py" href="../implementation/joint_hif4/check_native_scores.py">原生评分对照</a> 对两条评分路径输入相同的、MXFP4 可精确表示的 Q/K。已记录的单卡样例中，原生算子返回的 512 个分数逐个相同，选中位置也相同。这个检查验证评分逻辑。模型精度变化由 GPQA 配对评测衡量。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/validation.txt" href="../implementation/joint_hif4/validation.txt">验证记录</a></li>
+</ul>
+</article>
+<footer><a href="weights.html"><small>← 上一篇</small>转换与加载</a><a href="graph.html"><small>下一篇 →</small>NPU 局部图</a></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#接入-vllm-ascend">接入 vLLM-Ascend</a><a href="#验证">验证</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/INDEXER.md" href="../implementation/joint_hif4/INDEXER.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+</body></html>
