@@ -78,7 +78,7 @@
 </table></div>
 <p>两组从同一份发布权重开始。这里量到的变化包含“已经用 MXFP4 存过的数，再改用 HiF4”这一步。Router、共享专家、Attention 和缓存用两组共有的配置。原表中 Indexer Proj 对应哪个具体投影，仍待确认。</p>
 <h2 id="从启动命令认出原生和-hif4">从启动命令认出原生和 HiF4</h2>
-<p>在 <code>--additional-config</code> 里找 <code>enable_dsv41_hif4_routed_w4a4</code>。它默认是 false，框架为路由专家选择原生 W4A8 方法。设为 true 后，符合条件的 DeepSeek V4.1 路由专家会改用 <code>HiF4RoutedReference</code>。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch#L9" href="../implementation/routing.patch#L9">开关定义</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch#L19-L33" href="../implementation/routing.patch#L19-L33">选择专家方法的代码</a></p>
+<p>在 <code>--additional-config</code> 里找 <code>enable_dsv41_hif4_routed_w4a4</code>。它默认是 false，框架为路由专家选择原生 W4A8 方法。设为 true 后，符合条件的 DeepSeek V4.1 路由专家会改用 <code>HiF4RoutedReference</code>。<a data-source="implementation/routing.patch" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch#L9" href="../implementation/routing.patch#L9">开关定义</a> · <a data-source="implementation/routing.patch" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch#L19-L33" href="../implementation/routing.patch#L19-L33">选择专家方法的代码</a></p>
 <p>看完配置，再发一条短请求。在完整 HiF4 组的四个 worker 日志里分别找 <code>reference projection w13</code> 和 <code>reference projection w2</code>。配置告诉你<strong>打算启用什么</strong>，日志中的首次命中告诉你<strong>这个 worker 在该服务进程生命周期里走过这段代码</strong>。实现使用 <code>info_once</code>，同一条日志可以只出现一次；要追到某个请求，需要能与该请求关联的记录。要检查数值，再看<a href="source.html">单专家回放</a>。</p>
 <figure><img src="../docs/visuals/guide/flags.svg" alt="服务别名相同，启动配置和运行日志分别说明什么" /></figure>
 <p><strong>怎样检验两组是否可比？</strong> 假设成绩单上只写着“dsv41：80 分”。先给成绩补上模型权重版本、服务启动命令、题集版本和生成预算。如果一边允许生成 16K token、另一边允许 32K，即使两组开关都符合计划，分差里仍混有答题长度的影响。</p>
@@ -93,7 +93,7 @@ bash<span class="w"> </span>serve_routed_hif4.sh
 <p>原生组的命令保存在实验目录的 <code>baseline/serve-command.sh</code>。基础提交为 <code>c12397a088f7e63ed9defae66ac98faffee88b81</code>，另有实验补丁。两组都用四卡 DP=4、TP=1、专家并行、eager 和量化入口 <code>deepseek_v4_fp8</code>。首轮上下文上限 32768，输出上限 16384。两组均关闭 fused MC2、FlashComm1，使用 combine_quant_mode=4、seed=1024，以及相同的 tokenizer 和 reasoning parser。</p>
 <p>这次部署把两张 Engram 大表放在主机共享内存，使用 256 GiB 容器共享内存成功加载。如果换容器后模型起不来，分别检查容器共享内存、可见设备和卡上空闲显存。随结果保存两组启动命令、权重版本、代码版本及补丁、软件包版本和数据校验值。</p>
 </details>
-<p>如果以后只想改 <strong>down 的输入激活</strong>，就只圈第二行里的“门控后的新输入”。两次乘法共用同一个舍入函数，直接改公共函数会同时改到第一行。在源码中先找到传入 <code>w2</code> 的调用处，再决定改在哪里。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L34-L43" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L34-L43">两次投影的调用处</a></p>
+<p>如果以后只想改 <strong>down 的输入激活</strong>，就只圈第二行里的“门控后的新输入”。两次乘法共用同一个舍入函数，直接改公共函数会同时改到第一行。在源码中先找到传入 <code>w2</code> 的调用处，再决定改在哪里。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L34-L43" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L34-L43">两次投影的调用处</a></p>
 <p>认清服务以后，就可以<a href="aisbench.html">给它发第一道题</a>。</p>
 </article>
 <footer><a href="memory.html"><small>← 上一篇</small>四卡容量与精度</a><a href="aisbench.html"><small>下一篇 →</small>追踪一次判分</a></footer>
@@ -104,4 +104,13 @@ bash<span class="w"> </span>serve_routed_hif4.sh
 </div>
 <dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
 <dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+<dialog id="source" aria-labelledby="filename">
+<div class="source-head"><strong id="filename"></strong>
+<a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
+<div id="filepath"></div>
+<div class="source-tools"><span id="lines"></span>
+<button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
+<div id="listing" tabindex="0" aria-label="源代码"></div>
+</dialog>
 </body></html>

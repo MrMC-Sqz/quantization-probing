@@ -84,7 +84,7 @@
 <figure><img src="../docs/visuals/guide/hosts.svg" alt="DeepSWE 的模型服务与任务容器分工" /></figure>
 <details>
 <summary>运行 BFCL 小样本时展开</summary>
-<p>在本仓库根目录先执行 <code>export BFCL_CONFIG_DIR=&quot;$PWD/configs&quot;</code>。将 <code>AISBENCH_SRC</code> 指向 AISBench 源码，<code>BFCL_AISBENCH_BIN</code> 指向装有 BFCL 依赖的 ais_bench 可执行文件，<code>BFCL_OUT</code> 指向新的绝对输出路径。这份配置设了 <code>returns_tool_calls=False</code>，从回复文本中解析函数调用。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/configs/models/bfcl_prompt_chat.py" href="../configs/models/bfcl_prompt_chat.py">模型配置</a></p>
+<p>在本仓库根目录先执行 <code>export BFCL_CONFIG_DIR=&quot;$PWD/configs&quot;</code>。将 <code>AISBENCH_SRC</code> 指向 AISBench 源码，<code>BFCL_AISBENCH_BIN</code> 指向装有 BFCL 依赖的 ais_bench 可执行文件，<code>BFCL_OUT</code> 指向新的绝对输出路径。这份配置设了 <code>returns_tool_calls=False</code>，从回复文本中解析函数调用。<a data-source="configs/models/bfcl_prompt_chat.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/configs/models/bfcl_prompt_chat.py" href="../configs/models/bfcl_prompt_chat.py">模型配置</a></p>
 <pre><code class="language-bash"><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$AISBENCH_SRC</span><span class="s2">"</span>
 <span class="s2">"</span><span class="nv">$BFCL_AISBENCH_BIN</span><span class="s2">"</span><span class="w"> </span>--config-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$BFCL_CONFIG_DIR</span><span class="s2">"</span><span class="w"> </span>--models<span class="w"> </span>bfcl_prompt_chat<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--datasets<span class="w"> </span>BFCL_gen_simple<span class="w"> </span>--host-ip<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--host-port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--model-name<span class="w"> </span>dsv41<span class="w"> </span><span class="se">\</span>
@@ -103,4 +103,13 @@
 </div>
 <dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
 <dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+<dialog id="source" aria-labelledby="filename">
+<div class="source-head"><strong id="filename"></strong>
+<a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
+<div id="filepath"></div>
+<div class="source-tools"><span id="lines"></span>
+<button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
+<div id="listing" tabindex="0" aria-label="源代码"></div>
+</dialog>
 </body></html>

@@ -84,11 +84,11 @@
 <p>在已安装 PyTorch 的环境中，从仓库根目录运行：</p>
 <pre><code class="language-bash"><span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>examples/one_projection.py
 </code></pre>
-<p>读取“参考”和“仅 A”两行，应分别得到 44.25 和 45.0。如果读到 45.5，查一下选择的是哪一列开关；如果读到 46.5，说明两侧都做了舍入。打开示例中的循环，沿着 <code>quantize_weight=qw</code> 和 <code>quantize_activation=qa</code> 跟到实现，指出哪一个条件控制激活，哪一个条件控制权重。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">示例入口</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L20-L33" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L20-L33">expert_linear 的两个开关</a></p>
+<p>读取“参考”和“仅 A”两行，应分别得到 44.25 和 45.0。如果读到 45.5，查一下选择的是哪一列开关；如果读到 46.5，说明两侧都做了舍入。打开示例中的循环，沿着 <code>quantize_weight=qw</code> 和 <code>quantize_activation=qa</code> 跟到实现，指出哪一个条件控制激活，哪一个条件控制权重。<a data-source="examples/one_projection.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">示例入口</a> · <a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L20-L33" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L20-L33">expert_linear 的两个开关</a></p>
 <h2 id="从单次乘法迁移到真实调用链">从单次乘法迁移到真实调用链</h2>
 <p>先选清要比较的两条路径。例如，以<strong>完整 HiF4 参考路径</strong>为基础，比较 w2 的输入“保留门控后的 BF16 值”和“再做 HiF4 舍入”。两个实验臂都保持 w13 的权重与激活舍入、门控实现、路由系数以及 w2 权重舍入相同。这和上面的纸笔题共用同一种控制变量方法；实际权重、输入与参考点都变了，0.75 不能沿用为预期结果。</p>
 <figure><img src="../docs/visuals/guide/stack.svg" alt="从模型模块跟到投影方法、共享函数和线性算子" /></figure>
-<p>读代码时注意两层调用。上层 <code>apply_gmm1</code> 和 <code>apply_gmm2</code> 分别携带键 <code>w13</code> 和 <code>w2</code>，都走 <code>_project</code>。下层 <code>grouped_linear</code> 在给各专家切片之前就对整批 x 舍入，随后调用 <code>expert_linear(..., quantize_activation=False)</code>。这个 False 的含义是“这批输入此前已处理”。如果只改最后这个参数，就无法取回进入共享函数时的原值。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L28-L43" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L28-L43">上层调用</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L36-L57" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L36-L57">共享函数</a></p>
+<p>读代码时注意两层调用。上层 <code>apply_gmm1</code> 和 <code>apply_gmm2</code> 分别携带键 <code>w13</code> 和 <code>w2</code>，都走 <code>_project</code>。下层 <code>grouped_linear</code> 在给各专家切片之前就对整批 x 舍入，随后调用 <code>expert_linear(..., quantize_activation=False)</code>。这个 False 的含义是“这批输入此前已处理”。如果只改最后这个参数，就无法取回进入共享函数时的原值。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L28-L43" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L28-L43">上层调用</a> · <a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L36-L57" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L36-L57">共享函数</a></p>
 <p><strong>设计题。</strong> 如果给共享函数增加“是否舍入输入”的参数，默认值该怎样选？请先画出两次调用各自传什么，再展开参考设计。</p>
 <details>
 <summary>参考设计与验收条件</summary>
@@ -138,4 +138,13 @@
 </div>
 <dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
 <dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+<dialog id="source" aria-labelledby="filename">
+<div class="source-head"><strong id="filename"></strong>
+<a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
+<div id="filepath"></div>
+<div class="source-tools"><span id="lines"></span>
+<button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
+<div id="listing" tabindex="0" aria-label="源代码"></div>
+</dialog>
 </body></html>

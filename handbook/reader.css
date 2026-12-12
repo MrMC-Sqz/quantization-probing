@@ -73,7 +73,7 @@ dialog{border:0;padding:0;border-radius:18px;width:min(92vw,690px);max-height:87
 dialog[open],nav.open{animation:reveal .22s ease-out}
 @keyframes reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 dialog::backdrop{background:rgb(0 0 0 / 42%)}
-body:has(dialog[open]){overflow:hidden}
+body:has(dialog:modal){overflow:hidden}
 dialog form{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule)}
 dialog span,input{flex:1;min-width:0;border:0}
 input{padding:8px 14px;background:var(--paper);border-radius:8px}
@@ -117,4 +117,42 @@ nav,aside,header,.copybar,footer,dialog,.mobile-toc,.actions{display:none!import
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 table{min-width:0}
 figure,tr{break-inside:avoid}
+}
+
+/* Keep the article and the selected file independently scrollable. */
+a.previewing{background:#e0efff;border-radius:4px;outline:3px solid #e0efff}
+#source{position:fixed;inset:44px 0 0 auto;margin:0;width:50vw;height:calc(100dvh - 44px);max-height:none;max-width:none;border-radius:0;border-left:1px solid var(--rule);z-index:2;font-size:14px;overflow:hidden}
+#source[open]{display:flex;flex-direction:column}
+#source button{min-height:44px;padding:0 12px}
+#source button[aria-pressed=true]{color:var(--ink);background:var(--paper)}
+.source-head,.source-tools{display:flex;align-items:center;padding:6px 14px;gap:6px;flex:none}
+#filename{font:600 16px var(--mono);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:auto}
+#github{white-space:nowrap;padding:10px 6px}
+#filepath{font:12px/1.5 var(--mono);color:var(--muted);overflow-wrap:anywhere;padding:0 16px 10px;border-bottom:1px solid var(--rule)}
+.source-tools{border-bottom:1px solid var(--rule);padding-block:4px}
+#lines{color:var(--muted);font-size:13px}
+#listing{position:relative;flex:1;overflow:auto;overscroll-behavior:contain;font:14px/24px var(--mono);padding:12px 0 40px;tab-size:4;background:var(--pearl);outline-offset:-3px}
+#listing:focus:not(:focus-visible){outline:none}
+#listing>div{min-width:100%;width:max-content;white-space:pre;padding-right:20px;min-height:24px}
+#listing>div::before{content:attr(data-line);position:sticky;left:0;display:inline-block;width:4em;text-align:right;padding-right:14px;margin-right:14px;color:var(--muted);background:var(--pearl);border-right:1px solid var(--rule);user-select:none;font-size:12px;vertical-align:top}
+#listing.wrapped>div{width:100%;white-space:pre-wrap;overflow-wrap:anywhere;padding-left:77px}
+#listing.wrapped>div::before{margin-left:-77px}
+#listing .hit,#listing .hit::before{background:#e2f0ff}
+#listing .hit::before{color:var(--action);border-right:2px solid var(--action)}
+#listing .gi{color:#15733b}
+#listing .gd{color:#ab2926}
+#listing .nn,#listing .nc{color:var(--action)}
+@media(min-width:961px){
+  body:has(#source[open]) .layout{display:block;width:50vw;margin:0;padding:0 3vw}
+  body:has(#source[open]) :is(nav,aside){display:none}
+}
+@media(max-width:960px){
+  #source{inset:0;width:100%;height:100dvh;border:0;padding-top:env(safe-area-inset-top)}
+  #source button{padding:0 8px}
+  #filename{font-size:14px}
+  #listing{font-size:13px}
+  #listing>div::before{width:3em;padding-right:8px;margin-right:8px}
+  #listing.wrapped>div{padding-left:53px}
+  #listing.wrapped>div::before{margin-left:-53px}
+  .source-tools,.source-head{padding-inline:8px}
 }

@@ -60,7 +60,7 @@ curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"http:/
 <span class="c1"># 从本仓库根目录运行</span>
 <span class="nv">BATCH_SIZE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>./scripts/run-aisbench.sh<span class="w"> </span>gpqa<span class="w"> </span>results/try-gpqa<span class="w"> </span><span class="m">1</span>
 </code></pre>
-<p>第一条 curl 的返回里应当能找到服务名 <code>dsv41</code>。最后一条命令里的 <code>gpqa</code> 选题库、提示模板和评分器；末尾的 <code>1</code> 只发一道题。脚本通过聊天接口访问服务，把实际命令和日志保存在新的输出目录。服务到底是原生还是 HiF4，看<a href="baseline.html">服务启动开关</a>。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/scripts/run-aisbench.sh" href="../scripts/run-aisbench.sh">运行脚本</a></p>
+<p>第一条 curl 的返回里应当能找到服务名 <code>dsv41</code>。最后一条命令里的 <code>gpqa</code> 选题库、提示模板和评分器；末尾的 <code>1</code> 只发一道题。脚本通过聊天接口访问服务，把实际命令和日志保存在新的输出目录。服务到底是原生还是 HiF4，看<a href="baseline.html">服务启动开关</a>。<a data-source="scripts/run-aisbench.sh" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/scripts/run-aisbench.sh" href="../scripts/run-aisbench.sh">运行脚本</a></p>
 <figure><img src="../docs/visuals/figures/records.svg" alt="怎样从一次请求追到逐题得分？" /></figure>
 <h2 id="答错了先读哪份文件">答错了，先读哪份文件？</h2>
 <p>仍在仓库根目录运行下面的命令，就能找到刚才那一道题的文件。</p>
@@ -130,4 +130,13 @@ curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"http:/
 </div>
 <dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
 <dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+<dialog id="source" aria-labelledby="filename">
+<div class="source-head"><strong id="filename"></strong>
+<a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
+<div id="filepath"></div>
+<div class="source-tools"><span id="lines"></span>
+<button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
+<div id="listing" tabindex="0" aria-label="源代码"></div>
+</dialog>
 </body></html>

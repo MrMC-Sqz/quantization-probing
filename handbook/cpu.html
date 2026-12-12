@@ -99,7 +99,7 @@
 <figure><img src="../docs/visuals/guide/bf16.svg" alt="一次点积先舍入输入，再将结果写回 BF16" /></figure>
 <p><strong>为什么只改一边的误差不能直接相加？</strong> 暂时忽略最后的 BF16 写回。设一个输入变了 Δx，一项权重变了 Δw，两者一起动时，乘积除了增加 x·Δw 和 w·Δx，还多出 Δx·Δw。本例第二项的交叉项就是 (2 − 1.5) × (1.75 − 1.5) = 0.125。先看这项，再看最后写回时的舍入，就能解释为什么要实际计算“两边都换”这一组。</p>
 <h2 id="在电脑上跑一遍">在电脑上跑一遍</h2>
-<p>在仓库根目录运行。已有 PyTorch 环境可以直接执行最后一行。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">打开示例代码</a></p>
+<p>在仓库根目录运行。已有 PyTorch 环境可以直接执行最后一行。<a data-source="examples/one_projection.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">打开示例代码</a></p>
 <pre><code class="language-bash">python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
 <span class="nb">source</span><span class="w"> </span>.venv/bin/activate
 python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>pytest
@@ -108,9 +108,9 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 <p>先看程序打印的两行输入，应该分别看到 <code>[7.0, 2.0]</code> 和 <code>[6.125, 1.75]</code>，再和表里的四个输出对照。只看最后的 46.5，你看不出误差是从哪边来的。</p>
 <details>
 <summary>想亲手改一次输入，或者核对刻度怎么算</summary>
-<p>示例用一个字节 <code>0x37</code> 存前两个权重。先读低四位 7，查表得 6；再读高四位 3，查表得 1.5。每 32 个权重共用一个缩放字节，两组都取 127，对应倍率 1。把 <code>0x37</code> 换成 <code>0x73</code>，两个数就交换了位置。第一行参考点积应当变成 <code>7 × 1.5 + 1.5 × 6 = 19.5</code>。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L8-L17" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L8-L17">权重解码函数</a></p>
+<p>示例用一个字节 <code>0x37</code> 存前两个权重。先读低四位 7，查表得 6；再读高四位 3，查表得 1.5。每 32 个权重共用一个缩放字节，两组都取 127，对应倍率 1。把 <code>0x37</code> 换成 <code>0x73</code>，两个数就交换了位置。第一行参考点积应当变成 <code>7 × 1.5 + 1.5 × 6 = 19.5</code>。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L8-L17" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L8-L17">权重解码函数</a></p>
 <figure><img src="../docs/visuals/guide/decode.svg" alt="MXFP4 编码、原有刻度与 HiF4 权重重建" /></figure>
-<p>HiF4 先给 64 个数算一个公共尺度 S，再给局部的 8 个、4 个数各算一个倍率。在本例的前两个位置，这两个倍率都是 2，间隔等于 <code>S × 2 × 2 / 4</code>。激活行的 S 为 1，权重行的 S 为 0.875。程序也用标量参考逐项检查了尾块、临界值和很小的数。<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py#L28-L54" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py#L28-L54">尺度计算</a> · <a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/tests/ut/quantization/test_hif4_fake_quant.py" href="../implementation/vllm-ascend/tests/ut/quantization/test_hif4_fake_quant.py">对照单测</a></p>
+<p>HiF4 先给 64 个数算一个公共尺度 S，再给局部的 8 个、4 个数各算一个倍率。在本例的前两个位置，这两个倍率都是 2，间隔等于 <code>S × 2 × 2 / 4</code>。激活行的 S 为 1，权重行的 S 为 0.875。程序也用标量参考逐项检查了尾块、临界值和很小的数。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py#L28-L54" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_fake_quant.py#L28-L54">尺度计算</a> · <a data-source="implementation/vllm-ascend/tests/ut/quantization/test_hif4_fake_quant.py" title="在本页预览源码" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/tests/ut/quantization/test_hif4_fake_quant.py" href="../implementation/vllm-ascend/tests/ut/quantization/test_hif4_fake_quant.py">对照单测</a></p>
 <pre><code class="language-bash"><span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>implementation/vllm-ascend/tests/ut/quantization/test_hif4_fake_quant.py
 </code></pre>
 </details>
@@ -124,4 +124,13 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 </div>
 <dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
 <dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+<dialog id="source" aria-labelledby="filename">
+<div class="source-head"><strong id="filename"></strong>
+<a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
+<div id="filepath"></div>
+<div class="source-tools"><span id="lines"></span>
+<button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
+<div id="listing" tabindex="0" aria-label="源代码"></div>
+</dialog>
 </body></html>

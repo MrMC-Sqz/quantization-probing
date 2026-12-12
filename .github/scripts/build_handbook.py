@@ -12,7 +12,7 @@ from urllib.parse import quote, unquote, urlsplit
 from markdown_it import MarkdownIt
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
-from pygments.lexers import BashLexer, PythonLexer
+from pygments.lexers import BashLexer, CppLexer, DiffLexer, JsonLexer, PythonLexer, TextLexer
 
 OUT = Path("handbook")
 REMOTE = "https://github.com/MrMC-Sqz/quantization-probing/blob/main/"
@@ -41,6 +41,22 @@ for _, _, _, pattern in BOOK:
     sources.append(source)
 pages = {src.as_posix(): key + ".html" for src, (_, key, _, _) in zip(sources, BOOK)}
 search = []
+previews = {}
+LEXERS = {".py": PythonLexer, ".sh": BashLexer, ".patch": DiffLexer,
+          ".cpp": CppLexer, ".json": JsonLexer, ".txt": TextLexer}
+
+
+def preview(path):
+    # Keep offline file:// reading independent of fetch and GitHub availability.
+    file = Path(path)
+    if path.startswith("../") or file.suffix not in LEXERS or not file.is_file():
+        return ""
+    if path not in previews:
+        code = file.read_text(encoding="utf8")
+        lexer = LEXERS[file.suffix](stripnl=False, ensurenl=False)
+        previews[path] = highlight(code, lexer, HtmlFormatter(nowrap=True)).splitlines()
+    return f'data-source="{escape(path)}" title="在本页预览源码" aria-haspopup="dialog" '
+
 
 
 def syntax(code, lang, _attrs):
@@ -56,6 +72,8 @@ md = MarkdownIt("commonmark", {"highlight": syntax}).enable("table")
 def link(match, src):
     attr, url = match.groups()
     parts = urlsplit(unescape(url))
+    if url.startswith("https://github.com/") and attr == "href":
+        return f'target="_blank" rel="noopener noreferrer" {match[0]}'
     if parts.scheme or not parts.path:
         return match[0]
     path = posixpath.normpath(posixpath.join(src.parent.as_posix(), unquote(parts.path)))
@@ -63,10 +81,11 @@ def link(match, src):
     if path in pages:
         return f'href="{pages[path]}{tail}"'
     local = quote("../" + path) + tail
+    hint = preview(path) if attr == "href" else ""
     if Path(path).suffix not in {".svg", ".html", ".png", ".json", ".jpg"}:
         remote = REMOTE.replace("/blob/", "/tree/") if Path(path).is_dir() else REMOTE
-        return f'data-pages-href="{remote}{quote(path)}{tail}" href="{local}"'
-    return f'{attr}="{local}"'
+        return f'{hint}data-pages-href="{remote}{quote(path)}{tail}" href="{local}"'
+    return f'{hint}{attr}="{local}"'
 
 
 def render(src, key, name):
@@ -181,8 +200,20 @@ for i, (group, key, name, _) in enumerate(BOOK):
 </div>
 <dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
 <dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+<dialog id="source" aria-labelledby="filename">
+<div class="source-head"><strong id="filename"></strong>
+<a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
+<div id="filepath"></div>
+<div class="source-tools"><span id="lines"></span>
+<button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
+<div id="listing" tabindex="0" aria-label="源代码"></div>
+</dialog>
 </body></html>
 """
     (OUT / (key + ".html")).write_text(page, encoding="utf8", newline="\n")
 (OUT / "search.js").write_text("const passages = " + json.dumps(search, ensure_ascii=False, indent=1) + ";\n",
                                encoding="utf8", newline="\n")
+
+(OUT / "sources.js").write_text("window.sourceFiles = " + json.dumps(previews, ensure_ascii=False,
+                               sort_keys=True) + ";\n", encoding="utf8", newline="\n")
