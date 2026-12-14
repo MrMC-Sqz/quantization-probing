@@ -6,7 +6,6 @@
 <title>从模型精度表读到一次 HiF4 穿刺 · 量化穿刺手册</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
-<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
 <link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
@@ -27,34 +26,35 @@
 <div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
+<a href="workflow.html"><small>01</small>从插件到配对答卷</a>
 <strong>基础与数值</strong>
-<a href="intro.html"><small>01</small>从 token 到专家</a>
-<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
-<a href="precision.html" aria-current="page"><small>03</small>精度格式与论文</a>
-<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<a href="intro.html"><small>02</small>从 token 到专家</a>
+<a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
+<a href="precision.html" aria-current="page"><small>04</small>精度格式与论文</a>
+<a href="memory.html"><small>05</small>四卡容量与精度</a>
 <strong>对照与评测</strong>
-<a href="baseline.html"><small>05</small>建立原生对照</a>
-<a href="aisbench.html"><small>06</small>追踪一次判分</a>
-<a href="paired.html"><small>07</small>截断与成对补测</a>
-<a href="agent.html"><small>08</small>Agent 评测</a>
+<a href="baseline.html"><small>06</small>建立原生对照</a>
+<a href="aisbench.html"><small>07</small>追踪一次判分</a>
+<a href="paired.html"><small>08</small>截断与成对补测</a>
+<a href="agent.html"><small>09</small>Agent 评测</a>
 <strong>实现与部署</strong>
-<a href="source.html"><small>09</small>路由专家源码</a>
-<a href="offline.html"><small>10</small>离线专家权重</a>
-<a href="lab.html"><small>11</small>四卡端到端实操</a>
-<a href="coding.html"><small>12</small>手写离线 HiF4</a>
-<a href="design.html"><small>13</small>独立设计实验</a>
+<a href="source.html"><small>10</small>路由专家源码</a>
+<a href="offline.html"><small>11</small>离线专家权重</a>
+<a href="lab.html"><small>12</small>四卡端到端实操</a>
+<a href="coding.html"><small>13</small>手写离线 HiF4</a>
+<a href="design.html"><small>14</small>独立设计实验</a>
 <strong>工程扩展</strong>
-<a href="weights.html"><small>14</small>转换与加载</a>
-<a href="indexer.html"><small>15</small>Indexer 缓存</a>
-<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<a href="weights.html"><small>15</small>转换与加载</a>
+<a href="indexer.html"><small>16</small>Indexer 缓存</a>
+<a href="cache.html"><small>17</small>主机缓存练习</a>
+<a href="graph.html"><small>18</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">基础与数值　/　03　精度格式与论文</div>
+<div class="meta">基础与数值　/　04　精度格式与论文</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#怎样解释这次比较">怎样解释这次比较</a><a href="#论文与交互算例">论文与交互算例</a><a href="#论文索引">论文索引</a></details>
 <article><h1>从模型精度表读到一次 HiF4 穿刺</h1>
-<p class="lead">对照精度表和代码，辨认哪些数值发生了变化，哪些计算仍使用原有精度。</p>
-<details class="version"><summary>在线参考与当前离线方案有什么区别？</summary>
+<blockquote>
 <p>本页的在线参考路径在投影时把 MXFP4 权重转为 HiF4。当前方案在离线阶段完成权重舍入，投影时展开为 BF16；两次输入激活仍实时舍入。<a href="offline.html">当前方案、容量和计时</a></p>
-</details>
+</blockquote>
 <p>读 DeepSeek-V4.1-Flash-1017 的精度表时，先选一个模块，再沿数据流找它读取的权重、接收的激活以及保存的缓存。以路由专家为例，gate/up 读取当前 token 的隐藏状态，down 读取刚经过门控的中间结果。即使两次乘法用同一种格式，它们也要分别处理自己的输入。</p>
 <figure><img src="../docs/hif4/transformer-module-map.png" alt="Transformer 内 Attention、缓存和 FFN 模块的位置" /></figure>
 <div class="scroll"><table>
@@ -134,7 +134,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>教程沿用以上论文版本的公式和图表编号。手算与交互算例使用教学输入，实验数据来自对应论文。</p>
+<p>教程沿用以上论文版本的公式和图表编号。手算与交互算例使用教学输入，评测协议与原始数据请查阅对应论文。</p>
 </article>
 <footer><a href="cpu.html"><small>← 上一篇</small>在 CPU 上验算舍入</a><a href="memory.html"><small>下一篇 →</small>四卡容量与精度</a></footer>
 </main>
@@ -149,12 +149,8 @@
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
-<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
-<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
-<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
-
 </body></html>

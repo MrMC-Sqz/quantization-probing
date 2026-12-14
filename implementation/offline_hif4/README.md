@@ -2,7 +2,7 @@
 
 首次部署请从[四卡实操](../../docs/08-离线HiF4端到端实操.md)开始。服务需要同时读取原始 checkpoint 和离线专家分片。教程中两者分别挂载到 `/model` 和 `/packed`，环境变量 `DSV41_HIF4_PACKED_DIR` 指向后者。
 
-目录中 `index.json` 为完整发布清单。每个 safetensors 文件包含同层连续 8 个全局专家的 w1、w3、w2 编码和尺度。覆盖主模型 40 层、15,360 个路由专家，1,920 个分片。其他模型参数继续从原始模型加载。分片有效载荷和文件头合计 305,765,744,640 字节。完整性核验见 [readback.json](readback.json)，真机回放见 [verification.json](verification.json)。
+目录中 `index.json` 为完整发布清单。每个 safetensors 文件包含同层连续 8 个全局专家的 w1、w3、w2 编码和尺度。覆盖主模型 40 层、15,360 个路由专家，1,920 个分片。其他模型参数继续从原始模型加载。按[四卡实操第 3 步](../../docs/08-离线HiF4端到端实操.md)清点文件并回读校验。
 
 ![从模型清单定位到一个权重块](../../docs/visuals/figures/shards.svg)
 
@@ -23,22 +23,16 @@
 
 [vllm-ascend-offline.patch](vllm-ascend-offline.patch) 适用于已有在线 HiF4 实验代码。[vllm-ascend-complete.patch](vllm-ascend-complete.patch) 适用于干净的 `c12397a088f7e63ed9defae66ac98faffee88b81`，包含此次离线实现、原有伪量化以及实验所用四卡运行修改。选择与起点匹配的一份补丁即可。
 
-## 历史部署与本地复现
+## 生成权重并验证
 
-2026-12-02 启动的 GPQA 服务使用的代码位于 `/home/mrmc/dsv41-hif4/runtime/offline-hif4-v1`。[serve.sh](serve.sh) 设置离线权重目录，再调用实验根目录的 [serve_routed_hif4.sh](serve_routed_hif4.sh)，使用设备 0–3 和 8000 端口。本地收录的是完整补丁涉及的 10 个源码文件。复现时应在完整的 vLLM-Ascend 源码上应用补丁，并让启动脚本的 PYTHONPATH 指向打过补丁的完整源码根目录。权重目录在现有专用容器中已只读挂载；重建或重启容器时须恢复这个运行时挂载，例如在创建容器时添加
-
-```bash
---mount type=bind,src=/data/storage/s30082487/dsv41-hif4/DeepSeek-V4.1-Flash-1017-routed-hif4-v1,dst=/data/storage/s30082487/dsv41-hif4/DeepSeek-V4.1-Flash-1017-routed-hif4-v1,readonly
-```
-
-原实验已完成转换。若要在新环境中重新生成，在 Linux 主机的本目录运行以下命令，`MODEL_DIR` 为原始模型目录、`OUT_DIR` 为目标目录。转换可按完整分片续跑。
+先按四卡实操准备完整插件和挂载目录。不要直接照搬 [serve.sh](serve.sh) 和 [serve_routed_hif4.sh](serve_routed_hif4.sh) 中的路径。在 Linux 主机的本目录运行以下命令，`MODEL_DIR` 为原始模型目录、`OUT_DIR` 为目标目录。转换可按完整分片续跑。
 
 ```bash
 g++ -std=c++17 -O3 -march=native -shared -fPIC -pthread pack.cpp -o pack.so
 python3 convert.py "$MODEL_DIR" "$OUT_DIR" --workers 48
 ```
 
-四张卡均已验证读取落盘文件、展开 BF16 和两次投影。回放固定第 0、20、39 层，使用真实权重、合成输入及显式专家映射。完整模型的启动核验记录显示 4 个 rank 各加载 40 层，验证请求生成了 14 个 token。[启动核验记录](offline-verified.json)
+运行 [verify_loading.py](verify_loading.py)，检查第 0、20、39 层的展开值和两次投影。再启动整模型，逐个核对四个 rank 是否各加载 40 层，发一条短请求检查响应和终止原因。
 
 ![四卡抽样回放与整模型加载分别检查什么？](../../docs/visuals/figures/verification.svg)
 

@@ -1,5 +1,5 @@
 """Run from the repository root with Python 3.10+.
-Install markdown-it-py==4.3.0 and Pygments==2.21.0, then run
+Install markdown-it-py==3.0.0 and Pygments==2.21.0, then run
 python .github/scripts/build_handbook.py to refresh the offline HTML.
 """
 import json
@@ -9,7 +9,6 @@ from html import escape, unescape
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-from reports import build_reports
 from markdown_it import MarkdownIt
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
@@ -19,6 +18,7 @@ OUT = Path("handbook")
 REMOTE = "https://github.com/MrMC-Sqz/quantization-probing/blob/main/"
 BOOK = [
     ("导读", "index", "阅读路线", "README.md"),
+    ("导读", "workflow", "从插件到配对答卷", "docs/从专家到Indexer的动手流程.md"),
     ("基础与数值", "intro", "从 token 到专家", "docs/从零*"),
     ("基础与数值", "cpu", "在 CPU 上验算舍入", "docs/06-*"),
     ("基础与数值", "precision", "精度格式与论文", "docs/hif4/README.md"),
@@ -34,6 +34,7 @@ BOOK = [
     ("实现与部署", "design", "独立设计实验", "docs/07-*"),
     ("工程扩展", "weights", "转换与加载", "implementation/offline_hif4/README.md"),
     ("工程扩展", "indexer", "Indexer 缓存", "implementation/joint_hif4/INDEXER.md"),
+    ("工程扩展", "cache", "主机缓存练习", "docs/路由专家权重能否预量化.md"),
     ("工程扩展", "graph", "NPU 局部图", "implementation/graph_hif4/README.md"),
 ]
 sources = []
@@ -42,7 +43,6 @@ for _, _, _, pattern in BOOK:
     sources.append(source)
 pages = {src.as_posix(): key + ".html" for src, (_, key, _, _) in zip(sources, BOOK)}
 search = []
-reports = build_reports(OUT)
 previews = {}
 LEXERS = {".py": PythonLexer, ".sh": BashLexer, ".patch": DiffLexer,
           ".cpp": CppLexer, ".json": JsonLexer, ".txt": TextLexer}
@@ -74,13 +74,6 @@ md = MarkdownIt("commonmark", {"highlight": syntax}).enable("table")
 def link(match, src):
     attr, url = match.groups()
     parts = urlsplit(unescape(url))
-    # README links use published report URLs. Keep the offline reader self-contained.
-    if url.startswith("https://mrmc-sqz.github.io/quantization-probing/handbook/reports/"):
-        for path, (slug, _, _) in reports.items():
-            if parts.path.endswith(f"/{slug}.html"):
-                url = posixpath.relpath(path, src.parent.as_posix())
-                parts = urlsplit(url)
-                break
     if url.startswith("https://github.com/") and attr == "href":
         return f'target="_blank" rel="noopener noreferrer" {match[0]}'
     if parts.scheme or not parts.path:
@@ -91,10 +84,6 @@ def link(match, src):
         return f'href="{pages[path]}{tail}"'
     local = quote("../" + path) + tail
     hint = preview(path) if attr == "href" else ""
-    if path in reports:
-        slug, title, _ = reports[path]
-        return (f'data-source="{path}" data-report="{slug}" aria-haspopup="dialog" '
-                f'aria-label="{title}，查看报告" href="reports/{slug}.html"')
     if Path(path).suffix not in {".svg", ".html", ".png", ".json", ".jpg"}:
         remote = REMOTE.replace("/blob/", "/tree/") if Path(path).is_dir() else REMOTE
         return f'{hint}data-pages-href="{remote}{quote(path)}{tail}" href="{local}"'
@@ -131,22 +120,23 @@ def render(src, key, name):
     body = re.sub(r'<p>(<img [^>]*>)</p>', r'<figure>\1</figure>', body)
     cover = ""
     if key == "index":
-        _, body = body.split("</p>", 1)
-        cover = """<section class="cover">
-<div class="eyebrow">DeepSeek-V4.1 · HiF4 实验手册</div>
-<h1>量化穿刺</h1>
-<p>把路由专家的两次投影换成 HiF4，哪些题的答案会变？</p>
-<div class="actions"><a class="pill" href="intro.html">开始阅读</a><a href="#chapters">浏览章节 ›</a></div>
+        lead, body = body.split("</p>", 1)
+        lead = lead[lead.index("<p>"):]
+        cover = f"""<section class="cover">
+<div class="eyebrow">DeepSeek-V4.1-Flash-1017 · HiF4 伪量化教学</div>
+<h1>{escape(title)}</h1>
+{lead}</p>
+<div class="actions"><a class="pill" href="workflow.html">跟着做一遍</a><a href="#chapters">浏览章节 ›</a></div>
 <div class="routes">
 <a href="cpu.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><path d="M3 26h42M7 21v10m34-10v10M18 23v6m12-6v6"/><circle cx="24" cy="12" r="4"/><path d="M29 12h12l-5-5m5 5-5 5"/></svg>
-<b>数值入门</b><span>在 CPU 上手算一次点积</span></a>
+<b>CPU 验算</b><span>先手算，再用 PyTorch 核对四种 W/A 组合</span></a>
 <a href="baseline.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><rect x="5" y="6" width="38" height="28" rx="5"/><path d="M12 15l3 3 5-6m-8 13 3 3 5-6m6-7h10m-10 10h10"/></svg>
-<b>对照评测</b><span>从模型答卷追到逐题得分</span></a>
+<b>对照与判分</b><span>练习配置对齐、逐题判分与成对补测</span></a>
 <a href="lab.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><rect x="9" y="5" width="30" height="30" rx="5"/><path d="M17 1v4m7-4v4m7-4v4M17 35v4m7-4v4m7-4v4M5 13h4m-4 7h4m-4 7h4m30-14h4m-4 7h4m-4 7h4M16 12h16v16H16zM16 20h16m-8-8v16"/></svg>
-<b>四卡实操</b><span>部署离线 HiF4 并发出第一题</span></a>
+<b>四卡实操</b><span>准备四张 Ascend 950DT，练习加载、回放与推理</span></a>
 </div></section>"""
     return title, body, "".join(headings), cover
 
@@ -175,10 +165,7 @@ for i, (group, key, name, _) in enumerate(BOOK):
     src = sources[i]
     title, body, toc, cover = render(src, key, name)
     path = quote(src.as_posix())
-    page_title = "量化穿刺手册 · DeepSeek-V4.1 与 HiF4" if key == "index" else f"{title} · 量化穿刺手册"
-    templates = "".join(f'<template id="report-{slug}">{markup}</template>'
-                        for report_path, (slug, _, markup) in reports.items()
-                        if f'data-source="{report_path}"' in body)
+    page_title = "量化穿刺教学手册 · DeepSeek-V4.1-Flash-1017 与 HiF4" if key == "index" else f"{title} · 量化穿刺手册"
     page = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -187,9 +174,10 @@ for i, (group, key, name, _) in enumerate(BOOK):
 <title>{escape(page_title)}</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
-<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
+<script defer src="study.js"></script>
 </head>
 <body class="{key}">
 <header class="site-bar"><div class="bar-inner">
@@ -222,14 +210,10 @@ for i, (group, key, name, _) in enumerate(BOOK):
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
-<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
-<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
-<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
-{templates}
 </body></html>
 """
     (OUT / (key + ".html")).write_text(page, encoding="utf8", newline="\n")

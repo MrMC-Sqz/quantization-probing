@@ -6,7 +6,6 @@
 <title>第 2 步源码实作：没有 patch，怎样写出离线 HiF4 路由专家？ · 量化穿刺手册</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
-<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
 <link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
@@ -27,31 +26,32 @@
 <div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
+<a href="workflow.html"><small>01</small>从插件到配对答卷</a>
 <strong>基础与数值</strong>
-<a href="intro.html"><small>01</small>从 token 到专家</a>
-<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
-<a href="precision.html"><small>03</small>精度格式与论文</a>
-<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<a href="intro.html"><small>02</small>从 token 到专家</a>
+<a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>04</small>精度格式与论文</a>
+<a href="memory.html"><small>05</small>四卡容量与精度</a>
 <strong>对照与评测</strong>
-<a href="baseline.html"><small>05</small>建立原生对照</a>
-<a href="aisbench.html"><small>06</small>追踪一次判分</a>
-<a href="paired.html"><small>07</small>截断与成对补测</a>
-<a href="agent.html"><small>08</small>Agent 评测</a>
+<a href="baseline.html"><small>06</small>建立原生对照</a>
+<a href="aisbench.html"><small>07</small>追踪一次判分</a>
+<a href="paired.html"><small>08</small>截断与成对补测</a>
+<a href="agent.html"><small>09</small>Agent 评测</a>
 <strong>实现与部署</strong>
-<a href="source.html"><small>09</small>路由专家源码</a>
-<a href="offline.html"><small>10</small>离线专家权重</a>
-<a href="lab.html"><small>11</small>四卡端到端实操</a>
-<a href="coding.html" aria-current="page"><small>12</small>手写离线 HiF4</a>
-<a href="design.html"><small>13</small>独立设计实验</a>
+<a href="source.html"><small>10</small>路由专家源码</a>
+<a href="offline.html"><small>11</small>离线专家权重</a>
+<a href="lab.html"><small>12</small>四卡端到端实操</a>
+<a href="coding.html" aria-current="page"><small>13</small>手写离线 HiF4</a>
+<a href="design.html"><small>14</small>独立设计实验</a>
 <strong>工程扩展</strong>
-<a href="weights.html"><small>14</small>转换与加载</a>
-<a href="indexer.html"><small>15</small>Indexer 缓存</a>
-<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<a href="weights.html"><small>15</small>转换与加载</a>
+<a href="indexer.html"><small>16</small>Indexer 缓存</a>
+<a href="cache.html"><small>17</small>主机缓存练习</a>
+<a href="graph.html"><small>18</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">实现与部署　/　12　手写离线 HiF4</div>
+<div class="meta">实现与部署　/　13　手写离线 HiF4</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#一从一个已知字符串找到三个改动位置">一、从一个已知字符串找到三个改动位置</a><a href="#二先写能在-cpu-上验算的展开函数">二、先写能在 CPU 上验算的展开函数</a><a href="#三在有正确答案的前提下写专家方法">三、在有正确答案的前提下写专家方法</a><a href="#四写-install_offline先定位槽位再替换字节">四、写 install_offline：先定位槽位，再替换字节</a><a href="#五写前向同一个专家槽位贯穿编码尺度和-token">五、写前向：同一个专家槽位贯穿编码、尺度和 token</a><a href="#六怎样证明这是自己写对的">六、怎样证明这是自己写对的？</a></details>
 <article><h1>第 2 步源码实作：没有 patch，怎样写出离线 HiF4 路由专家？</h1>
-<p class="lead">从权重编码、专家槽位到两次投影，逐步实现并验证离线计算。</p>
 <p>你手上有启动命令、原始模型、离线 HiF4 的文件约定，以及一份干净的 vLLM-Ascend。任务是让一个被选中的专家在做 gate/up 和 down 投影时，分别使用离线权重。<strong>先回答两个问题：模型在什么时候已经知道“这份权重属于谁”？运行到哪一步才知道“今天哪些专家要算”？</strong> 前者决定加载函数放哪里，后者决定展开函数放哪里。</p>
 <p>从<a href="lab.html#2-%E5%8F%96%E5%BE%97%E5%AE%8C%E6%95%B4-vllm-ascend%E4%BA%B2%E6%89%8B%E6%8E%A5%E5%85%A5%E6%94%B9%E5%8A%A8">端到端实操第 2 步</a>中的固定提交开始，在未应用补丁的完整源码中练习。沿用那一章的 <code>PLUGIN</code>、<code>KIT</code>。这一课的代码片段分别用于独立运行、局部接线或说明文件布局；每处都链接了完整接口以便核对。做第一遍时只打开上游源码，写完自己的函数再看参考答案。</p>
 <h2 id="一从一个已知字符串找到三个改动位置">一、从一个已知字符串找到三个改动位置</h2>
@@ -243,7 +243,7 @@ flowchart TD
 </tr>
 </tbody>
 </table></div>
-<p>每个进程只需执行一次 <a data-source="implementation/offline_hif4/verify_loading.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/verify_loading.py" href="../implementation/offline_hif4/verify_loading.py">verify_loading.py</a>。脚本对每个抽样层先跑在线参考，再安装离线权重，使用同一份输入逐位比较展开权重和两次投影输出。启动该脚本时，确保环境里没有预先触发额外安装的自定义初始化。四卡历史验证记录可作参照。<a href="lab.html#6-%E5%85%88%E7%94%A8%E5%9B%9B%E5%BC%A0%E5%8D%A1%E5%9B%9E%E6%94%BE%E4%B8%89%E4%B8%AA%E5%B1%82%E5%86%8D%E6%8B%89%E8%B5%B7%E6%95%B4%E4%B8%AA%E6%A8%A1%E5%9E%8B">第 6 步的运行命令</a> · <a data-source="implementation/offline_hif4/verification.json" data-report="verification" aria-haspopup="dialog" aria-label="四卡投影回放，查看报告" href="reports/verification.html">四卡记录</a></p>
+<p>每个进程只需执行一次 <a data-source="implementation/offline_hif4/verify_loading.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/verify_loading.py" href="../implementation/offline_hif4/verify_loading.py">verify_loading.py</a>。脚本对每个抽样层先跑在线参考，再安装离线权重，使用同一份输入逐位比较展开权重和两次投影输出。启动该脚本时，确保环境里没有预先触发额外安装的自定义初始化。<a href="lab.html#6-%E5%85%88%E7%94%A8%E5%9B%9B%E5%BC%A0%E5%8D%A1%E5%9B%9E%E6%94%BE%E4%B8%89%E4%B8%AA%E5%B1%82%E5%86%8D%E6%8B%89%E8%B5%B7%E6%95%B4%E4%B8%AA%E6%A8%A1%E5%9E%8B">第 6 步的运行命令</a></p>
 <figure><img src="../docs/visuals/figures/verification.svg" alt="四卡抽样回放与整模型加载分别检查什么？" /></figure>
 <p>最后在自己的源码工作目录查看 <code>git status --short</code>，逐项说明每个文件承担“配置、加载、展开、前向、验证”中的哪一项。要导出自己的 patch，将本次修改及新增的 Python 文件明确加入暂存区，核对 <code>git diff --cached --stat</code>，再执行 <code>git diff --cached --binary &gt; &quot;$LAB/my-offline-hif4.patch&quot;</code>。在另一个干净的同版本 checkout 做 <code>git apply --check</code>。自己写的等价实现可能和课程快照有不同哈希，用数值回放、调用范围和端到端输出验收自己的实现；课程的 SHA-256 清单用于逐字复现原版。</p>
 <p><a href="lab.html#3-%E5%9C%A8%E5%AE%BF%E4%B8%BB%E6%9C%BA%E5%87%86%E5%A4%87%E7%A6%BB%E7%BA%BF%E6%9D%83%E9%87%8D">回到实操第 3 步准备离线权重</a> · <a href="index.html">课程总目录</a></p>
@@ -261,16 +261,8 @@ flowchart TD
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
-<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
-<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
-<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
-<template id="report-verification"><section class="record">
-<div class="record-title"><h1>四卡投影回放</h1><em class="state-True">通过</em></div>
-<p>4 个进程中，4 个进程的两次投影输出均与在线参考一致。</p><div class="metrics"><div><b>849,346,560</b><small>核对的权重元素</small></div><div><b>0</b><small>不一致的元素</small></div></div>
-<div class="breakdown"><div class="rank-grid"><div class="rank-head"><span>进程</span><span>抽样层</span><span>一致元素数</span><span>两次投影</span></div><div><b>Rank 0</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 1</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 2</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div><div><b>Rank 3</b><span>0 · 20 · 39</span><span>212,336,640</span><em>✓ 一致</em></div></div></div><p class="footnote">每层抽取 2 个专家，使用真实权重和合成输入回放 w13 与 w2。结果仅覆盖抽样计算。</p>
-</section></template>
 </body></html>

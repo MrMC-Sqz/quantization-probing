@@ -391,12 +391,7 @@ footer a{color:#e4d7ff}
 </ol>
 <div class="equation"><span>Attention(Q, K, V) = softmax(QKᵀ / √dₖ) V</span></div>
 <p><strong>量化信噪比（SQNR）</strong>用原值平方和除以重建误差平方和，再取 <code>10·log₁₀</code>。例如 <code>[1, 1.5]</code> 变成 <code>[1, 1.25]</code>，信号平方和为 3.25，误差平方和为 0.0625，SQNR 约 17.16 dB。值越高说明这批数保得越好。PPL 可以粗略理解为模型续写文本时的“意外程度”：越拿不准，PPL 越高，因此通常越低越好；它不是答题准确率。下游准确率则来自问答等任务。</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Qwen3-8B 的局部量化观察">
-<table><caption>怎么读图 2、图 6 与附录 E–F</caption><thead><tr><th>Qwen3-8B 张量</th><th>8 位观察</th><th>4 位观察</th></tr></thead><tbody>
-<tr><th scope="row">权重</th><td>按通道 INT8 的 SQNR 领先。图 3 的示例权重大多落在很窄的幅值区间。</td><td>HiF4 &gt; NVFP4 &gt; MXFP4 &gt; 按通道 INT4。分层刻度能让小组适配局部范围。</td></tr>
-<tr><th scope="row">输入激活</th><td>有尖峰，浮点的动态范围更有用。图 2b 中 MXFP8（E4M3）领先。</td><td>图 6b 中 NVFP4 &gt; HiF4 &gt; MXFP4 &gt; 按 token INT4。NVFP4 的张量刻度与 16 元素块一起适配变化。</td></tr>
-<tr><th scope="row">Key / Value</th><td>该实验里按 token INT8 对 K 和 V 都有较高 SQNR。</td><td>K 的早层常见 NVFP4 领先，深层 HiF4 较强。V 上 HiF4 优于 NVFP4，按通道 INT4 有时优于 MXFP4。</td></tr>
-</tbody></table></div>
+<p>练习时把权重、输入激活、Key 和 Value 分开统计。固定分组与输入，分别比较重建误差，标记极端值所在的通道，再换格式重算。</p>
 <p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=3">图 2–4 · 按操作数观察 8 位格式</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=5">图 6 · 4 位 SQNR</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=11">附录 E · 按层、子模块拆解</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=16">附录 F · 分布和块内码点</a></p>
 <h3>模型效果还取决于量化前做了什么</h3>
 <ul>
@@ -404,18 +399,10 @@ footer a{color:#e4d7ff}
 <li><strong>SmoothQuant</strong>像跷跷板：把激活中特别大的通道压小，同时把对应权重放大。两者相乘的结果不变，但激活更容易量化。具体做法是沿输入通道把激活除以 <code>s</code>、把对应权重乘 <code>s</code>。论文按 0.1 步长搜索 <code>α = 0.1…0.9</code>。</li>
 <li><strong>SVDQuant</strong>把一部分难压缩的信息单独拿出来，用额外的小矩阵处理，剩下的主体再走低比特。rank 16 可以暂时理解为：这条额外支路只保留 16 个主要成分，而不是完整复制原矩阵。</li>
 </ul>
-<div class="table-wrap" tabindex="0" role="region" aria-label="推理论文端到端代表性结果">
-<table><caption>W4A4 代表性结果 · WikiText-2 PPL ↓ 与论文归一化任务均值 ↑</caption><thead><tr><th>模型</th><th>配置</th><th class="num">PPL</th><th class="num">归一化均值</th></tr></thead><tbody>
-<tr><th scope="row">Qwen3-8B</th><td>BF16 / INT4 RTN / HiF4 RTN</td><td class="num">9.72 / 3.6×10⁴ / 10.30</td><td class="num">1.000 / 0.277 / 0.965</td></tr>
-<tr><th scope="row">Qwen3-8B</th><td>HiF4 + SVDQuant / NVFP4 + SVDQuant</td><td class="num">9.98 / 9.92</td><td class="num">0.980 / 0.980</td></tr>
-<tr><th scope="row">openPangu-7B</th><td>BF16 / HiF4 RTN / HiF4 + SmoothQuant</td><td class="num">34.95 / 41.32 / 39.69</td><td class="num">1.000 / 0.970 / 0.973</td></tr>
-<tr><th scope="row">openPangu-7B</th><td>NVFP4 + SmoothQuant / HiF4 + SVDQuant</td><td class="num">38.68 / 38.85</td><td class="num">0.952 / 0.973</td></tr>
-</tbody></table></div>
-<p>归一化均值以 BF16 为 1，再按论文规则汇总各任务。openPangu-7B 的 HiF4 + SmoothQuant 得到 0.973，表示综合分数约为基准的 97.3%，并不表示原始准确率是 97.3%；它的 WikiText-2 PPL 仍从 34.95 升到 39.69。两项指标衡量的事情不同，因此保留论文原口径。W8A8 的差距小得多，例如 Qwen3-8B 的 HiF8 RTN 得分 0.997，采用 SmoothQuant 后为 1.001。小幅波动应结合任务与实验设置看。</p>
+<p>以同一个 checkpoint 为起点，先跑直接舍入，再单独增加一种校准方法。记录相同文本上的困惑度和同一批题的逐题判分，分别比较。</p>
 <p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=6">表 3、表 4 · 权重与激活量化</a></p>
 <h3>缓存也降到 4 位时会怎样</h3>
-<p>表 7 固定线性层使用 SmoothQuant，在 W4A4 基础上追加 Q16KV4（保留 Q 的 16 位精度，量化 K/V）或 QKV4（连 Q 一起量化，用来模拟 attention 量化）。对 Qwen3-8B，HiF4 的平均准确率相对损失分别为 3.15% 和 3.92%，MXFP4 为 11.00% 和 14.60%。对 openPangu-7B，对应结果是 HiF4 11.03% / 13.84%，MXFP4 51.59% / 62.39%。LongBench 给出长上下文的另一组证据，例如 openPangu-7B 的 HiF4 Q16KV4 为 31.85，BF16 为 34.16（表 8 的任务均值）。跨模型和跨任务的损失幅度会变化。</p>
-<p>这里的“相对损失 3.15%”不等于“下降 3.15 个百分点”。例如准确率从 80% 降到 79%，是下降 1 个百分点，但相对损失是 1.25%。</p>
+<p>固定线性层的权重与激活精度，先只改 K/V 缓存，再单独改 Q。对每组记录缓存字节数、可用上下文和任务分数，区分缓存容量变化与注意力计算误差。</p>
 <p class="source"><a href="https://arxiv.org/pdf/2602.12635v1#page=18">表 7 · KV cache / attention</a> · <a href="https://arxiv.org/pdf/2602.12635v1#page=19">表 8 · LongBench</a></p>
 </section>
 
@@ -454,18 +441,8 @@ footer a{color:#e4d7ff}
 <p>原 FlatQuant 额外学习权重和激活的裁剪参数。HiFlatQuant 保留线性变换及逐通道缩放，论文实现省去额外的可学习裁剪。量化器本身仍有表示边界。实验用 AdamW，初始学习率 0.001 并衰减，迭代 5 次。“折叠吸收”是部署时把这些变换预先合并进相邻权重；能够合并，就不必在每次推理时单独多做一遍变换，因此实际推理开销取决于能合并多少。</p>
 <p class="source"><a href="https://arxiv.org/pdf/2610.41112v2#page=4">图 2(c)</a> · <a href="https://arxiv.org/pdf/2610.41112v2#page=5">算法 3、式 14</a> · <a href="https://arxiv.org/pdf/2610.41112v2#page=6">裁剪取舍</a></p>
 </details>
-<h3>实验 · 改了多少，付出什么</h3>
+<h3>练习 · 怎样比较三种校准方法</h3>
 <p>校准用 WikiText2 的 128 个样本，每样本 2048 token。在 Ascend 上模拟 4 位格式（先量化再恢复，用普通浮点继续计算），评测五个模型、七项任务，报告平均准确率百分点差。论文用一致提示词比较各配置。HiGPTQ 和 HiAutoRound 的校准目标是权重，HiFlatQuant 同时优化两边的量化路径。</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="校准准确率与成本">
-<table><caption>跨五模型、七任务平均准确率 · 原文表 2、表 3</caption><thead><tr><th>配置</th><th class="num">准确率</th><th class="num">距 BF16</th><th>校准及推理代价</th></tr></thead><tbody>
-<tr><th scope="row">BF16</th><td class="num">73.970%</td><td class="num">—</td><td>参照</td></tr>
-<tr><th scope="row">MXFP4 / NVFP4 直接转换</th><td class="num">69.452% / 72.220%</td><td class="num">−4.518 / −1.750 个百分点</td><td>直接转换对照</td></tr>
-<tr><th scope="row">HiF4 直接转换</th><td class="num">72.804%</td><td class="num">−1.166 个百分点</td><td>直接转换对照</td></tr>
-<tr><th scope="row">HiGPTQ</th><td class="num">73.708%</td><td class="num">−0.262 个百分点</td><td>根据校准数据统计通道关系并分组补偿（逆 Hessian、Cholesky）；论文表 3 记为无额外推理操作。</td></tr>
-<tr><th scope="row">HiAutoRound</th><td class="num">73.420%</td><td class="num">−0.550 个百分点</td><td>权重偏移迭代拟合；论文表 3 记为无额外推理操作。</td></tr>
-<tr><th scope="row">HiFlatQuant</th><td class="num">73.522%</td><td class="num">−0.448 个百分点</td><td>双侧变换与优化；推理代价取决于变换能否预先合并进相邻权重。</td></tr>
-</tbody></table></div>
-<p>例如 Llama3-8B，直接 HiF4 为 73.04%，三种校准方法分别为 74.05%、73.76%、73.69%，BF16 为 74.51%。跨任务均值说明了这批实验的整体差距。校准步数和算法工作量可以比较，论文没有给出这三种方法统一口径的耗时或显存实测。</p>
 <p class="source"><a href="https://arxiv.org/pdf/2610.41112v2#page=6">表 1 · 按模型和任务拆分</a> · <a href="https://arxiv.org/pdf/2610.41112v2#page=7">表 2–3 · 均值与代价</a></p>
 </section>
 <section class="chapter" id="training">
@@ -503,14 +480,7 @@ footer a{color:#e4d7ff}
 <li><strong>发散</strong>：训练误差失控，模型没有正常学下去。</li>
 <li><strong>种子</strong>：随机过程的初始编号。使用多个种子，可以检查结果是否只是某一次随机运气较好。</li>
 </ul>
-<div class="table-wrap" tabindex="0" role="region" aria-label="预训练相对损失">
-<table><caption>采用各自最佳配方时 · 原文表 3 的相对损失误差 ↓</caption><thead><tr><th>模型</th><th class="num">HiF4<br>RHT</th><th class="num">MXFP4<br>TF + SR + RHT</th><th class="num">NVFP4<br>PTS + SR + RHT</th></tr></thead><tbody>
-<tr><th scope="row">OpenPangu-1B</th><td class="num">1.25%</td><td class="num">1.75%</td><td class="num">1.26%</td></tr>
-<tr><th scope="row">Llama3-8B</th><td class="num">0.85%</td><td class="num">1.44%</td><td class="num">0.99%</td></tr>
-<tr><th scope="row">Qwen3-MoE-30B</th><td class="num">0.88%</td><td class="num">1.55%</td><td class="num">0.99%</td></tr>
-</tbody></table></div>
-<p><strong>消融实验单独看图 4。</strong> OpenPangu-1B 中，HiF4 不加稳定化为 1.55%，加 RHT 后为 1.19%，加入 SR 的组合表现更差。MXFP4 加齐 TF、SR、RHT 为 1.79%。NVFP4 在论文测试的四种无 PTS 配置下均发散，加 PTS 后为 2.00%，加 RHT 后降至 1.42%，再加 SR 到 1.27%。图 4 的 1.19%、1.79%、1.27% 与表 3 最优配方栏的数值不同，分别保留原图与原表的取值。表 3 说明 1B 统计四个种子，大模型各一次运行。</p>
-<p>下游表 4 中，HiF4 的 7 项任务平均准确率比 BF16 低 0.71、0.24、1.18 个百分点（按三个模型排列）。在 Qwen3-MoE-30B 上，NVFP4 的均值差为 −0.91 个百分点。Llama3-8B 的 HiF4 loss 在较早阶段出现两次峰值，随后回到接近 BF16 的轨迹。小差距需结合种子和 50B token 的观察范围看。实验统一省略了 2D 权重量化。</p>
+<p>以同一份初始权重和训练数据顺序为起点。先固定舍入方法，只切换 RHT，再固定 RHT 比较两种舍入。画出相同训练步数下的损失曲线，分别标记每个种子。</p>
 <div class="note green"><strong>实验测到的是模拟数值行为。</strong><p>论文实际在 Ascend 910B3 上先把数据量化再恢复，随后仍用 BF16 执行 GEMM，而不是让芯片直接执行 4 位矩阵乘法。因此，结果主要说明“这样压缩后训练是否稳定”，并不能直接推出真实设备会快多少、省多少电。§4 讨论的是硬件映射思路，例如 64 个 4 bit 元素正好组成 256 bit 输入、微指数可以用移位处理；这些思路没有给出芯片直接执行 4 位计算时的实测吞吐、延迟、面积或功耗。</p></div>
 <p class="source"><a href="https://arxiv.org/pdf/2604.08826v2#page=8">图 3、表 3 · 训练曲线</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=9">表 4 · 下游任务</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=10">图 4 · 稳定化消融</a> · <a href="https://arxiv.org/pdf/2604.08826v2#page=13">附录 A · 训练参数</a></p>
 </section>
@@ -547,22 +517,7 @@ footer a{color:#e4d7ff}
 <p class="readout" id="calibration-output" aria-live="polite">a₁ = 64，m₁ = 0.125。原点积 2.5 → 量化点积 3.5546875，绝对误差 1.0546875。</p>
 <p class="caption">两个向量各补零到 64 后使用上文量化规则。手算时，切到 P90 后 m₁ = 1，重建点积为 <code>1.09375×0.9375 + 1.53125×0.9375 = 2.4609375</code>。这里的样本、分位数与选取规则都是教学设定。</p>
 </div>
-<p>论文的 BF16 和 W4A4 采用相同生成设置。使用 I2V 接口、固定空白占位图和文本提示，OpenS2V-5M 派生校准集取 16 条，配置为 720×1280、61 帧、40 步、引导系数 3.5、种子 42。论文表 III 对照整个 PTQ 流水线和 BF16，未提供单独把最大值与分位数作对照的评测行，也未在表 I 列出最终 p 或 α。</p>
-<div class="bar-chart" role="group" aria-label="路线一的主体一致性，零到一的分数">
-<strong>主体一致性 · VBench 分数（0–1）</strong>
-<div class="bar-line"><span>BF16</span><span class="track" aria-hidden="true"><span class="fill ref" style="--width:93.31%"></span></span><span class="num">0.9331</span></div>
-<div class="bar-line"><span>HiF4 W4A4</span><span class="track" aria-hidden="true"><span class="fill" style="--width:53.24%"></span></span><span class="num">0.5324</span></div>
-</div>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Tail-Aware VBench 分数">
-<table><caption>Tail-Aware · 原文表 III</caption><thead><tr><th>VBench 指标 ↑</th><th class="num">BF16</th><th class="num">HiF4 W4A4</th><th class="num">绝对分差</th></tr></thead><tbody>
-<tr><th scope="row">成像质量</th><td class="num">0.7027</td><td class="num">0.6507</td><td class="num">−0.0520</td></tr>
-<tr><th scope="row">美学质量</th><td class="num">0.5456</td><td class="num">0.5458</td><td class="num">+0.0002</td></tr>
-<tr><th scope="row">整体一致性</th><td class="num">0.2263</td><td class="num">0.2308</td><td class="num">+0.0045</td></tr>
-<tr><th scope="row">主体一致性</th><td class="num">0.9331</td><td class="num">0.5324</td><td class="num">−0.4007</td></tr>
-<tr><th scope="row">运动平滑度</th><td class="num">0.9923</td><td class="num">0.9803</td><td class="num">−0.0120</td></tr>
-<tr><th scope="row">不加权平均</th><td class="num">0.6800</td><td class="num">0.5880</td><td class="num">−0.0920</td></tr>
-</tbody></table></div>
-<p>主体一致性的下滑主导了均值损失。图 2 的帧样例可用来对照主体细节、场景构图和动作。作者指出校准覆盖和分位数超参数会影响结果，当前配置未启用 ViDiT-Q 的可选旋转路径。实验关注模拟量化下的生成质量。</p>
+<p>固定提示词、随机种子、帧数与分辨率，只改变校准分位数。逐帧检查主体细节和背景，记录主体一致性与运动平滑度，避免均值掩盖单项差异。</p>
 <p class="source"><a href="https://arxiv.org/pdf/2605.26628v1#page=3">算法 1、式 4–9 · 校准与 mask</a> · <a href="https://arxiv.org/pdf/2605.26628v1#page=4">图 1、表 I–II · 流程与设置</a> · <a href="https://arxiv.org/pdf/2605.26628v1#page=5">表 III、图 2 · 质量结果与样例</a></p>
 
 <h3 id="mixed-precision">路线二 · 给残余离群通道留一条高精度支路</h3>
@@ -584,16 +539,7 @@ footer a{color:#e4d7ff}
 <p class="readout" id="mix-output" aria-live="polite">两路相加为 37.7421875，距全精度 38 的绝对误差为 0.2578125。</p>
 <p class="caption">取消勾选后，全部 4 个通道一起量化并重新计算共享刻度，输出为 35.9375。此例将主体通道紧凑排布后补零至 64；高精度支路中的 8 和 4 在 FP16 中可精确表示。切换会同时改变分支精度和低比特块成员。</p>
 </div>
-<p>实验报告 VBench I2V 的五项指标，分数括号表示相对 FP16 的变化。比如运动平滑度从 0.9730 到 0.9769，绝对分差为 0.0039，除以 0.9730 得相对约 +0.4%。表 I 给出直接 HiF4 格式转换对照与完整方案。单个部件的独立效果主要靠通道统计和机制分析支持。</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="SmoothQuant 加 MixQ 的 VBench I2V 分数">
-<table><caption>双路方案 · 原文表 I</caption><thead><tr><th>VBench I2V 指标 ↑</th><th class="num">FP16</th><th class="num">直接 HiF4</th><th class="num">完整方案</th><th class="num">相对 FP16</th></tr></thead><tbody>
-<tr><th scope="row">美学质量</th><td class="num">0.5445</td><td class="num">0.5173</td><td class="num">0.5274</td><td class="num">−3.1%</td></tr>
-<tr><th scope="row">I2V 主体对齐</th><td class="num">0.9626</td><td class="num">0.9145</td><td class="num">0.9375</td><td class="num">−2.6%</td></tr>
-<tr><th scope="row">成像质量</th><td class="num">0.7086</td><td class="num">0.6732</td><td class="num">0.6936</td><td class="num">−2.1%</td></tr>
-<tr><th scope="row">运动平滑度</th><td class="num">0.9730</td><td class="num">0.9243</td><td class="num">0.9769</td><td class="num">+0.4%</td></tr>
-<tr><th scope="row">主体一致性</th><td class="num">0.9199</td><td class="num">0.8739</td><td class="num">0.8875</td><td class="num">−3.5%</td></tr>
-</tbody></table></div>
-<p>这篇报告按 I2V 协议评估，不提供 T2V 的整体一致性。最大的残余下降是美学质量和主体一致性。论文建议继续探索逐层 α 和 k，或迁移动态离群通道预测。表 I 没有分支耗时和真实设备吞吐数据。</p>
+<p>用相同的输入视频条件分别运行高精度、直接 HiF4 和双路方案。把每个质量指标的绝对分差与相对变化分列。相对变化用分差除以非零基线值。</p>
 <p class="source"><a href="https://arxiv.org/pdf/2606.29337v1#page=2">图 2–5、式 1–3 · 尾部与折叠</a> · <a href="https://arxiv.org/pdf/2606.29337v1#page=3">图 6–8、式 4–5 · 拆通道与打包</a> · <a href="https://arxiv.org/pdf/2606.29337v1#page=4">表 I、§V · VBench 与复现入口</a></p>
 </section>
 <section class="chapter" id="synthesis">

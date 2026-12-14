@@ -6,7 +6,6 @@
 <title>四卡量化穿刺实践 · 量化穿刺手册</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
-<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
 <link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
@@ -27,34 +26,35 @@
 <div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
+<a href="workflow.html"><small>01</small>从插件到配对答卷</a>
 <strong>基础与数值</strong>
-<a href="intro.html"><small>01</small>从 token 到专家</a>
-<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
-<a href="precision.html"><small>03</small>精度格式与论文</a>
-<a href="memory.html" aria-current="page"><small>04</small>四卡容量与精度</a>
+<a href="intro.html"><small>02</small>从 token 到专家</a>
+<a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>04</small>精度格式与论文</a>
+<a href="memory.html" aria-current="page"><small>05</small>四卡容量与精度</a>
 <strong>对照与评测</strong>
-<a href="baseline.html"><small>05</small>建立原生对照</a>
-<a href="aisbench.html"><small>06</small>追踪一次判分</a>
-<a href="paired.html"><small>07</small>截断与成对补测</a>
-<a href="agent.html"><small>08</small>Agent 评测</a>
+<a href="baseline.html"><small>06</small>建立原生对照</a>
+<a href="aisbench.html"><small>07</small>追踪一次判分</a>
+<a href="paired.html"><small>08</small>截断与成对补测</a>
+<a href="agent.html"><small>09</small>Agent 评测</a>
 <strong>实现与部署</strong>
-<a href="source.html"><small>09</small>路由专家源码</a>
-<a href="offline.html"><small>10</small>离线专家权重</a>
-<a href="lab.html"><small>11</small>四卡端到端实操</a>
-<a href="coding.html"><small>12</small>手写离线 HiF4</a>
-<a href="design.html"><small>13</small>独立设计实验</a>
+<a href="source.html"><small>10</small>路由专家源码</a>
+<a href="offline.html"><small>11</small>离线专家权重</a>
+<a href="lab.html"><small>12</small>四卡端到端实操</a>
+<a href="coding.html"><small>13</small>手写离线 HiF4</a>
+<a href="design.html"><small>14</small>独立设计实验</a>
 <strong>工程扩展</strong>
-<a href="weights.html"><small>14</small>转换与加载</a>
-<a href="indexer.html"><small>15</small>Indexer 缓存</a>
-<a href="graph.html"><small>16</small>NPU 局部图</a></nav>
+<a href="weights.html"><small>15</small>转换与加载</a>
+<a href="indexer.html"><small>16</small>Indexer 缓存</a>
+<a href="cache.html"><small>17</small>主机缓存练习</a>
+<a href="graph.html"><small>18</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">基础与数值　/　04　四卡容量与精度</div>
+<div class="meta">基础与数值　/　05　四卡容量与精度</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#1-552b-模型为什么能装进四张-96-gib-的卡">1. 552B 模型为什么能装进四张 96 GiB 的卡？</a><a href="#2-如何确认两次投影都启用了-hif4">2. 如何确认两次投影都启用了 HiF4？</a><a href="#3-原生组和-hif4-组分别怎样读取权重">3. 原生组和 HiF4 组分别怎样读取权重？</a><a href="#4-原生乘法怎样用编码和尺度还原数值">4. 原生乘法怎样用编码和尺度还原数值？</a><a href="#5-为什么不能用-w4a8c8-概括整个模型">5. 为什么不能用 W4A8C8 概括整个模型？</a><a href="#6-从-token-id-到专家输入精度怎样变化">6. 从 token ID 到专家输入，精度怎样变化？</a><a href="#基准和-hif4-具体换了哪些算子">基准和 HiF4 具体换了哪些算子？</a><a href="#这些结论可以去哪里核对">这些结论可以去哪里核对</a><a href="#仓库中的实现对照">仓库中的实现对照</a></details>
 <article><h1>四卡量化穿刺实践</h1>
-<p class="lead">把权重、缓存和运行开销分开算，估计四张卡能留出多少空间。</p>
-<details class="version"><summary>在线参考与当前离线方案有什么区别？</summary>
+<blockquote>
 <p>本页的在线参考路径在投影时把 MXFP4 权重转为 HiF4。当前方案在离线阶段完成权重舍入，投影时展开为 BF16；两次输入激活仍实时舍入。<a href="offline.html">当前方案、容量和计时</a></p>
-</details>
+</blockquote>
 <p>从一个问题开始：552B 模型如果全用 BF16，光权重就要 1,104 GB，为什么这套 DeepSeek-V4.1-Flash-1017 可以在四张 96 GiB 的卡上跑？下面从权重存储、专家切分和主机卸载三方面解释容量，再对照原生组和在线 HiF4 参考组的算子。</p>
 <p><a href="../docs/hif4/four-card.html">打开四卡容量与在线投影交互图</a></p>
 <h2 id="1-552b-模型为什么能装进四张-96-gib-的卡">1. 552B 模型为什么能装进四张 96 GiB 的卡？</h2>
@@ -78,23 +78,18 @@
 <td style="text-align:right">293.25 GB</td>
 <td style="text-align:right">68.3 GiB/卡</td>
 </tr>
-<tr>
-<td>本次 HiF4 服务日志的模型加载占用</td>
-<td style="text-align:right">四个 worker 各有记录</td>
-<td style="text-align:right">每个 worker 78.85 GiB</td>
-</tr>
 </tbody>
 </table></div>
 <p>前两行是两种理想化算法；实际部署有混合精度、跨卡重复的部分和主机卸载，不能用第二行去推算 KV 缓存的大小。GB 按十进制字节换算，GiB 按 2³⁰ 字节换算。</p>
-<figure><img src="../docs/visuals/guide/memory.svg" alt="四卡容量的理想权重均分与实机观测" /></figure>
+<figure><img src="../docs/visuals/guide/memory.svg" alt="四卡容量的权重均分估算" /></figure>
 <p>第一次读部署日志时，先把单位换齐。5520 亿个权重乘以 2 字节，再除以 4 张卡和每 GiB 的 2³⁰ 字节，得到约 257 GiB/卡。这里假设权重均分。实际要按模型怎样切分逐项核算：DP 是数据并行，TP 是张量并行，专家并行则把不同专家放到不同卡。看到 DP=4、TP=1 时，还要查专家并行和主机卸载配置，才能解释每张卡存了什么。</p>
 <p>四卡装得下有三个具体原因：</p>
 <ul>
 <li><strong>权重怎么存。</strong> 路由专家原生权重是 MXFP4，一个字节装两个 4 位编码，另存共享刻度。在线 HiF4 参考组保留原始编码，投影前再转换。离线组把本地专家的编码替换为 HiF4，尺度放在主机，计算时才展开为 BF16。</li>
 <li><strong>权重放在哪张卡。</strong> 服务配置为 DP=4、TP=1，启用专家并行。不同卡负责不同路由专家。每个 token 只选几个专家参与计算；没被选中的本地专家仍然占用存储。</li>
-<li><strong>哪些数据放在卡外。</strong> Engram 查找表启用了主机内存卸载和 DP 共享。日志中有一张表报告 94.42 GiB；每个 worker 都能看到注册信息，不能看到四条日志就把同一张共享表乘四。</li>
+<li><strong>哪些数据放在卡外。</strong> Engram 查找表启用了主机内存卸载和 DP 共享。检查共享表的注册信息。同一张表由四个 worker 共享时，主机内存只计一次。</li>
 </ul>
-<p>四张 Ascend 950DT 每张 96 GiB。一次推理期间的板卡快照约为 89.5～89.9 GiB/卡。快照覆盖板卡上的总占用，和加载阶段的 78.85 GiB 口径不同。</p>
+<p>四张 Ascend 950DT 每张 96 GiB。用 <code>npu-smi info</code> 记录推理期间的整卡占用，再查各 worker 的模型加载日志。前者还包含运行时分配，不能直接当作权重大小。</p>
 <h2 id="2-如何确认两次投影都启用了-hif4">2. 如何确认两次投影都启用了 HiF4？</h2>
 <p>本次实验只改动<strong>路由专家两次矩阵乘的两组权重和两处输入激活</strong>。旧实验只在入口额外加一次 HiF4 舍入，需与本轮区分。Router 负责选专家，共享专家另走原生分支。</p>
 <div class="scroll"><table>
@@ -119,7 +114,7 @@
 </tbody>
 </table></div>
 <figure><img src="../docs/visuals/guide/widths.svg" alt="同一个 grouped_linear 入口先后收到两种宽度的激活" /></figure>
-<p>启动参数关闭旧入口开关 <code>enable_dsv41_hif4_fake_quant</code>，打开 <code>enable_dsv41_hif4_routed_w4a4</code>。四个 worker 分别记录了 <code>reference projection w13</code> 和 <code>reference projection w2</code>。源码给出两处输入的处理方式，日志证明分支在各 worker 上执行过。它们支持<strong>穿刺位置正确</strong>的判断；任务得分以及与目标硬件 HiF4 金标的逐值一致性属于另外的验证。</p>
+<p>启动参数关闭旧入口开关 <code>enable_dsv41_hif4_fake_quant</code>，打开 <code>enable_dsv41_hif4_routed_w4a4</code>。在四个 worker 的日志中分别查找 <code>reference projection w13</code> 和 <code>reference projection w2</code>。源码给出两处输入的处理方式，日志证明分支在各 worker 上执行过。它们支持<strong>穿刺位置正确</strong>的判断；任务得分以及与目标硬件 HiF4 金标的逐值一致性属于另外的验证。</p>
 <h2 id="3-原生组和-hif4-组分别怎样读取权重">3. 原生组和 HiF4 组分别怎样读取权重？</h2>
 <p><strong>是，基准使用模型发布时已经量化的专家权重。</strong> 两组从同一份打包 MXFP4 checkpoint 开始，区别出现在矩阵乘入口。</p>
 <ul>
@@ -236,7 +231,7 @@
 </table></div>
 <figure><img src="../docs/visuals/guide/stack.svg" alt="从模型、路由专家模块到执行投影的 Python 函数" /></figure>
 <p><strong>怎样读这些名字？</strong> <code>grouped_linear</code> 是本地 Python 函数，负责激活舍入和按专家分段；<code>_reconstruct</code> 是自定义的 NPU Triton 内核，负责解开原来的 4 位编码、应用原刻度、按 HiF4 舍入并写出 BF16 权重。真正执行线性投影的框架入口是 <code>F.linear</code>。基准一次分组乘法能处理一批专家，HiF4 参考实现则按活跃专家分别重建和相乘。两组的耗时差还包含实现方式的影响。</p>
-<p><strong>证据到哪一层？</strong> 基准的算子名来自保存的启动命令、基线提交 <code>c12397a08</code> 及补丁、模型的 SiLU／限幅配置和对应代码分支。HiF4 四个 worker 的日志均有 <code>w13</code> 和 <code>w2</code> 命中，三份主要实现文件的 SHA-256 与此次服务保存的清单一致。没有逐算子 profiler 轨迹，不能从这份记录确定每个请求的内核调用次数，或 <code>F.linear</code> 最终下发的 CANN 内核名。</p>
+<p><strong>证据到哪一层？</strong> 基准的算子名来自保存的启动命令、基线提交 <code>c12397a08</code> 及补丁、模型的 SiLU／限幅配置和对应代码分支。先检查四个 worker 的分支日志，再对照源码清单。要确定每个请求的内核调用次数和最终下发的 CANN 内核名，还需采集逐算子 profiler 轨迹。</p>
 <p>在服务器的 <code>src/vllm-ascend/vllm_ascend/</code> 下可按下面顺序读源码：</p>
 <ol>
 <li><code>quantization/configs/fp8_config.py</code> 选择 <code>ds_w4a8_moe</code> 或 <code>HiF4RoutedReference</code>。随后 <code>ops/fused_moe/moe_mlp.py</code> 的 <code>apply_moe_mlp</code> 决定走融合门控还是分开调用。</li>
@@ -293,12 +288,8 @@
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
-<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
-<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
-<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
-
 </body></html>

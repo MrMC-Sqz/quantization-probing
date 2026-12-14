@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>路由专家权重能提前做 HiF4 伪量化吗？ · 量化穿刺手册</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
+<script defer src="reader.js"></script>
+<script defer src="study.js"></script>
+</head>
+<body class="cache">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+
+<div class="layout" id="chapters">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html"><small>00</small>阅读路线</a>
+<a href="workflow.html"><small>01</small>从插件到配对答卷</a>
+<strong>基础与数值</strong>
+<a href="intro.html"><small>02</small>从 token 到专家</a>
+<a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>04</small>精度格式与论文</a>
+<a href="memory.html"><small>05</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>06</small>建立原生对照</a>
+<a href="aisbench.html"><small>07</small>追踪一次判分</a>
+<a href="paired.html"><small>08</small>截断与成对补测</a>
+<a href="agent.html"><small>09</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>10</small>路由专家源码</a>
+<a href="offline.html"><small>11</small>离线专家权重</a>
+<a href="lab.html"><small>12</small>四卡端到端实操</a>
+<a href="coding.html"><small>13</small>手写离线 HiF4</a>
+<a href="design.html"><small>14</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>15</small>转换与加载</a>
+<a href="indexer.html"><small>16</small>Indexer 缓存</a>
+<a href="cache.html" aria-current="page"><small>17</small>主机缓存练习</a>
+<a href="graph.html"><small>18</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">工程扩展　/　17　主机缓存练习</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#跟着同一个专家算两次">跟着同一个专家算两次</a><a href="#为什么一展开就接近整个-552b-模型的大小">为什么一展开就接近整个 552B 模型的大小？</a><a href="#四卡实验里怎样复用权重">四卡实验里怎样复用权重？</a><a href="#和-eager图模式是什么关系">和 eager、图模式是什么关系？</a></details>
+<article><h1>路由专家权重能提前做 HiF4 伪量化吗？</h1>
+<p><strong>能。</strong> 对同一份固定权重，按相同的分组和舍入规则转换一次，以后就可以复用。这次 DeepSeek-V4.1-Flash-1017 实验真正受限的是显存容量：我们用 BF16 存放经过 HiF4 舍入的值，以便交给普通矩阵乘。把全部路由专家这样展开，需要 <strong>1,012.5 GiB</strong>。现有四张 96 GiB 卡总共只有 384 GiB。</p>
+<h2 id="跟着同一个专家算两次">跟着同一个专家算两次</h2>
+<p>假设第一个 token 和下一个 token 都被 Router 分给专家 7。专家 7 的权重相同，但两个 token 带来的输入不同。以第一次投影 <code>w13</code> 为例，有两种做法。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>第一个 token 用到专家 7 时</th>
+<th>下一个 token 又用到专家 7 时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>运行时权重伪量化</strong></td>
+<td>解开 MXFP4 权重，按 HiF4 舍入并展开成 BF16，再做矩阵乘</td>
+<td>重新转换同一份权重，再做矩阵乘</td>
+</tr>
+<tr>
+<td><strong>权重预计算并缓存</strong></td>
+<td>加载时已经做完上述转换，取出结果做矩阵乘</td>
+<td>复用同一份结果。如果缓存放在主机内存，还要传回 NPU</td>
+</tr>
+</tbody>
+</table></div>
+<p>两种做法里，<code>w13</code> 的输入都要针对当前 token 做 HiF4 舍入。<code>w13</code> 算出 gate 和 up 两路结果，经过门控后，才得到第二次投影 <code>w2</code> 的输入；这个新输入也要现场舍入。<strong>能提前准备的是这两次投影的固定权重。</strong> 这里的 gate 属于专家内部，选择专家的是外面的 Router。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py">两次投影的实现</a> · <a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py">权重转换与矩阵乘</a></p>
+<h2 id="为什么一展开就接近整个-552b-模型的大小">为什么一展开就接近整个 552B 模型的大小？</h2>
+<p>每个路由专家有三个矩阵。gate 和 up 各有 <code>2,304 × 5,120</code> 个权重，合并为 <code>w13</code>。down 的尺寸为 <code>5,120 × 2,304</code>，对应 <code>w2</code>。每个 BF16 元素占 2 字节。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>范围</th>
+<th style="text-align:right">BF16 权重数据量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单个专家的 <code>w13</code></td>
+<td style="text-align:right">45 MiB</td>
+</tr>
+<tr>
+<td>单个专家的 <code>w2</code></td>
+<td style="text-align:right">22.5 MiB</td>
+</tr>
+<tr>
+<td>单个专家合计</td>
+<td style="text-align:right">67.5 MiB</td>
+</tr>
+<tr>
+<td>一层的 384 个专家</td>
+<td style="text-align:right">25.3125 GiB</td>
+</tr>
+<tr>
+<td>全部 40 层</td>
+<td style="text-align:right"><strong>1,012.5 GiB</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>算式是 <code>67.5 MiB × 384 × 40 ÷ 1,024 = 1,012.5 GiB</code>。这些专家合计约 <strong>543.6B 个参数</strong>，占模型标称 552B 的约 98.5%。因此，只展开路由专家，就已接近整个模型的 BF16 大小。每个 token 只选少数专家能减少当步计算量；若想让任意专家随时从显存取用，仍要为所有专家留位置。<a href="memory.html">模型与四卡部署依据</a></p>
+<p>按专家均分，四卡需要 <strong>253.1 GiB/卡</strong>，八卡也需要 <strong>126.6 GiB/卡</strong>。这是展开后的权重自身占用；即使原来的 MXFP4 副本可以释放，每卡 96 GiB 依然不够。注意力、KV 缓存及算子工作区还要另外分配显存。这笔账针对当前 BF16 伪量化路径；若要让紧凑的 HiF4 编码直接参与乘法，需要另行验证相应的权重布局和算子。</p>
+<h2 id="四卡实验里怎样复用权重">四卡实验里怎样复用权重？</h2>
+<p>已有候选实现按层预计算，把转换好的权重放入<strong>主机锁页内存</strong>。这是固定在物理内存里、方便向 NPU 传输的一块主机内存。运行时只传回这一轮选中的专家权重。缓存层数由 <code>DSV41_HIF4_HOST_CACHE_LAYERS</code> 控制。以缓存 4 层为例，四个进程合计保存约 <strong>101.25 GiB 主机权重数据</strong>，分配器还可能有额外开销。<a data-source="implementation/hif4-host-cache.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/hif4-host-cache.patch" href="../implementation/hif4-host-cache.patch">主机缓存补丁</a></p>
+<p>这份补丁针对在线参考快照。请使用独立的实验副本，勿叠加到 <code>probe.py prepare</code> 生成的离线实现。先在本仓根目录检查它与在线源码是否匹配：</p>
+<pre><code class="language-bash">git<span class="w"> </span>apply<span class="w"> </span>--check<span class="w"> </span>--directory<span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>implementation/hif4-host-cache.patch
+</code></pre>
+<p>要实际回放，准备与<a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/tree/main/implementation/vllm-ascend" href="../implementation/vllm-ascend">在线专家源码</a>一致、能够导入的完整插件副本，设 <code>ONLINE</code> 指向它，<code>MODEL</code> 指向模型目录。以下命令只修改该副本。在已配置的推理环境中先用两个专家检查输出：</p>
+<pre><code class="language-bash"><span class="nb">test</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$ONLINE</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">test</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$ONLINE</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>--check<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/implementation/hif4-host-cache.patch"</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$ONLINE</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/implementation/hif4-host-cache.patch"</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$ONLINE</span><span class="si">${</span><span class="nv">PYTHONPATH</span><span class="p">:+:</span><span class="nv">$PYTHONPATH</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>python<span class="w"> </span>implementation/validation/benchmark_hif4_host_cache.py<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL</span><span class="s2">"</span><span class="w"> </span>--experts<span class="w"> </span><span class="m">2</span>
+</code></pre>
+<p><a data-source="implementation/validation/benchmark_hif4_host_cache.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/validation/benchmark_hif4_host_cache.py" href="../implementation/validation/benchmark_hif4_host_cache.py">回放脚本</a>使用第 2 层，每轮交替执行两条路径。先核对 <code>exact_outputs</code> 和 <code>host_bytes</code>，再用 <code>median_ms.on_demand</code> 除以 <code>median_ms.host_cache</code>。比值小于 1 说明缓存路径在该样本上更慢。计时包含主机传输，整模型吞吐需另测。</p>
+<h2 id="和-eager图模式是什么关系">和 eager、图模式是什么关系？</h2>
+<p><strong>预计算决定“什么时候转权重”，eager 和图模式决定“怎么给 NPU 下发操作”。</strong> 在 eager 下，程序运行到某一步时就发起相应的操作；图模式可以把适合重复执行的一段操作记录下来，后续整段重放。如果记录的操作包含权重转换，每次重放仍会做转换。要让固定权重只转一次，得把转换移到加载阶段，并保留结果。</p>
+<p>本次参考实现显式要求 <code>--enforce-eager</code>。原来的现场转换和候选的主机缓存都能在这个模式下工作。比较缓存效果时，两组都保持 eager。<a data-source="implementation/routing.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch" href="../implementation/routing.patch">HiF4 模式检查</a></p>
+</article>
+<footer><a href="indexer.html"><small>← 上一篇</small>Indexer 缓存</a><a href="graph.html"><small>下一篇 →</small>NPU 局部图</a></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#跟着同一个专家算两次">跟着同一个专家算两次</a><a href="#为什么一展开就接近整个-552b-模型的大小">为什么一展开就接近整个 552B 模型的大小？</a><a href="#四卡实验里怎样复用权重">四卡实验里怎样复用权重？</a><a href="#和-eager图模式是什么关系">和 eager、图模式是什么关系？</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/docs/%E8%B7%AF%E7%94%B1%E4%B8%93%E5%AE%B6%E6%9D%83%E9%87%8D%E8%83%BD%E5%90%A6%E9%A2%84%E9%87%8F%E5%8C%96.md" href="../docs/%E8%B7%AF%E7%94%B1%E4%B8%93%E5%AE%B6%E6%9D%83%E9%87%8D%E8%83%BD%E5%90%A6%E9%A2%84%E9%87%8F%E5%8C%96.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+<dialog id="source" aria-labelledby="filename">
+<div class="source-head"><strong id="filename"></strong>
+<a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
+<div id="filepath"></div>
+<div class="source-tools"><span id="lines"></span>
+<button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
+<div id="listing" tabindex="0" aria-label="源代码"></div>
+</dialog>
+</body></html>

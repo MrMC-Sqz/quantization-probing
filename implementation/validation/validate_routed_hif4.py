@@ -1,4 +1,5 @@
 """Check native packing and replay one real expert on a deterministic BF16 input."""
+import argparse
 import json
 import os
 import runpy
@@ -6,20 +7,32 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
-import torch_npu
 from safetensors import safe_open
 
 from vllm_ascend.quantization.hif4_routed_reference import decode_mxfp4, expert_linear, grouped_linear
 from vllm_ascend.quantization.hif4_fake_quant import fake_quant_hif4_bf16
 
 root = Path(__file__).resolve().parent
-model = root / "models/DeepSeek-V4.1-Flash-1017"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--model", type=Path, default=Path(os.environ.get(
+    "DSV41_MODEL", root / "models/DeepSeek-V4.1-Flash-1017")))
+parser.add_argument("--device", choices=("cpu", "npu"), default=os.environ.get("REPLAY_DEVICE", "cpu"))
+parser.add_argument("--scalar-reference", type=Path)
+args = parser.parse_args()
+model = args.model
+device = args.device
+if device == "npu":
+    import torch_npu  # registers the device backend
+
 mapping = json.loads((model / "model.safetensors.index.json").read_text())["weight_map"]
 official = runpy.run_path(str(model / "inference/convert.py"))
-scalar = runpy.run_path(str(root / "src/vllm-ascend/tests/ut/quantization/test_hif4_fake_quant.py"))["_reference"]
+test_file = Path("tests/ut/quantization/test_hif4_fake_quant.py")
+reference_file = args.scalar_reference or root.parent / "vllm-ascend" / test_file
+if args.scalar_reference is None and not reference_file.is_file():
+    reference_file = root / "src/vllm-ascend" / test_file
+scalar = runpy.run_path(str(reference_file))["_reference"]
 torch.manual_seed(1024)
 torch.set_num_threads(4)
-device = os.environ.get("REPLAY_DEVICE", "cpu")
 weights = []
 for name in ("w1", "w3", "w2"):
     tensors = []

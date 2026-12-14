@@ -82,14 +82,14 @@ def build(destination):
 <a class="push" href="docs/visuals/figure-atlas.html">图集</a></div></div>
 <main><h1>网页目录</h1><a class="pill" href="handbook/index.html">打开阅读手册</a><ul>""" + items + "</ul></main></body></html>"
     (destination / "pages.html").write_text(directory, encoding="utf-8")
-    home = TREE.as_posix() if (destination / TREE).is_file() else "pages.html"
-    fragment = "#decoder-trees" if home != "pages.html" else ""
+    home = "handbook/index.html" if (destination / "handbook/index.html").is_file() else "pages.html"
+    tree = TREE.as_posix() if (destination / TREE).is_file() else home
     # Meta refresh also provides a usable default for clients without JavaScript.
     (destination / "index.html").write_text(
         f'<!doctype html><meta charset="utf-8"><title>量化穿刺</title>'
-        f'<script>location.replace("{home}" + location.search + (location.hash || "{fragment}"))</script>'
-        f'<meta http-equiv="refresh" content="0;url={home}{fragment}">'
-        f'<a href="{home}{fragment}">查看网页</a>', encoding="utf-8")
+        f'<script>location.replace((location.hash ? "{tree}" : "{home}") + location.search + location.hash)</script>'
+        f'<meta http-equiv="refresh" content="0;url={home}">'
+        f'<a href="{home}">查看网页</a>', encoding="utf-8")
 
 
 if __name__ == "__main__":

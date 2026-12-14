@@ -1,0 +1,85 @@
+--- a/vllm_ascend/quantization/hif4_routed_reference.py
++++ b/vllm_ascend/quantization/hif4_routed_reference.py
+@@ -33,7 +33,22 @@
+     return out
+ 
+ 
+-def grouped_linear(x, packed, scales, groups, kind):
++@torch.no_grad()
++def prepare_host_weights(packed, scales):
++    """Keep exact BF16 reconstructions in pinned CPU memory, one expert per copy."""
++    from .hif4_weight_kernel import reconstruct_hif4_weight
++
++    host_weights = []
++    for weight, scale in zip(packed, scales, strict=True):
++        decoded = reconstruct_hif4_weight(weight, scale)
++        host = torch.empty(decoded.shape, dtype=decoded.dtype, device="cpu", pin_memory=True)
++        host.copy_(decoded)  # Finish D2H before publishing the immutable cache.
++        host_weights.append(host)
++        del decoded
++    return host_weights
++
++
++def grouped_linear(x, packed, scales, groups, kind, *, host_weights=None):
+     # MC2 may pad the dispatched buffer. Only real expert segments are consumed.
+     output = x.new_zeros(x.shape[0], packed.shape[1])
+     x = fake_quant_hif4_bf16(x)
+@@ -53,6 +68,11 @@
+         end = start + count
+         if count < 0 or end > len(x) or not 0 <= expert < len(packed):
+             raise ValueError("Invalid local expert segment")
+-        output[start:end] = expert_linear(x[start:end], packed[expert], scales[expert], quantize_activation=False)
++        if host_weights is None:
++            output[start:end] = expert_linear(x[start:end], packed[expert], scales[expert], quantize_activation=False)
++        else:
++            weight = host_weights[expert].to(x.device, non_blocking=True)
++            output[start:end] = F.linear(x[start:end], weight)
++            del weight
+         start = end
+     return output
+--- a/vllm_ascend/quantization/methods/w4a8/hif4_routed.py
++++ b/vllm_ascend/quantization/methods/w4a8/hif4_routed.py
+@@ -1,7 +1,10 @@
+ """Full DeepSeek V4.1 routed-only HiF4 simulation on the segmented eager path."""
++import os
++
+ from vllm.logger import logger
++from vllm.model_executor.models.utils import extract_layer_index
+ 
+-from vllm_ascend.quantization.hif4_routed_reference import grouped_linear
++from vllm_ascend.quantization.hif4_routed_reference import grouped_linear, prepare_host_weights
+ from vllm_ascend.quantization.quant_type import QuantType
+ 
+ from .w4a8_mxfp4 import AscendW4A8MXFPDSDynamicFusedMoEMethod
+@@ -14,11 +17,22 @@
+ 
+     def process_weights_after_loading(self, layer):
+         # Preserve the checkpoint's output-major nibbles and per-row E8M0 scales.
++        layer._hif4_host_weights = {}
+         for key in ("w13", "w2"):
+             w = getattr(layer, key + "_weight")
+             s = getattr(layer, key + "_weight_scale")
+             if w.ndim != 3 or s.shape != (*w.shape[:-1], w.shape[-1] // 16):
+                 raise ValueError(f"Unexpected packed expert layout for {key}")
++
++        cached_layers = int(os.environ.get("DSV41_HIF4_HOST_CACHE_LAYERS", "0"))
++        if cached_layers < 0:
++            raise ValueError("DSV41_HIF4_HOST_CACHE_LAYERS must be nonnegative")
++        if cached_layers and extract_layer_index(layer.layer_name) < cached_layers:
++            layer._hif4_host_weights = {
++                key: prepare_host_weights(getattr(layer, key + "_weight"), getattr(layer, key + "_weight_scale"))
++                for key in ("w13", "w2")
++            }
++            logger.info("Prepared routed HiF4 host weights for %s", layer.layer_name)
+ 
+     def apply(self, **kwargs):
+         from vllm_ascend.ops.fused_moe.routed_experts import AscendUnquantizedFusedMoEMethod
+@@ -27,7 +41,7 @@
+     def _project(self, ctx, x, key):
+         layer = ctx.layer
+         result = grouped_linear(x, getattr(layer, key + "_weight"), getattr(layer, key + "_weight_scale"),
+-                                ctx.group_list, ctx.group_list_type)
++                                ctx.group_list, ctx.group_list_type, host_weights=layer._hif4_host_weights.get(key))
+         logger.info_once("DeepSeek V4.1 routed HiF4 W4A4 reference projection %s", key)
+         return result
+ 

@@ -173,14 +173,6 @@ a.previewing{background:#e0efff;border-radius:4px;outline:3px solid #e0efff}
 .snippet i{margin-left:-48px;display:inline-block;width:48px;padding-right:14px;text-align:right;color:var(--muted);font-style:normal;user-select:none}
 .snippet .marked{background:#e8f2ff}
 .peek>button{display:block;margin:4px 6px 4px auto;font-size:14px}
-.peek.record{width:386px;padding:0 18px}
-.peek.record>strong{padding-left:0;color:var(--muted);font-size:12px}
-.peek.record h1{font-size:21px;margin:0}
-.peek.record p{margin:6px 0 14px;font-size:14px}
-.peek.record .metrics div{background:var(--paper);padding:12px;border-radius:10px}
-.peek.record .metrics b{font-size:20px}
-.peek.record .metrics small{font-size:12px}
-.peek.record>button{margin-right:-10px}
 @media print{.peek{display:none}}
 
 /* Keep the text still while the selection moves underneath it. */
@@ -198,7 +190,7 @@ a.previewing{background:#e0efff;border-radius:4px;outline:3px solid #e0efff}
   main,.cover{animation:enter-reading .32s var(--settle)}
   .routes a{transition:transform .3s var(--settle),background-color .2s}
   .routes a::after,footer a,nav small{transition:translate .24s var(--settle),color .2s}
-  #report-view:not([hidden]) .record,#listing:not(:empty){animation:enter-reading .22s var(--settle)}
+  #listing:not(:empty){animation:enter-reading .22s var(--settle)}
   .peek:not([hidden]){animation-timing-function:var(--settle)}
   #menu::before,#menu::after{transition:transform .24s var(--settle)}
   dialog{--offset:0 -10px;--shrink:.98}

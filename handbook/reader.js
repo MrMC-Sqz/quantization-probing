@@ -214,14 +214,6 @@ function loadSources() {
   return sourceRequest;
 }
 
-const reportView = $("#report-view");
-function displayReport(show) {
-  reportView.hidden = !show;
-  $("#report-toggle").textContent = show ? "查看原始 JSON" : "返回报告";
-  (show ? reportView : listing).focus({preventScroll:true});
-}
-$("#report-toggle").onclick = () => displayReport(reportView.hidden);
-
 function showSource(link) {
   const path = link.dataset.source;
   const previousTop = link.getBoundingClientRect().top;
@@ -249,15 +241,7 @@ function showSource(link) {
     scrollBy(0, link.getBoundingClientRect().top - previousTop);
     splitY = scrollY;
   }
-  const report = link.dataset.report;
-  $("#report-actions").hidden = !report;
-  reportView.replaceChildren();
-  if (report) {
-    $("#report-open").href = link.href;
-    reportView.append($("#report-" + report).content.cloneNode(true));
-  }
-  displayReport(Boolean(report));
-  reportView.scrollTop = 0;
+  listing.focus({preventScroll:true});
   loadSources().then(files => {
     if (currentLink !== link || !panel.open) return;
     const rows = files?.[path];
@@ -342,35 +326,26 @@ function deferHide() {
 
 async function previewLink(link) {
   const path = link.dataset.source;
-  const report = link.dataset.report;
-  const rows = report ? null : (await loadSources())?.[path];
-  if (hovered !== link || (!rows && !report)) return;
+  const rows = (await loadSources())?.[path];
+  if (hovered !== link || !rows) return;
   const rect = link.getBoundingClientRect();
   peek.replaceChildren();
   const title = document.createElement("strong");
   const open = document.createElement("button");
   title.textContent = path.split("/").pop();
-  open.textContent = report ? "查看完整报告 ›" : "展开源码 ›";
+  open.textContent = "展开源码 ›";
   open.onclick = () => link.click();
   peek.append(title);
-  if (report) {
-    const record = $("#report-" + report).content;
-    const heading = record.querySelector("h1").cloneNode(true);
-    const summary = record.querySelector("p").cloneNode(true);
-    peek.append(heading, summary, record.querySelector(".metrics").cloneNode(true));
-  } else {
-    const range = link.hash.match(/^#L(\d+)(?:-L?(\d+))?$/);
-    const symbol = rows.findIndex(row => /^(?:async )?(?:def|class) /.test(row.replace(/<[^>]+>/g, "")));
-    const start = range ? Number(range[1]) - 1 : Math.max(0, symbol);
-    const end = range ? Number(range[2] || range[1]) : 0;
-    const code = document.createElement("div");
-    code.className = "snippet";
-    code.innerHTML = rows.slice(start, start + 7).map((html, i) =>
-      '<div' + (start + i < end ? ' class="marked"' : '') + '><i>' + (start + i + 1) + '</i>' + html + '</div>'
-    ).join("");
-    peek.append(code);
-  }
-  peek.classList.toggle("record", Boolean(report));
+  const range = link.hash.match(/^#L(\d+)(?:-L?(\d+))?$/);
+  const symbol = rows.findIndex(row => /^(?:async )?(?:def|class) /.test(row.replace(/<[^>]+>/g, "")));
+  const start = range ? Number(range[1]) - 1 : Math.max(0, symbol);
+  const end = range ? Number(range[2] || range[1]) : 0;
+  const code = document.createElement("div");
+  code.className = "snippet";
+  code.innerHTML = rows.slice(start, start + 7).map((html, i) =>
+    '<div' + (start + i < end ? ' class="marked"' : '') + '><i>' + (start + i + 1) + '</i>' + html + '</div>'
+  ).join("");
+  peek.append(code);
   peek.append(open);
   peek.hidden = false;
   const below = innerHeight - rect.bottom - 18;

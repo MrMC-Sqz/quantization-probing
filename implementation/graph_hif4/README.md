@@ -45,13 +45,6 @@ python "$PROBE_REPO/implementation/graph_hif4/check_grouped.py" \
   "$DSV41_HIF4_PACKED_DIR" /tmp/hif4-grouped-times.json
 ```
 
-Ascend 950DT 的既有记录中，120 次输出逐位一致，共捕获 8 张图。以下为分组投影函数同步计时的中位数。[校验脚本](check_grouped.py) · [原始计时](grouped-times.json)
-
-| 投影 | eager | 局部图 | 加速比 |
-| --- | ---: | ---: | ---: |
-| gate/up | 1.736 ms | 1.416 ms | 1.23× |
-| down | 1.121 ms | 0.864 ms | 1.30× |
-
-![分组投影的同步计时中位数](../../docs/visuals/figures/graph-time.svg)
+打开[校验脚本](check_grouped.py)生成的 JSON。先核对 `bitwise_equal` 和捕获图数 `graphs`，再分别对 `w13`、`w2` 计算 `eager_p50_ms / graph_p50_ms`。比值大于 1 才说明该段耗时缩短。若输出不一致，先按断言给出的轮次和分组类型复查输入。
 
 要测整机收益，在同一份联合 HiF4 配方上只切换局部图开关，固定卡数、请求、并发和生成长度，两边都预热后再统计输出 token/s。分别记录所有卡的总输出吞吐和每请求速度。

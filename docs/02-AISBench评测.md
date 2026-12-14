@@ -61,37 +61,9 @@ GPQA Diamond 有 198 题，AIME 2026 有 30 题，MATH-500 有 500 题。原生�
 )
 ~~~
 
-脚本会拒绝复用已有输出目录。直接请求模型服务能保留预测与评分明细，但不会生成下面的 HTTP 记录。需要核对原始请求时，在首轮开始前就选用代理方案。
+脚本会拒绝复用已有输出目录。直接请求服务时保留预测与评分明细。若需要逐题核对终止原因，请从首轮开始使用[配对流程](从专家到Indexer的动手流程.md#让两种配方答同一套题)的 GPQA 入口，它会自动启动[请求记录代理](../implementation/joint_hif4/sampled_audit.py)，把请求哈希和终止原因写入 `http.jsonl`。两种入口的采样设置不同，不能混合配对。
 
-**可选的请求记录方案。** 以下命令依赖原实验环境的 `audit_api.py`，仓库未收录该脚本。在本仓库根目录用 Bash 运行，服务监听 8000，并给代理留出 8001。每套题单独生成一份 `http.jsonl`。切到另一组时，先切换服务，再改 `PHASE` 作为输出目录名。
-
-~~~bash
-export EXP_ROOT=/path/to/experiment
-export PHASE=baseline  # 切到完整 HiF4 服务后改为 hif4
-(
-  set -eu
-  for task in gpqa aime math500; do
-    out="results/16k/$PHASE/$task"
-    mkdir -p "$out"
-    test ! -e "$out/http.jsonl"
-    python3 "$EXP_ROOT/audit_api.py" "$out/http.jsonl" > "$out/proxy.log" 2>&1 &
-    proxy=$!
-    trap 'kill "$proxy" 2>/dev/null || true' EXIT
-    for _ in {1..10}; do
-      curl -fsS http://127.0.0.1:8001/v1/models >/dev/null 2>&1 && break
-      sleep 1
-    done
-    kill -0 "$proxy"
-    curl -fsS http://127.0.0.1:8001/v1/models >/dev/null
-    MODEL_HOST=127.0.0.1 MODEL_PORT=8001 MAX_OUT_LEN=16384 BATCH_SIZE=4 ./scripts/run-aisbench.sh "$task" "$out/aisbench"
-    kill "$proxy"
-    wait "$proxy" || true
-    trap - EXIT
-  done
-)
-~~~
-
-`command.txt` 保存客户端参数，`summary/` 是汇总成绩。把请求和答卷对应起来时，看题号和提示词哈希；并发时返回顺序可能变化。想核对 GPQA 的判分细节，在 AISBench 源目录中查看组题文件 `ais_bench/benchmark/configs/datasets/gpqa/gpqa_gen_0_shot_cot_chat_prompt.py`，以及 `ais_bench/benchmark/datasets/gpqa.py` 里的 `GPQA_Simple_Eval_postprocess` 和 `GPQAEvaluator.score`。
+直接运行单题脚本时，`command.txt` 保存客户端参数，`summary/` 是汇总成绩。把请求和答卷对应起来时，看题号和提示词哈希；并发时返回顺序可能变化。想核对 GPQA 的判分细节，在 AISBench 源目录中查看组题文件 `ais_bench/benchmark/configs/datasets/gpqa/gpqa_gen_0_shot_cot_chat_prompt.py`，以及 `ais_bench/benchmark/datasets/gpqa.py` 里的 `GPQA_Simple_Eval_postprocess` 和 `GPQAEvaluator.score`。
 
 </details>
 

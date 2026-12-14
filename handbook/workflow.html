@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从干净插件到两组可配对的答卷 · 量化穿刺手册</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="reader.css">
+<script defer src="search.js"></script>
+<link rel="stylesheet" href="study.css">
+<script defer src="reader.js"></script>
+<script defer src="study.js"></script>
+</head>
+<body class="workflow">
+<header class="site-bar"><div class="bar-inner">
+<button id="menu" aria-label="章节目录" aria-expanded="false"><svg width="18" height="16" aria-hidden="true"><path stroke="currentColor" stroke-width="1.6" d="M1 5h16M1 11h16"/></svg></button>
+<a class="brand" href="index.html">量化穿刺</a>
+<a class="wide" href="intro.html">基础入门</a>
+<a class="wide" href="aisbench.html">评测</a>
+<a class="wide" href="lab.html">部署</a>
+<a class="wide" href="source.html">源码</a>
+<a class="push" href="../docs/visuals/figure-atlas.html">图集</a>
+<button id="find"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>搜索<kbd>/</kbd></button>
+</div><progress max="1" value="0" aria-label="阅读进度"></progress></header>
+
+<div class="layout" id="chapters">
+<nav aria-label="章节"><strong>导读</strong>
+<a href="index.html"><small>00</small>阅读路线</a>
+<a href="workflow.html" aria-current="page"><small>01</small>从插件到配对答卷</a>
+<strong>基础与数值</strong>
+<a href="intro.html"><small>02</small>从 token 到专家</a>
+<a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>04</small>精度格式与论文</a>
+<a href="memory.html"><small>05</small>四卡容量与精度</a>
+<strong>对照与评测</strong>
+<a href="baseline.html"><small>06</small>建立原生对照</a>
+<a href="aisbench.html"><small>07</small>追踪一次判分</a>
+<a href="paired.html"><small>08</small>截断与成对补测</a>
+<a href="agent.html"><small>09</small>Agent 评测</a>
+<strong>实现与部署</strong>
+<a href="source.html"><small>10</small>路由专家源码</a>
+<a href="offline.html"><small>11</small>离线专家权重</a>
+<a href="lab.html"><small>12</small>四卡端到端实操</a>
+<a href="coding.html"><small>13</small>手写离线 HiF4</a>
+<a href="design.html"><small>14</small>独立设计实验</a>
+<strong>工程扩展</strong>
+<a href="weights.html"><small>15</small>转换与加载</a>
+<a href="indexer.html"><small>16</small>Indexer 缓存</a>
+<a href="cache.html"><small>17</small>主机缓存练习</a>
+<a href="graph.html"><small>18</small>NPU 局部图</a></nav>
+<main>
+<div class="meta">导读　/　01　从插件到配对答卷</div>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#第一次动手先让一次乘法产生可预测的变化">第一次动手，先让一次乘法产生可预测的变化</a><a href="#专家应该改哪里">专家应该改哪里</a><a href="#先准备离线权重并回放">先准备离线权重并回放</a><a href="#indexer-多了一条跨-token-的数据流">Indexer 多了一条跨 token 的数据流</a><a href="#启动一组服务并检查日志">启动一组服务并检查日志</a><a href="#让两种配方答同一套题">让两种配方答同一套题</a></details>
+<article><h1>从干净插件到两组可配对的答卷</h1>
+<p>本例使用 DeepSeek-V4.1-Flash-1017 和 vLLM-Ascend 的 <code>c12397a08</code>。先核对专家的两次投影，再接入 Indexer，最后比较原生组与联合组。下面的命令从本仓库根目录执行。推理端使用能运行原模型的 Linux 四卡环境；CPU 点积只需要 PyTorch，运行单测还需 pytest。请先在仓库根目录打开终端。若还没有四卡容器、完整插件或题库，先看<a href="lab.html">四卡环境与客户端准备</a>。本章使用独立的启动入口，无需同时启动另一章的服务。</p>
+<p>先通读一遍操作顺序。准备插件并回放专家后，先完成离线转换、四卡回放和 Indexer 检查，再依次启动原生组和联合组。每组都在终端 A 保持服务运行，在终端 B 完成冒烟和采集，再停止 A。若只研究专家，第二组换成 <code>expert-offline</code>。</p>
+<h2 id="第一次动手先让一次乘法产生可预测的变化">第一次动手，先让一次乘法产生可预测的变化</h2>
+<pre><code class="language-bash"><span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>examples/one_projection.py
+<span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>implementation/vllm-ascend/tests/ut/quantization/test_hif4_fake_quant.py
+</code></pre>
+<p>跟着 <a data-source="examples/one_projection.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">CPU 算例</a> 看一行输入。激活是 <code>[7, 1.5, 0, …]</code>，解码后的专家权重是 <code>[6, 1.5, 0, …]</code>。先算两项乘积之和，得到 44.25。给激活做 HiF4 舍入后得到 <code>[7, 2]</code>，给权重舍入得到 <code>[6.125, 1.75]</code>。两行各自计算分块尺度，因此同一个 1.5 落到不同的刻度。程序依次打印原值、只改 W、只改 A、两边都改的结果，应为 <strong>44.25、45.5、45.0、46.5</strong>。最后一个数包括 BF16 写回的舍入。这个脚本给接下来写的插件提供一个可以独立验算的答案。</p>
+<h2 id="专家应该改哪里">专家应该改哪里</h2>
+<pre><code class="language-text">一行 token 隐藏状态
+  → Router 选中专家，框架将 token 分发到本地专家槽
+  → x[5120]      → HiF4(x) × HiF4(w13) → gate[2304] 和 up[2304]
+  → 框架执行门控 → 得到这次新产生的 h[2304]，按分支乘入路由系数
+  → h[2304]      → HiF4(h) × HiF4(w2)  → 输出[5120]
+  → 框架合并专家输出
+</code></pre>
+<p>顺序决定了改动位置。第一次乘法开始时还没有 <code>h</code>，所以第二处激活舍入要放在 down 的乘法入口。上图的乘号表示线性投影；在线参考把舍入后的数放在 BF16 张量里执行 <code>F.linear</code>。本例测的是从发布的 MXFP4 专家权重出发，替换权重和激活数值格式后，模型答题如何变化。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>自己写的顺序</th>
+<th>在干净源码里找什么</th>
+<th>要写出的行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 给目标层选方法</td>
+<td>在 <code>quantization/configs/fp8_config.py</code> 找 <code>ds_w4a8_moe</code></td>
+<td>在 FP4 路由专家分支读取默认关闭的 <code>enable_dsv41_hif4_routed_w4a4</code>，打开时返回包装了新类的 <code>AscendFusedMoEMethod</code>。<a data-source="implementation/offline_hif4/vllm_ascend/quantization/configs/fp8_config.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/configs/fp8_config.py" href="../implementation/offline_hif4/vllm_ascend/quantization/configs/fp8_config.py">完整分派</a></td>
+</tr>
+<tr>
+<td>2. 接管两个乘法入口</td>
+<td>在 <code>ops/fused_moe/moe_mlp.py</code> 找 <code>apply_gmm1</code> 和 <code>apply_gmm2</code></td>
+<td>新类沿用 BF16 分发，清空融合激活集合，让框架依次调用 w13、门控、可选系数、w2。两次投影传不同的输入和权重名。<a data-source="implementation/offline_hif4/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" href="../implementation/offline_hif4/vllm_ascend/quantization/methods/w4a8/hif4_routed.py">专家方法</a></td>
+</tr>
+<tr>
+<td>3. 写单个专家，再写分组</td>
+<td>在 <code>grouped_linear</code> 看一段 token 对应哪个本地槽</td>
+<td>激活在本次投影入口舍入一次。按专家段取出原打包权重和尺度，解码 MXFP4，再舍入为 HiF4，完成线性投影。收到零行的专家直接跳过。<a data-source="implementation/offline_hif4/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/hif4_routed_reference.py" href="../implementation/offline_hif4/vllm_ascend/quantization/hif4_routed_reference.py">解码与分组乘法</a></td>
+</tr>
+<tr>
+<td>4. 把静态权重移到离线阶段</td>
+<td>在专家方法找 <code>process_weights_after_loading</code></td>
+<td>转换时保存新编码和尺度。加载时用全局专家号读取，用本地槽号安装，前向只展开命中的权重。同一专家每次输入的激活仍要现场舍入。<a data-source="implementation/offline_hif4/pack.cpp" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/pack.cpp" href="../implementation/offline_hif4/pack.cpp">打包</a> · <a data-source="implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py" href="../implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py">加载与展开</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>没有完整插件时，先按<a href="lab.html">四卡实操第 2 步</a>克隆仓库并切到指定提交，回到这里用 <code>prepare</code> 接入。若已按该章应用完整专家补丁，<code>prepare</code> 会检查已应用的部分并补齐 Indexer。两个终端都在 <code>/work/course</code> 设置下面的变量，只需在终端 A 执行一次 <code>prepare</code>。</p>
+<p>想练习手写，打开<a href="coding.html">从上游接口写出加载和前向</a>。要得到可对照的完整实现，在实验插件副本上执行下面的命令。<code>prepare</code> 将专家补丁、Indexer 补丁和新模块应用到指定 checkout；同一份实现可以重复检查。用 <code>git diff</code> 看已有文件的改动，用 <code>git status --short</code> 找新增文件。</p>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">COURSE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">PLUGIN</span><span class="o">=</span>/work/vllm-ascend
+<span class="nb">export</span><span class="w"> </span><span class="nv">MODEL</span><span class="o">=</span>/model
+<span class="nb">export</span><span class="w"> </span><span class="nv">PACKED</span><span class="o">=</span>/packed
+<span class="nb">export</span><span class="w"> </span><span class="nv">RUNS</span><span class="o">=</span>/work/hif4-runs
+<span class="nb">export</span><span class="w"> </span><span class="nv">KIT</span><span class="o">=</span><span class="s2">"</span><span class="nv">$COURSE</span><span class="s2">/implementation/offline_hif4"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">JOINT</span><span class="o">=</span><span class="s2">"</span><span class="nv">$COURSE</span><span class="s2">/implementation/joint_hif4"</span>
+python<span class="w"> </span>scripts/probe.py<span class="w"> </span>prepare<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span>
+git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span><span class="w"> </span>status<span class="w"> </span>--short
+<span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="si">${</span><span class="nv">PYTHONPATH</span><span class="p">:+:</span><span class="nv">$PYTHONPATH</span><span class="si">}</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">ASCEND_RT_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span>,1,2,3
+</code></pre>
+<p>在已有的 A5 推理 Python 环境中，<code>python</code> 应能导入 <code>torch_npu</code> 和配套 vLLM；完整插件还要能找到对应的编译产物。单专家回放使用模型自带的 <code>inference/convert.py</code> 作为原格式解码对照，并用固定输入分别试四种 W/A 组合。</p>
+<pre><code class="language-bash">python<span class="w"> </span>implementation/validation/validate_routed_hif4.py<span class="w"> </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL</span><span class="s2">"</span><span class="w"> </span>--device<span class="w"> </span>npu
+</code></pre>
+<h2 id="先准备离线权重并回放">先准备离线权重并回放</h2>
+<p>已有离线包时跳过转换。若容器按四卡实操只读挂载了 <code>/packed</code>，先回宿主机完成<a href="lab.html">第 3 步转换和校验</a>，再回容器执行回放。若使用可写的独立输出目录并预留约 306 GB 和临时空间，可在 Linux 环境直接运行以下转换命令。</p>
+<pre><code class="language-bash">g++<span class="w"> </span>-std<span class="o">=</span>c++17<span class="w"> </span>-O3<span class="w"> </span>-march<span class="o">=</span>native<span class="w"> </span>-shared<span class="w"> </span>-fPIC<span class="w"> </span>-pthread<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/pack.cpp"</span><span class="w"> </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/pack.so"</span>
+python<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/convert.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED</span><span class="s2">"</span><span class="w"> </span>--library<span class="w"> </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/pack.so"</span>
+</code></pre>
+<p>在推理环境确认四卡空闲，运行回放。</p>
+<pre><code class="language-bash">python<span class="w"> </span>-m<span class="w"> </span>torch.distributed.run<span class="w"> </span>--standalone<span class="w"> </span>--nproc-per-node<span class="o">=</span><span class="m">4</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"</span><span class="nv">$KIT</span><span class="s2">/verify_loading.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED</span><span class="s2">"</span>
+</code></pre>
+<p>验收时查每个 rank 的 <code>both_projection_outputs_exact</code>。脚本在第 0、20、39 层用真实权重核对在线重建、离线展开及两次投影，并故意打乱全局专家号与本地槽号的顺序。</p>
+<h2 id="indexer-多了一条跨-token-的数据流">Indexer 多了一条跨 token 的数据流</h2>
+<pre><code class="language-text">当前 Q → 投影、RoPE → HiF4 舍入 ─────────────┐
+历史 K → 归一化、RoPE → 按页写入 → 按请求页表读回 ─┴→ 打分 → 选历史位置 → 稀疏注意力
+</code></pre>
+<p>新模块里的 <code>quantize_query</code> 处理当前 Q。<code>write_keys</code> 将 128 维 K 写为 64 字节元素码和 8 字节元数据。<code>read_keys</code> 取回请求自己的物理页并展开，<code>select</code> 应用可见范围和候选块再选位置。对应的三个已有文件各承担一项责任：<code>cache_config.py</code> 分配正确的缓存宽度，<code>indexer.py</code> 切换 Q 和 K 的读写及选择路径，<code>dsa_v41.py</code> 在跨层使用时选择相应的缓存。Indexer 投影和主注意力缓存继续使用模型原配置。<a data-source="implementation/joint_hif4/indexer_hif4.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/indexer_hif4.py" href="../implementation/joint_hif4/indexer_hif4.py">新增函数</a> · <a data-source="implementation/joint_hif4/integration.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/joint_hif4/integration.patch" href="../implementation/joint_hif4/integration.patch">三个文件的逐行改动</a></p>
+<pre><code class="language-bash">python<span class="w"> </span><span class="s2">"</span><span class="nv">$JOINT</span><span class="s2">/check_indexer.py"</span>
+python<span class="w"> </span><span class="s2">"</span><span class="nv">$JOINT</span><span class="s2">/check_native_scores.py"</span>
+</code></pre>
+<p>第一个脚本检查分页乱序、无效槽位、因果掩码和候选过滤。第二个脚本给新旧评分路径相同的、原格式能精确表示的数，核对分数和所选位置。短提示可能使所有历史位置都落入 top-k，专门的选择测试可以覆盖真正需要排序的情况。</p>
+<h2 id="启动一组服务并检查日志">启动一组服务并检查日志</h2>
+<p>两个终端都进入仓库根目录，设置前面的路径变量和推理环境。终端 A 先启动原生组。加 <code>--dry-run</code> 可预览命令。每次启动使用新的运行目录。</p>
+<pre><code class="language-bash">python<span class="w"> </span>scripts/probe.py<span class="w"> </span>serve<span class="w"> </span>native<span class="w"> </span>--plugin<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span><span class="w"> </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span><span class="m">65536</span><span class="w"> </span>--run<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native"</span>
+</code></pre>
+<p>终端 B 用 <code>tail -f &quot;$RUNS/native/serve.log&quot;</code> 观察日志，就绪后按 Ctrl+C 退出跟踪。执行 <code>python scripts/probe.py smoke &quot;$RUNS/native&quot;</code>，检查 <code>recipe.json</code>、<code>serve.log</code> 和 <code>smoke.json</code>。冒烟会核对服务别名、分支标记和生成结果。保持 A 运行，先做下一节的原生组采集。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>配方</th>
+<th>专家</th>
+<th>Indexer</th>
+<th>核对项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>native</td>
+<td>原生 W4A8</td>
+<td>原生</td>
+<td>两处穿刺开关都关闭</td>
+</tr>
+<tr>
+<td>expert-online</td>
+<td>在线 HiF4</td>
+<td>原生</td>
+<td>日志出现 reference projection w13 和 w2</td>
+</tr>
+<tr>
+<td>expert-offline</td>
+<td>离线 HiF4</td>
+<td>原生</td>
+<td>加 <code>--packed &quot;$PACKED&quot;</code>，核对每个 rank 的 40 层加载记录</td>
+</tr>
+<tr>
+<td>indexer</td>
+<td>原生 W4A8</td>
+<td>HiF4 Q/K</td>
+<td>日志出现 Joint HiF4 indexer selection active</td>
+</tr>
+<tr>
+<td>joint</td>
+<td>离线 HiF4</td>
+<td>HiF4 Q/K</td>
+<td>加 <code>--packed &quot;$PACKED&quot;</code>，核对加载和 Indexer 两类标记</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="让两种配方答同一套题">让两种配方答同一套题</h2>
+<p>先在每组服务通过冒烟后，用它自己的运行目录发题。在有 AISBench 和 GPQA Diamond 数据的客户端执行；客户端与服务共享回环地址。固定 <code>AISBENCH_SRC</code>、<code>AISBENCH_BIN</code>、数据、种子、上下文和预算。采样协议为 temperature=1、top_p=1，代理逐请求核验种子、输出预算并记录真实结束原因。</p>
+<pre><code class="language-bash"><span class="nb">export</span><span class="w"> </span><span class="nv">AISBENCH_SRC</span><span class="o">=</span>/work/aisbench
+<span class="nb">export</span><span class="w"> </span><span class="nv">AISBENCH_BIN</span><span class="o">=</span>/work/bench-venv/bin/ais_bench
+python<span class="w"> </span>scripts/gpqa_probe.py<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native-one"</span><span class="w"> </span>--questions<span class="w"> </span><span class="m">1</span>
+<span class="c1"># native 服务运行时采集原生组</span>
+python<span class="w"> </span>scripts/gpqa_probe.py<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native-16k"</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1024</span>
+</code></pre>
+<p>原生组完成后在终端 A 按 Ctrl+C，确认端口和设备释放，再在 A 执行：</p>
+<pre><code class="language-bash">python<span class="w"> </span>scripts/probe.py<span class="w"> </span>serve<span class="w"> </span>joint<span class="w"> </span>--plugin<span class="w"> </span><span class="s2">"</span><span class="nv">$PLUGIN</span><span class="s2">"</span><span class="w"> </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$MODEL</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--packed<span class="w"> </span><span class="s2">"</span><span class="nv">$PACKED</span><span class="s2">"</span><span class="w"> </span>--context<span class="w"> </span><span class="m">65536</span><span class="w"> </span>--run<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint"</span>
+</code></pre>
+<p>在终端 B 等待服务就绪，检查联合组后发题：</p>
+<pre><code class="language-bash">python<span class="w"> </span>scripts/probe.py<span class="w"> </span>smoke<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint"</span>
+python<span class="w"> </span>scripts/gpqa_probe.py<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint-16k"</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1024</span>
+python<span class="w"> </span>scripts/gpqa_probe.py<span class="w"> </span>compare<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native-16k"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint-16k"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/fixed.json"</span>
+</code></pre>
+<p>比较程序用实际请求的提示哈希和评分器的标准答案配对。报告中的 <code>newly_correct</code>、<code>newly_wrong</code> 是以第一组为参照的题号，<code>delta_pp</code> 是第二组减第一组的百分点差。要归因到单个模块，把第二组分别换成 <code>expert-offline</code> 或 <code>indexer</code>。可将种子换成 2026，给各组使用新目录，分别报告同一种子下的差值，再取两轮均值。</p>
+<p>若完整首轮的 <code>retry_ids</code> 非空，两组使用同一份清单。切回已停止的配方时，以相同参数启动一个新服务，将 <code>serve --run</code> 分别设为 <code>&quot;$RUNS/native-retry-service&quot;</code> 或 <code>&quot;$RUNS/joint-retry-service&quot;</code>，再对新的运行目录执行 smoke。下面两条 run 命令分别在对应服务运行期间执行。补测取原题表的行，复用原评分器；合并时再按提示、标准答案核验具体是哪道题。固定预算成绩仍保存在报告的 <code>fixed</code> 中。</p>
+<pre><code class="language-bash">python<span class="w"> </span>scripts/gpqa_probe.py<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native-retry-service"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native-32k"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cap<span class="w"> </span><span class="m">32768</span><span class="w"> </span>--retry-from<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/fixed.json"</span>
+python<span class="w"> </span>scripts/gpqa_probe.py<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint-retry-service"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint-32k"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cap<span class="w"> </span><span class="m">32768</span><span class="w"> </span>--retry-from<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/fixed.json"</span>
+python<span class="w"> </span>scripts/gpqa_probe.py<span class="w"> </span>compare<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native-16k"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint-16k"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--retries<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/native-32k"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/joint-32k"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNS</span><span class="s2">/merged.json"</span>
+</code></pre>
+<p>完成采集后，在终端 A 用 Ctrl+C 停止自己的服务，确认端口和设备已释放。保留两组运行目录及比较文件。</p>
+<p>本仓另有固定 temperature=0 的 <a data-source="scripts/run-aisbench.sh" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/scripts/run-aisbench.sh" href="../scripts/run-aisbench.sh">AISBench 单题脚本</a>。做同一份成对报告时，两组都使用上面同一套采样入口。</p>
+</article>
+<footer><a href="index.html"><small>← 上一篇</small>阅读路线</a><a href="intro.html"><small>下一篇 →</small>从 token 到专家</a></footer>
+</main>
+<aside><strong>本页目录</strong><a href="#第一次动手先让一次乘法产生可预测的变化">第一次动手，先让一次乘法产生可预测的变化</a><a href="#专家应该改哪里">专家应该改哪里</a><a href="#先准备离线权重并回放">先准备离线权重并回放</a><a href="#indexer-多了一条跨-token-的数据流">Indexer 多了一条跨 token 的数据流</a><a href="#启动一组服务并检查日志">启动一组服务并检查日志</a><a href="#让两种配方答同一套题">让两种配方答同一套题</a>
+<hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/docs/%E4%BB%8E%E4%B8%93%E5%AE%B6%E5%88%B0Indexer%E7%9A%84%E5%8A%A8%E6%89%8B%E6%B5%81%E7%A8%8B.md" href="../docs/%E4%BB%8E%E4%B8%93%E5%AE%B6%E5%88%B0Indexer%E7%9A%84%E5%8A%A8%E6%89%8B%E6%B5%81%E7%A8%8B.md">Markdown 原文 ↗</a>
+<a href="#top">回到顶部 ↑</a></aside>
+</div>
+<dialog id="search"><form method="dialog"><input type="search" aria-label="搜索全书" placeholder="输入章节、术语或函数名" autofocus><button>关闭</button></form><div id="results"></div></dialog>
+<dialog id="zoom"><form method="dialog"><span></span><button type="button" id="scale">放大</button><button>关闭</button></form><div><img alt=""></div></dialog>
+<dialog id="source" aria-labelledby="filename">
+<div class="source-head"><strong id="filename"></strong>
+<a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
+<div id="filepath"></div>
+<div class="source-tools"><span id="lines"></span>
+<button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
+<div id="listing" tabindex="0" aria-label="源代码"></div>
+</dialog>
+</body></html>

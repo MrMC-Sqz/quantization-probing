@@ -39,4 +39,4 @@ python "$INDEXER_DIR/check_native_scores.py"
 ```
 
 - [HiF4 数值与缓存校验](check_indexer.py) 以 BF16 参考实现核对 Q 和解码后的 K，覆盖分页读写、无效槽位、同批多个请求、候选块及因果掩码。
-- [原生评分对照](check_native_scores.py) 对两条评分路径输入相同的、MXFP4 可精确表示的 Q/K。已记录的单卡样例中，原生算子返回的 512 个分数逐个相同，选中位置也相同。这个检查验证评分逻辑。模型精度变化由 GPQA 配对评测衡量。[验证记录](validation.txt)
+- [原生评分对照](check_native_scores.py) 对两条评分路径输入相同的、MXFP4 可精确表示的 Q/K。逐个核对分数和选中位置。通过后换成真实输入，用[配对流程](../../docs/从专家到Indexer的动手流程.md)检查任务表现。

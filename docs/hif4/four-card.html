@@ -23,12 +23,12 @@ h1{font-size:clamp(2.05rem,5vw,4rem);letter-spacing:-.055em;line-height:1.15;mar
 <main>
 <section id="flow"><div class="sectionhead"><h2>跟着一个 token 走</h2><div class="switch" id="modes" role="group" aria-label="选择实验组"><button data-mode="native" aria-pressed="true">原生基准</button><button data-mode="hif" aria-pressed="false">HiF4 穿刺</button></div></div>
 <div class="panel"><div class="path"><span>整数 ID</span><i>→</i><span>BF16 向量</span><i>→</i><span>路由选专家</span><i>→</i><b id="overview"></b></div><div class="work"><div class="stages" id="stages" role="group" aria-label="选择数据流位置"></div><article class="detail" aria-live="polite"><div class="overline" id="location"></div><h3 id="stageTitle"></h3><div class="tags" id="tags"></div><p id="description"></p><p class="note" id="evidence"></p>
-<div id="operatorCompare" class="op-compare" hidden><h4>这个位置调用什么？</h4><dl><div id="nativeOps"><dt>原生基准</dt><dd><code></code><small></small></dd></div><div id="hifOps"><dt>HiF4 穿刺</dt><dd><code></code><small></small></dd></div></dl><p class="note">据运行配置与源码分支整理。四卡日志确认两次 HiF4 投影均命中；底层内核和调用次数未做 profiler 追踪。</p></div></article></div></div></section>
+<div id="operatorCompare" class="op-compare" hidden><h4>这个位置调用什么？</h4><dl><div id="nativeOps"><dt>原生基准</dt><dd><code></code><small></small></dd></div><div id="hifOps"><dt>HiF4 穿刺</dt><dd><code></code><small></small></dd></div></dl><p class="note">用四卡日志检查两次投影是否都命中。核对底层内核和调用次数时，另采集 profiler 轨迹。</p></div></article></div></div></section>
 <section id="memory"><div class="sectionhead"><h2>552B 到底占多少显存？</h2></div><div class="pair">
 <article class="panel pad"><h3>按权重格式估算</h3><p class="sub">假设全模型同一种格式，全部权重均分到卡上。</p>
 <div class="filters"><label>假设的权重格式<select id="format"><option value="16">BF16 · 16 位</option><option value="4.25">MXFP4 · 含共享刻度</option></select></label><label>均分卡数<select id="cards"><option value="4">4 张卡</option><option value="8">8 张卡</option></select></label></div>
 <div aria-live="polite"><div class="big" id="per"></div><div class="sum" id="total"></div><div class="est" aria-hidden="true"><div class="rail"><span id="estbar"></span></div></div><div class="axis" aria-hidden="true"><span>0</span><span class="limit">96 GiB 单卡</span><span>280 GiB</span></div><p id="capacity"></p></div><p class="note">仅计权重。MXFP4 每 32 个编码共享 8 位刻度，平均每参数 4.25 位。</p></article>
-<article class="panel pad"><h3>这台机器上的实际占用</h3><p class="sub">Ascend 950DT · 四张卡每张 96 GiB</p><div class="big">78.85 GiB</div><div class="sum">每个 worker 在服务日志中报告的模型加载占用</div><p class="note legend">推理期间的一次整卡 HBM 快照，含运行时分配</p><div id="hbm"></div><p class="note">专家跨卡分布，按需展开当前专家权重。Engram 大表放在主机内存，日志中一张表为 94.42 GiB。</p></article>
+<article class="panel pad"><h3>怎样核对实际占用？</h3><p class="sub">Ascend 950DT · 四张卡</p><div class="big">96 GiB / 卡</div><div class="sum">示例设备的单卡容量</div><p class="note">先查每个 worker 的模型加载日志。再发一条请求，用 npu-smi info 记录各卡占用。后者还包含缓存和运行时分配。</p><p class="note">Engram 共享表在主机侧单独计算。</p></article>
 </div></section>
 <section id="decode"><h2>一个权重怎样参与计算？</h2><div class="panel pad" style="margin-top:15px"><p>以原生 MXFP4 为例，读一个编码，还要读它所在组的刻度。</p><div class="math" aria-label="元素值 1.5 乘共享刻度 0.5，得到有效权重 0.75"><div><small>编码代表的值</small><b>1.5</b></div><div><small>× 共享刻度</small><b>0.5</b></div><div><small>＝ 有效权重</small><b>0.75</b></div></div><details open><summary>原生 W4A8 怎样使用 0.75？</summary><p>软件把打包权重和刻度交给量化算子。计算要体现 0.75 对点积的贡献，调用方无需预先展开整张 BF16 权重矩阵。芯片内部应用刻度的指令顺序未追踪。</p></details><details><summary>切到 HiF4 后，多了哪一步？</summary><p>计算当前专家投影时，先从原生编码和刻度还原数值，再按 HiF4 的分组与舍入规则取近似值，用 BF16 承载后做线性计算。BF16 能精确装下已舍入的结果，先前损失的信息仍然丢失。这里比较的是现有 MXFP4 再转 HiF4 的效果。</p></details></div></section>
 <section id="modules"><div class="sectionhead"><h2>把 W、A、C 放回对应模块</h2></div><p class="sub">W 是固定权重，A 是当前算子的输入激活，C 是写入缓存、留给后续读取的数据。</p>
@@ -43,11 +43,11 @@ const steps = [
   {label:'路由选专家',title:'Router 给当前 token 选择专家',tags:['隐藏状态','专家编号','路由系数'],description:'词向量经过前面网络的变换，Router 根据此时的隐藏状态选择专家。不同卡负责不同专家，token 被送往相应的卡。',evidence:'本轮只改选中专家的计算；打分 Router 和共享专家沿用原生配置。'},
   {label:'第一次乘法',title:'gate/up 同时投影，权重记为 w13',
    native:{tags:['W · MXFP4','A · MXFP8'],description:'激活按 MXFP8 动态量化。原生 W4A8 算子接收它和打包的 MXFP4 专家权重及刻度，算出 gate、up 两支结果。',evidence:'W4 指该专家权重的存储格式；前面查到的词向量仍然是 BF16。'},
-   hif:{tags:['W · HiF4','A · HiF4','BF16 承载'],description:'取本次选中专家的 w13，从 MXFP4 解码并按 HiF4 舍入。当前输入也按 HiF4 舍入，再用 BF16 张量做线性计算。',evidence:'四个 worker 都记录了 reference projection w13。'}},
+   hif:{tags:['W · HiF4','A · HiF4','BF16 承载'],description:'取本次选中专家的 w13，从 MXFP4 解码并按 HiF4 舍入。当前输入也按 HiF4 舍入，再用 BF16 张量做线性计算。',evidence:'在各 worker 日志中查找 reference projection w13。'}},
   {label:'门控激活',title:'gate 与 up 产生新的一份激活',tags:['gate','up','中间激活'],description:'gate 分支经激活函数后，与 up 分支逐元素相乘，产生 down 要用的中间向量。因此第一次乘法前的激活舍入覆盖不到这份新数据。',evidence:'参考分支若收到 topk_scales，会在第二次投影前按原位置乘入。'},
   {label:'第二次乘法',title:'down 输出投影，权重记为 w2',
    native:{tags:['W · MXFP4','A · MXFP8'],description:'刚产生的中间激活进入原生 MXFP8 量化路径，和该专家的 MXFP4 down 权重一起完成第二次矩阵乘。',evidence:'原生两次投影都用 W4A8，输入激活分别产生。'},
-   hif:{tags:['W · HiF4','A · HiF4','BF16 承载'],description:'将中间激活单独按 HiF4 舍入。当前专家的 w2 也从 MXFP4 解码、按 HiF4 舍入，再完成第二次矩阵乘。',evidence:'四个 worker 都记录了 reference projection w2；旧入口开关关闭，完整 W4A4 开关开启。'}}
+   hif:{tags:['W · HiF4','A · HiF4','BF16 承载'],description:'将中间激活单独按 HiF4 舍入。当前专家的 w2 也从 MXFP4 解码、按 HiF4 舍入，再完成第二次矩阵乘。',evidence:'在各 worker 日志中查找 reference projection w2；旧入口开关关闭，完整 W4A4 开关开启。'}}
 ];
 const operatorStages = {
   3: {
@@ -101,12 +101,6 @@ function drawMemory(){
   byId('estbar').style.background=per>96?'var(--rust)':'var(--teal)';
   byId('capacity').textContent=per>96?'仅权重就超过每卡容量 '+(per-96).toFixed(1)+' GiB。':'仅按这一假设，装入权重后每卡余 '+(96-per).toFixed(1)+' GiB。';
 }
-[91773,91766,91656,92042].forEach((used,i)=>{
-  const gib=used/1024,row=document.createElement('div');row.className='cardrow';
-  const name=document.createElement('span');name.textContent='NPU '+i;
-  const rail=document.createElement('div');rail.className='rail';rail.setAttribute('aria-hidden','true');
-  const bar=document.createElement('span');bar.style.width=(gib/96*100)+'%';rail.append(bar);
-  const value=document.createElement('output');value.textContent=gib.toFixed(2)+' GiB';row.append(name,rail,value);byId('hbm').append(row);
-});
+
 byId('format').onchange=drawMemory;byId('cards').onchange=drawMemory;drawStep();drawMemory();
 </script></body></html>

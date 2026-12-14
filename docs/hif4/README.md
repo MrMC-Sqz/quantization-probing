@@ -45,4 +45,4 @@
 | Wan2.2 分位数路线 | [Tail-Aware HiFloat4](https://arxiv.org/abs/2605.26628v1) | 算法 1 和表 III 讲逐通道分位数校准与生成质量。 |
 | Wan2.2 双路路线 | [W4A4 Quantization for Inference on Wan2.2-I2V-A14B](https://arxiv.org/abs/2606.29337v1) | 式 5 和表 I 讲 SmoothQuant 折叠、MixQ 式通道拆分与 VBench I2V 评测。 |
 
-教程沿用以上论文版本的公式和图表编号。手算与交互算例使用教学输入，实验数据来自对应论文。
+教程沿用以上论文版本的公式和图表编号。手算与交互算例使用教学输入，评测协议与原始数据请查阅对应论文。

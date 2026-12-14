@@ -6,7 +6,6 @@
 <title>把路由专家的两段 HiF4 投影录成 NPU 图 · 量化穿刺手册</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="reader.css">
-<link rel="stylesheet" href="reports.css">
 <script defer src="search.js"></script>
 <link rel="stylesheet" href="study.css">
 <script defer src="reader.js"></script>
@@ -27,31 +26,32 @@
 <div class="layout" id="chapters">
 <nav aria-label="章节"><strong>导读</strong>
 <a href="index.html"><small>00</small>阅读路线</a>
+<a href="workflow.html"><small>01</small>从插件到配对答卷</a>
 <strong>基础与数值</strong>
-<a href="intro.html"><small>01</small>从 token 到专家</a>
-<a href="cpu.html"><small>02</small>在 CPU 上验算舍入</a>
-<a href="precision.html"><small>03</small>精度格式与论文</a>
-<a href="memory.html"><small>04</small>四卡容量与精度</a>
+<a href="intro.html"><small>02</small>从 token 到专家</a>
+<a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
+<a href="precision.html"><small>04</small>精度格式与论文</a>
+<a href="memory.html"><small>05</small>四卡容量与精度</a>
 <strong>对照与评测</strong>
-<a href="baseline.html"><small>05</small>建立原生对照</a>
-<a href="aisbench.html"><small>06</small>追踪一次判分</a>
-<a href="paired.html"><small>07</small>截断与成对补测</a>
-<a href="agent.html"><small>08</small>Agent 评测</a>
+<a href="baseline.html"><small>06</small>建立原生对照</a>
+<a href="aisbench.html"><small>07</small>追踪一次判分</a>
+<a href="paired.html"><small>08</small>截断与成对补测</a>
+<a href="agent.html"><small>09</small>Agent 评测</a>
 <strong>实现与部署</strong>
-<a href="source.html"><small>09</small>路由专家源码</a>
-<a href="offline.html"><small>10</small>离线专家权重</a>
-<a href="lab.html"><small>11</small>四卡端到端实操</a>
-<a href="coding.html"><small>12</small>手写离线 HiF4</a>
-<a href="design.html"><small>13</small>独立设计实验</a>
+<a href="source.html"><small>10</small>路由专家源码</a>
+<a href="offline.html"><small>11</small>离线专家权重</a>
+<a href="lab.html"><small>12</small>四卡端到端实操</a>
+<a href="coding.html"><small>13</small>手写离线 HiF4</a>
+<a href="design.html"><small>14</small>独立设计实验</a>
 <strong>工程扩展</strong>
-<a href="weights.html"><small>14</small>转换与加载</a>
-<a href="indexer.html"><small>15</small>Indexer 缓存</a>
-<a href="graph.html" aria-current="page"><small>16</small>NPU 局部图</a></nav>
+<a href="weights.html"><small>15</small>转换与加载</a>
+<a href="indexer.html"><small>16</small>Indexer 缓存</a>
+<a href="cache.html"><small>17</small>主机缓存练习</a>
+<a href="graph.html" aria-current="page"><small>18</small>NPU 局部图</a></nav>
 <main>
-<div class="meta">工程扩展　/　16　NPU 局部图</div>
+<div class="meta">工程扩展　/　18　NPU 局部图</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#1-给离线运行代码打补丁">1. 给离线运行代码打补丁</a><a href="#2-在服务启动前打开开关">2. 在服务启动前打开开关</a><a href="#3-跟一次录图和重放">3. 跟一次录图和重放</a><a href="#4-检查确实生效并读懂速度">4. 检查确实生效，并读懂速度</a></details>
 <article><h1>把路由专家的两段 HiF4 投影录成 NPU 图</h1>
-<p class="lead">跟一次录图和重放，核对复用条件，再比较两次投影的耗时。</p>
 <p>这份操作说明适用于已经跑通离线 HiF4 路由专家的 vLLM-Ascend 服务。每生成一个 token，路由可能选中不同的专家。只要设备、执行流、输入形状和权重形状相同，就可以把新数据拷入固定缓冲区，重放同一张投影图。gate/up（<code>w13</code>）和 down（<code>w2</code>）分别录图。路由、跨卡通信、Indexer 和主注意力在图外执行。<a href="weights.html">离线 HiF4 部署说明</a></p>
 <h2 id="1-给离线运行代码打补丁">1. 给离线运行代码打补丁</h2>
 <p>在容器中准备两个路径。<code>PROBE_REPO</code> 指向本仓库；<code>RUNTIME</code> 指向一份可编辑的、已经能加载离线权重的运行代码，其下应有 <code>vllm_ascend/quantization/hif4_routed_reference.py</code>。对首次接入的副本执行以下命令。已有 <code>_ProjectionGraph</code> 的部署直接看第二步。</p>
@@ -95,35 +95,10 @@
 <pre><code class="language-bash">python<span class="w"> </span><span class="s2">"</span><span class="nv">$PROBE_REPO</span><span class="s2">/implementation/graph_hif4/check_grouped.py"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span><span class="s2">"</span><span class="nv">$DSV41_HIF4_PACKED_DIR</span><span class="s2">"</span><span class="w"> </span>/tmp/hif4-grouped-times.json
 </code></pre>
-<p>Ascend 950DT 的既有记录中，120 次输出逐位一致，共捕获 8 张图。以下为分组投影函数同步计时的中位数。<a data-source="implementation/graph_hif4/check_grouped.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/graph_hif4/check_grouped.py" href="../implementation/graph_hif4/check_grouped.py">校验脚本</a> · <a data-source="implementation/graph_hif4/grouped-times.json" data-report="grouped-times" aria-haspopup="dialog" aria-label="局部图性能对比，查看报告" href="reports/grouped-times.html">原始计时</a></p>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>投影</th>
-<th style="text-align:right">eager</th>
-<th style="text-align:right">局部图</th>
-<th style="text-align:right">加速比</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>gate/up</td>
-<td style="text-align:right">1.736 ms</td>
-<td style="text-align:right">1.416 ms</td>
-<td style="text-align:right">1.23×</td>
-</tr>
-<tr>
-<td>down</td>
-<td style="text-align:right">1.121 ms</td>
-<td style="text-align:right">0.864 ms</td>
-<td style="text-align:right">1.30×</td>
-</tr>
-</tbody>
-</table></div>
-<figure><img src="../docs/visuals/figures/graph-time.svg" alt="分组投影的同步计时中位数" /></figure>
+<p>打开<a data-source="implementation/graph_hif4/check_grouped.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/graph_hif4/check_grouped.py" href="../implementation/graph_hif4/check_grouped.py">校验脚本</a>生成的 JSON。先核对 <code>bitwise_equal</code> 和捕获图数 <code>graphs</code>，再分别对 <code>w13</code>、<code>w2</code> 计算 <code>eager_p50_ms / graph_p50_ms</code>。比值大于 1 才说明该段耗时缩短。若输出不一致，先按断言给出的轮次和分组类型复查输入。</p>
 <p>要测整机收益，在同一份联合 HiF4 配方上只切换局部图开关，固定卡数、请求、并发和生成长度，两边都预热后再统计输出 token/s。分别记录所有卡的总输出吞吐和每请求速度。</p>
 </article>
-<footer><a href="indexer.html"><small>← 上一篇</small>Indexer 缓存</a><span></span></footer>
+<footer><a href="cache.html"><small>← 上一篇</small>主机缓存练习</a><span></span></footer>
 </main>
 <aside><strong>本页目录</strong><a href="#1-给离线运行代码打补丁">1. 给离线运行代码打补丁</a><a href="#2-在服务启动前打开开关">2. 在服务启动前打开开关</a><a href="#3-跟一次录图和重放">3. 跟一次录图和重放</a><a href="#4-检查确实生效并读懂速度">4. 检查确实生效，并读懂速度</a>
 <hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/graph_hif4/README.md" href="../implementation/graph_hif4/README.md">Markdown 原文 ↗</a>
@@ -136,16 +111,8 @@
 <a id="github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 <button id="dismiss" aria-label="关闭源码预览">关闭</button></div>
 <div id="filepath"></div>
-<div id="report-actions" hidden><button id="report-toggle">查看原始 JSON</button>
-<a id="report-open" target="_blank" rel="noopener">独立打开 ↗</a></div>
-<div id="report-view" hidden tabindex="0"></div>
 <div class="source-tools"><span id="lines"></span>
 <button id="wrap" aria-pressed="false">自动换行</button><button id="copy-source">复制代码</button></div>
 <div id="listing" tabindex="0" aria-label="源代码"></div>
 </dialog>
-<template id="report-grouped-times"><section class="record">
-<div class="record-title"><h1>局部图性能对比</h1><em class="state-True">通过</em></div>
-<p>局部图与 eager 的输出逐位一致。</p><div class="metrics"><div><b>120</b><small>输出对比次数</small></div><div><b>8</b><small>捕获的局部图</small></div></div>
-<div class="breakdown"><div class="rank-load">w13<b>1.23×</b></div><div class="duration">eager<meter max="1.7363149672746658" value="1.7363149672746658"></meter>1.736 ms</div><div class="duration">局部图<meter max="1.7363149672746658" value="1.4158351114019752"></meter>1.416 ms</div><div class="rank-load">w2<b>1.30×</b></div><div class="duration">eager<meter max="1.7363149672746658" value="1.1205801274627447"></meter>1.121 ms</div><div class="duration">局部图<meter max="1.7363149672746658" value="0.8635650156065822"></meter>0.864 ms</div></div><p class="footnote">分组投影的同步耗时中位数，单位为毫秒。整机吞吐需单独测量。</p>
-</section></template>
 </body></html>
