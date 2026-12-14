@@ -30,8 +30,8 @@
 <strong>基础与数值</strong>
 <a href="intro.html"><small>02</small>从 token 到专家</a>
 <a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
-<a href="precision.html"><small>04</small>精度格式与论文</a>
-<a href="memory.html"><small>05</small>四卡容量与精度</a>
+<a href="precision.html"><small>04</small>模型结构与量化位置</a>
+<a href="memory.html"><small>05</small>四卡容量与算子</a>
 <strong>对照与评测</strong>
 <a href="baseline.html"><small>06</small>建立原生对照</a>
 <a href="aisbench.html"><small>07</small>追踪一次判分</a>
@@ -52,10 +52,7 @@
 <div class="meta">实现与部署　/　10　路由专家源码</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#在第-39-行停两次">在第 39 行停两次</a><a href="#权重在做乘法前才转换">权重在做乘法前才转换</a><a href="#分给多个专家的三行输入怎样对应权重">分给多个专家的三行输入怎样对应权重？</a><a href="#怎么知道服务真的走了这两处">怎么知道服务真的走了这两处？</a><a href="#把静态权重的转换移到加载阶段">把静态权重的转换移到加载阶段</a></details>
 <article><h1>去源码里找专家的两次乘法</h1>
-<blockquote>
-<p>本页的在线参考路径在投影时把 MXFP4 权重转为 HiF4。当前方案在离线阶段完成权重舍入，投影时展开为 BF16；两次输入激活仍实时舍入。<a href="offline.html">当前方案、容量和计时</a> · <a href="weights.html">离线版源码和启动说明</a></p>
-</blockquote>
-<p>在<a href="cpu.html">手算例子</a>里，激活中的 1.5 变成 2，权重中的 1.5 变成 1.75。到了服务端，你要找的就是这两个时刻：<strong>哪一行改了激活？哪一行把新权重送进乘法？</strong></p>
+<p>这一章跟踪 <code>expert-online</code>。在<a href="cpu.html">手算例子</a>里，激活中的 1.5 变成 2，权重中的 1.5 变成 1.75。到了服务端，你要找的就是这两个时刻：<strong>哪一行改了激活？哪一行把新权重送进乘法？</strong></p>
 <p>可以一边读源码，一边在<a href="../docs/visuals/probe-map.html">交互图</a>里切换 w13 和 w2。</p>
 <figure><img src="../docs/visuals/guide/stack.svg" alt="从模型、路由专家模块到执行投影的 Python 函数" /></figure>
 <p>先跟一个已经分到专家 0 的 token。下面每个数字都表示“这个 token 眼下有多少个数”。</p>
@@ -78,30 +75,9 @@
 <p>设分发后的 x 有三行，依次属于专家 0、0、2。当 <code>group_list_type=1</code> 时，计数列表可以写成 <code>[2, 0, 1]</code>。循环先取 <code>x[0:2]</code> 和专家 0 的权重；专家 1 收到零行，跳过；最后取 <code>x[2:3]</code> 和专家 2 的权重。三个输出仍写回原来的三个位置。换成类型 0，同样的分配写成累计结束位置 <code>[2, 2, 3]</code>，相邻位置相减才还原出 2、0、1。读源码时先看类型，再决定一个整数表示“几行”还是“到第几行结束”。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L36-L57" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L36-L57">分段逻辑</a></p>
 <h2 id="怎么知道服务真的走了这两处">怎么知道服务真的走了这两处？</h2>
 <p><strong>先看接入点。</strong> 服务仍用 <code>--quantization deepseek_v4_fp8</code> 启动。在 <code>fp8_config.py</code> 的 <code>get_quant_method</code> 中，普通线性层先返回原方法。遇到 FP4 专家层，完整实验开关打开时才选 <code>HiF4RoutedReference</code>。这个分支要求 DeepSeek V4.1、eager、共享专家分开并关闭 fused MC2。新类用 BF16 分发输入，并让框架分开执行两次投影和中间的门控。<a data-source="implementation/routing.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/routing.patch#L19-L34" href="../implementation/routing.patch#L19-L34">实际接入补丁</a> · <a data-source="implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L10-L25" href="../implementation/vllm-ascend/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L10-L25">新类的定义</a></p>
-<p><strong>再看两种证据。</strong> 服务日志出现 w13 和 w2，说明两个投影都执行过。想知道数值对不对，就拿同一个专家、同一份输入重算。回放脚本取 <code>layers.2.ffn.experts.0</code> 的真实 w1、w3、w2，用固定种子 1024 生成三行 BF16 输入。先截出每份权重的 32 行 × 64 列，和模型自带的转换函数逐元素比对，再用完整权重跑两次投影和中间门控。<a data-source="implementation/validation/validate_routed_hif4.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/validation/validate_routed_hif4.py#L24-L36" href="../implementation/validation/validate_routed_hif4.py#L24-L36">权重切片校验</a> · <a data-source="implementation/validation/validate_routed_hif4.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/validation/validate_routed_hif4.py#L37-L55" href="../implementation/validation/validate_routed_hif4.py#L37-L55">专家回放与对照断言</a></p>
-<p>已有 NPU 回放得到下面四个数。它们衡量<strong>一个专家的输出相对参考输出偏了多少</strong>，计算方法是差值的 L2 范数除以参考输出的 L2 范数。</p>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>这次回放改了什么</th>
-<th style="text-align:right">参考</th>
-<th style="text-align:right">只改权重</th>
-<th style="text-align:right">只改激活</th>
-<th style="text-align:right">两者都改</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>相对 L2 误差</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">0.126542</td>
-<td style="text-align:right">0.139549</td>
-<td style="text-align:right">0.192390</td>
-</tr>
-</tbody>
-</table></div>
-<figure><img src="../docs/visuals/guide/l2.svg" alt="同一专家回放中，相对 L2 误差随舍入对象变化" /></figure>
-<p>参考列用解码后的 MXFP4 权重和 BF16 输入。整模型原生服务用 MXFP8 激活；想知道答对的题数和题号如何变化，要让两组做同样的题。原始回放记录在实验目录的 <code>results/hif4-full-20261130T124006Z/fast-real-expert.log</code>。</p>
+<p><strong>再看两种证据。</strong> 服务日志出现 w13 和 w2，说明两个投影都执行过。想知道数值对不对，就拿同一个专家、同一份输入重算。回放脚本取 <code>layers.2.ffn.experts.0</code> 的真实 w1、w3、w2，用固定种子 1024 生成三行 BF16 输入。先截出每份权重的 32 行 × 64 列，和模型自带的转换函数逐元素比对，再用完整权重跑两次投影和中间门控。<a data-source="implementation/validation/validate_routed_hif4.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/validation/validate_routed_hif4.py#L36-L49" href="../implementation/validation/validate_routed_hif4.py#L36-L49">权重切片校验</a> · <a data-source="implementation/validation/validate_routed_hif4.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/validation/validate_routed_hif4.py#L50-L68" href="../implementation/validation/validate_routed_hif4.py#L50-L68">专家回放与对照断言</a></p>
+<p><strong>自己算一次相对误差。</strong> 脚本最后打印设备、是否舍入权重、是否舍入激活和相对 L2 误差。把 <code>False False</code> 的输出记作 <code>y_ref</code>，另外三组分别计算 <code>‖y − y_ref‖₂ / ‖y_ref‖₂</code>。如果参考范数为零，改用绝对误差。先比较只改权重和只改激活，再看两者一起改时误差是否相加。</p>
+<p>参考组使用解码后的 MXFP4 权重和 BF16 激活。整模型原生服务的专家使用 MXFP8 激活，任务表现需另做<a href="workflow.html">配对评测</a>。</p>
 <details>
 <summary>核对舍入公式和 NPU 实现时展开</summary>
 <p><strong>解开 MXFP4。</strong> 沿输入维度，每个字节先读低四位、再读高四位。符号位决定正负，幅值查表得到 0、0.5、1、1.5、2、3、4、6。每 32 个数共用倍率 <code>2^(s−127)</code>。手算例子的第一个字节是 <code>0x37</code>，s 是 127，所以解出 6 和 1.5。<a data-source="implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L8-L17" href="../implementation/vllm-ascend/vllm_ascend/quantization/hif4_routed_reference.py#L8-L17">解码函数</a></p>

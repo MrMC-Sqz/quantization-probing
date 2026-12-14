@@ -30,8 +30,8 @@
 <strong>基础与数值</strong>
 <a href="intro.html"><small>02</small>从 token 到专家</a>
 <a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
-<a href="precision.html"><small>04</small>精度格式与论文</a>
-<a href="memory.html"><small>05</small>四卡容量与精度</a>
+<a href="precision.html"><small>04</small>模型结构与量化位置</a>
+<a href="memory.html"><small>05</small>四卡容量与算子</a>
 <strong>对照与评测</strong>
 <a href="baseline.html"><small>06</small>建立原生对照</a>
 <a href="aisbench.html"><small>07</small>追踪一次判分</a>
@@ -52,8 +52,12 @@
 <div class="meta">导读　/　01　从插件到配对答卷</div>
 <details class="mobile-toc"><summary>本页目录</summary><a href="#第一次动手先让一次乘法产生可预测的变化">第一次动手，先让一次乘法产生可预测的变化</a><a href="#专家应该改哪里">专家应该改哪里</a><a href="#先准备离线权重并回放">先准备离线权重并回放</a><a href="#indexer-多了一条跨-token-的数据流">Indexer 多了一条跨 token 的数据流</a><a href="#启动一组服务并检查日志">启动一组服务并检查日志</a><a href="#让两种配方答同一套题">让两种配方答同一套题</a></details>
 <article><h1>从干净插件到两组可配对的答卷</h1>
-<p>本例使用 DeepSeek-V4.1-Flash-1017 和 vLLM-Ascend 的 <code>c12397a08</code>。先核对专家的两次投影，再接入 Indexer，最后比较原生组与联合组。下面的命令从本仓库根目录执行。推理端使用能运行原模型的 Linux 四卡环境；CPU 点积只需要 PyTorch，运行单测还需 pytest。请先在仓库根目录打开终端。若还没有四卡容器、完整插件或题库，先看<a href="lab.html">四卡环境与客户端准备</a>。本章使用独立的启动入口，无需同时启动另一章的服务。</p>
-<p>先通读一遍操作顺序。准备插件并回放专家后，先完成离线转换、四卡回放和 Indexer 检查，再依次启动原生组和联合组。每组都在终端 A 保持服务运行，在终端 B 完成冒烟和采集，再停止 A。若只研究专家，第二组换成 <code>expert-offline</code>。</p>
+<p>本章用 DeepSeek-V4.1-Flash-1017 对比 <code>native</code> 和 <code>joint</code>。先看<a href="precision.html">模型结构图</a>，找到两个要改的位置。只研究专家时，把第二组换成 <code>expert-offline</code>。</p>
+<ul>
+<li><strong>普通电脑</strong>　准备 PyTorch 和 pytest，从仓库根目录完成第一节。</li>
+<li><strong>Linux 四卡环境</strong>　先按<a href="lab.html">环境准备</a>取得模型、插件和题库。回到本章后，用下方命令启动服务，两个启动入口选一个即可。</li>
+<li><strong>运行顺序</strong>　准备插件 → 回放专家 → 检查 Indexer → 分组发题。每组在终端 A 启动服务，在终端 B 冒烟并采集答卷，结束后再停掉 A。</li>
+</ul>
 <h2 id="第一次动手先让一次乘法产生可预测的变化">第一次动手，先让一次乘法产生可预测的变化</h2>
 <pre><code class="language-bash"><span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>examples/one_projection.py
 <span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span><span class="se">\</span>

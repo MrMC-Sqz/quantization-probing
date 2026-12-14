@@ -1,31 +1,40 @@
-# 从模型精度表读到一次 HiF4 穿刺
+# DeepSeek-V4.1-Flash-1017 的两处量化位置
 
-> 本页的在线参考路径在投影时把 MXFP4 权重转为 HiF4。当前方案在离线阶段完成权重舍入，投影时展开为 BF16；两次输入激活仍实时舍入。[当前方案、容量和计时](<../离线HiF4专家权重.md>)
+先看图中的两个问题。右下方紫色的 Indexer 要决定**读哪些历史位置**，右上方粉色的路由专家要决定**怎样加工当前输入**。图中显示的是 `joint` 配方。沿左下方 Token ID 向上读，虚线把一个解码层展开到右侧。
 
-读 DeepSeek-V4.1-Flash-1017 的精度表时，先选一个模块，再沿数据流找它读取的权重、接收的激活以及保存的缓存。以路由专家为例，gate/up 读取当前 token 的隐藏状态，down 读取刚经过门控的中间结果。即使两次乘法用同一种格式，它们也要分别处理自己的输入。
+![DeepSeek-V4.1-Flash-1017 的解码层、Indexer 与路由专家](transformer-module-map.svg)
 
-![Transformer 内 Attention、缓存和 FFN 模块的位置](transformer-module-map.png)
+[切换五种配方](inference-precision-explained.html) · [放大查看矢量图](transformer-module-map.svg) · [下载 PNG](transformer-module-map.png)
 
-| 想弄清的问题 | 从哪里开始 |
-| --- | --- |
-| 一个 token 怎样经过 Attention 和 FFN？W、A、C 各描述什么？ | [模块位置图](transformer-module-map.png)可直接在 GitHub 查看。[交互精度表](inference-precision-explained.html)可以点选模块，比较各方案。 |
-| 552B 为什么四卡装得下？原生和穿刺分别调用什么算子？ | [四卡实践笔记](four-card.md)含容量换算、逐模块精度表、两次矩阵乘的软件入口和证据位置。[交互图解](four-card.html)可以切换基准与穿刺。 |
-| 为什么同一个值换一组邻居，舍入结果就会变？ | [HiF4 三级缩放教程](hif4-explained.html#format)可调节 64 元素块的离群值。[CPU 算例](../06-在CPU上看懂一次穿刺.md)把计算对应到仓库里的实现。 |
-| 舍入误差是否影响答题？ | [建立对照](../01-建立对照.md)说明比较条件，[AISBench 评测](../02-AISBench评测.md)说明怎样从回答追到得分。 |
+## 从模块追到算子
 
-三个 HTML 均可在克隆仓库后用浏览器打开。精度表中的 A5、A6 是方案对照。本次四卡实验只切换路由专家的 w13、w2 权重及各自的输入激活，其余模块沿用原生配置。
+- **右上，路由专家。** [apply_gmm1 和 apply_gmm2](../../implementation/offline_hif4/vllm_ascend/quantization/methods/w4a8/hif4_routed.py#L38-L55) 分别传入 w13 和 w2，共用 `_project → grouped_linear`。在[离线分支](../../implementation/offline_hif4/vllm_ascend/quantization/hif4_routed_reference.py#L36-L62)里，`fake_quant_hif4_bf16` 处理当前输入，[expand](../../implementation/offline_hif4/vllm_ascend/quantization/hif4_offline_weights.py#L13-L37) 展开权重，`F.linear` 用两份 BF16 张量做投影。两次调用之间的 [npu_swiglu](https://github.com/vllm-project/vllm-ascend/blob/c12397a088f7e63ed9defae66ac98faffee88b81/vllm_ascend/ops/fused_moe/moe_mlp.py#L71-L117) 产生第二次投影的输入。
+- **右下，Indexer。** [select](../../implementation/joint_hif4/indexer_hif4.py#L117-L174) 在需要排序时调用 [scores](../../implementation/joint_hif4/indexer_hif4.py#L91-L115)，用 `torch.mm` 做点积，再逐头加权。过滤不可见位置后，`best` 用 `torch.argsort` 选出位置，交给[主注意力](https://github.com/vllm-project/vllm-ascend/blob/c12397a088f7e63ed9defae66ac98faffee88b81/vllm_ascend/attention/dsa_v41.py#L816-L831)。若可见位置都能选入且满足候选块条件，可以跳过打分。
 
-## 怎样解释这次比较
+## 跟着一个 token 走过一层
 
-两组都从已经量化的 MXFP4 专家权重出发。原生路径把打包权重及刻度送入分组乘法，激活使用 MXFP8。在线参考在每次投影前解码并舍入权重。离线实现提前保存舍入后的编码与尺度，前向只展开命中的专家。两种 HiF4 路径都对 w13 和 w2 各自的输入实时舍入，再用 BF16 张量做线性计算。因此任务得分回答的是“在这份 checkpoint 上切换专家数值路径会怎样”。要估计原生 HiF4 硬件的吞吐，还需要相应内核的实测。
+1. **输入。** 用 token ID 从词嵌入表取出 5,120 个 BF16 数，展开为多路残差。进入带 Engram 的层时，先融合查表结果。
+2. **注意力。** 图中这一层使用压缩历史。Indexer 用当前查询 Q 与缓存的 K 打分，选出位置编号。主注意力按编号读取压缩 KV，同时使用滑动窗口内的 KV。不同层的职责由配置决定，有的层会复用前面层的缓存或索引结果。
+3. **混合专家。** 按层配置，通过 token ID 查表或门控选出路由专家。每个选中的专家先做 w13，经门控再做 w2。共享专家也处理这个 token，两路结果合并后更新残差。
+4. **输出。** 注意力和专家子层各有一对 `hc_pre`、`hc_post`，分别组合输入和写回结果。走完 40 层，`hc_collapse` 合并多路残差，经过归一化再计算词表分数。
 
-![同一份 MXFP4 专家权重在两套服务中的计算路径](../visuals/guide/contrast.svg)
+[层间缓存来源](https://github.com/vllm-project/vllm-ascend/blob/c12397a088f7e63ed9defae66ac98faffee88b81/vllm_ascend/models/deepseek_v41/model.py#L614-L652) · [解码层前向](https://github.com/vllm-project/vllm-ascend/blob/c12397a088f7e63ed9defae66ac98faffee88b81/vllm_ascend/models/deepseek_v41/model.py#L1114-L1155) · [Engram 与末层输出](https://github.com/vllm-project/vllm-ascend/blob/c12397a088f7e63ed9defae66ac98faffee88b81/vllm_ascend/models/deepseek_v41/model.py#L1977-L2030)
 
-四卡日志里 w13、w2 的命中记录用来确认分支执行。板卡快照和模型加载日志取自不同阶段。下方五篇论文的结果各自对应原文的模型与实验设置，交互教程中的手算输入用于解释公式。
+## 读懂 W、A、C
+
+W 是固定权重，A 是本次计算的输入激活，C 是留给后续读取的缓存。数字表示元素位宽，括号中的格式决定数值怎样编码。
+
+| 位置 | 原生 | 对应穿刺 |
+| --- | --- | --- |
+| [路由专家](../05-路由专家伪量化源码.md) | W4（MXFP4）与 A8（MXFP8） | W4A4（HiF4），用 BF16 承载舍入值做线性计算 |
+| [Indexer](../../implementation/joint_hif4/INDEXER.md) | Q 与缓存 K 为 A4C4（MXFP4） | A4C4（HiF4），改变格式，位宽不变 |
+| 主注意力缓存、共享专家 | 使用模型原生配置 | 五种配方都保留原配置 |
+
+**试着判断。** 把 `expert-offline` 切成 `joint` 后，为什么 w13 的代码没变，收到的输入却可能不同？沿图回到注意力，检查选中的历史位置是否变化，再比较进入专家前的隐藏状态。
 
 ## 论文与交互算例
 
-将 [hif4-explained.html](hif4-explained.html) 下载到本地，用浏览器打开。教程和三个算例可离线使用，点击原文页码时会打开 arXiv。
+打开[三级缩放与论文算例](hif4-explained.html)，可离线操作。论文原文链接需要联网。
 
 - **64 元素块** · 调整一个离群值，观察三级刻度、4 位码值和重建误差。
 - **分位数校准** · 切换最大值与 P90，检查通道缩放以及 W4A4 点积误差。

@@ -25,15 +25,15 @@
 <section class="cover">
 <div class="eyebrow">DeepSeek-V4.1-Flash-1017 · HiF4 伪量化教学</div>
 <h1>量化穿刺</h1>
-<p><strong>从一次点积理解 DeepSeek 路由专家的 HiF4 伪量化。</strong></p>
+<p><strong>在 DeepSeek-V4.1-Flash-1017 上，从一次点积走到两组可配对的答卷。</strong> 先找出路由专家和 Indexer 各自改动的数值，再用相同的题目检查这些改动对答案的影响。</p>
 <div class="actions"><a class="pill" href="workflow.html">跟着做一遍</a><a href="#chapters">浏览章节 ›</a></div>
 <div class="routes">
 <a href="cpu.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><path d="M3 26h42M7 21v10m34-10v10M18 23v6m12-6v6"/><circle cx="24" cy="12" r="4"/><path d="M29 12h12l-5-5m5 5-5 5"/></svg>
 <b>CPU 验算</b><span>先手算，再用 PyTorch 核对四种 W/A 组合</span></a>
-<a href="baseline.html">
+<a href="precision.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><rect x="5" y="6" width="38" height="28" rx="5"/><path d="M12 15l3 3 5-6m-8 13 3 3 5-6m6-7h10m-10 10h10"/></svg>
-<b>对照与判分</b><span>练习配置对齐、逐题判分与成对补测</span></a>
+<b>模型结构</b><span>从解码层追到专家与 Indexer 的算子</span></a>
 <a href="lab.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><rect x="9" y="5" width="30" height="30" rx="5"/><path d="M17 1v4m7-4v4m7-4v4M17 35v4m7-4v4m7-4v4M5 13h4m-4 7h4m-4 7h4m30-14h4m-4 7h4m-4 7h4M16 12h16v16H16zM16 20h16m-8-8v16"/></svg>
 <b>四卡实操</b><span>准备四张 Ascend 950DT，练习加载、回放与推理</span></a>
@@ -45,8 +45,8 @@
 <strong>基础与数值</strong>
 <a href="intro.html"><small>02</small>从 token 到专家</a>
 <a href="cpu.html"><small>03</small>在 CPU 上验算舍入</a>
-<a href="precision.html"><small>04</small>精度格式与论文</a>
-<a href="memory.html"><small>05</small>四卡容量与精度</a>
+<a href="precision.html"><small>04</small>模型结构与量化位置</a>
+<a href="memory.html"><small>05</small>四卡容量与算子</a>
 <strong>对照与评测</strong>
 <a href="baseline.html"><small>06</small>建立原生对照</a>
 <a href="aisbench.html"><small>07</small>追踪一次判分</a>
@@ -65,152 +65,59 @@
 <a href="graph.html"><small>18</small>NPU 局部图</a></nav>
 <main>
 <div class="meta">导读　/　00　阅读路线</div>
-<details class="mobile-toc"><summary>本页目录</summary><a href="#按目标选择路线">按目标选择路线</a><a href="#先算一次点积">先算一次点积</a><a href="#看清两次投影">看清两次投影</a><a href="#练习做一次可复核的对照">练习：做一次可复核的对照</a><a href="#动手验证从权重到投影">动手验证：从权重到投影</a><a href="#继续练习">继续练习</a><a href="#参考资料">参考资料</a></details>
+<details class="mobile-toc"><summary>本页目录</summary><a href="#从哪里开始">从哪里开始</a><a href="#先选要比较的两组">先选要比较的两组</a><a href="#做完怎样验收">做完怎样验收</a><a href="#延伸练习">延伸练习</a></details>
 <article>
-<h2 id="按目标选择路线">按目标选择路线</h2>
-<p><strong>从现成环境亲手跑一遍</strong>，按<a href="workflow.html">从路由专家到 Indexer 的动手流程</a>接入完整插件，依次练习 CPU 点积、专家回放、服务冒烟和 GPQA 配对评测的操作流程。每一步都有源码位置、输入输出和验收方法。</p>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>学习目标</th>
-<th>推荐顺序</th>
-<th>需要准备</th>
-<th>完成标志</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>理解量化怎样改变点积</td>
-<td><a href="intro.html">从 token 到点积</a> → <a href="cpu.html">CPU 算例</a></td>
-<td>普通电脑；运行示例需 PyTorch</td>
-<td>能手算并解释四种 W/A 组合的输出</td>
-</tr>
-<tr>
-<td>学会对齐配置并追踪判分</td>
-<td><a href="baseline.html">建立对照</a> → <a href="aisbench.html">AISBench 判分</a> → <a href="paired.html">成对补测</a></td>
-<td>实际发题需模型服务、AISBench 和题库</td>
-<td>能从一题原文追到提取答案、标准答案和得分</td>
-</tr>
-<tr>
-<td>跑通离线 HiF4 推理</td>
-<td><a href="memory.html">四卡容量与精度</a> → <a href="offline.html">离线专家权重</a> → <a href="lab.html">四卡实操</a></td>
-<td>四张 Ascend 950DT，另备模型和推理环境</td>
-<td>得到加载日志、数值回放和一次推理响应</td>
-</tr>
-<tr>
-<td>自己实现加载与前向</td>
-<td><a href="source.html">路由专家源码</a> → <a href="weights.html">转换与加载</a> → <a href="coding.html">手写离线 HiF4</a></td>
-<td>对应版本的完整插件源码和测试环境</td>
-<td>写通加载、展开、前向，并说明每步怎样验证</td>
-</tr>
-<tr>
-<td>比较权重预计算方案</td>
-<td><a href="cache.html">路由专家权重能提前做 HiF4 伪量化吗？</a></td>
-<td><a data-source="implementation/hif4-host-cache.patch" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/hif4-host-cache.patch" href="../implementation/hif4-host-cache.patch">主机缓存补丁</a> · <a data-source="implementation/validation/benchmark_hif4_host_cache.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/validation/benchmark_hif4_host_cache.py" href="../implementation/validation/benchmark_hif4_host_cache.py">四卡回放脚本</a></td>
-<td>说清哪些工作被提前、哪些仍在每次前向执行</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="先算一次点积">先算一次点积</h2>
-<p>先用一个 64 维教学向量代表某 token 对应的激活：<code>[7, 1.5, 0, …]</code>。再把某专家一个输出位置对应的一行权重设为 <code>[6, 1.5, 0, …]</code>。两行都有 64 项，其余 62 项都为零。</p>
-<p>未做 HiF4 舍入时，教学参考点积为 <code>7 × 6 + 1.5 × 1.5 = 44.25</code>。只把激活中的 <code>1.5</code> 按 HiF4 舍入为 <code>2</code>，权重保持不变，点积变为 <code>7 × 6 + 2 × 1.5 = 45.00</code>。增加的 <code>0.75</code> 全部来自第二项。</p>
-<p>这里的“教学参考”只表示解码后的 MXFP4 权重与 BF16 激活直接相乘，不等同于后文的原生 W4A8 服务。</p>
-<p>在装有 PyTorch 的环境中，从仓库根目录运行 <a data-source="examples/one_projection.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/examples/one_projection.py" href="../examples/one_projection.py">CPU 示例</a>，不需要 NPU：</p>
-<pre><code class="language-bash"><span class="nv">PYTHONPATH</span><span class="o">=</span>implementation/vllm-ascend<span class="w"> </span>python<span class="w"> </span>examples/one_projection.py
-</code></pre>
-<p>程序依次打印教学参考、只舍入权重、只舍入激活和两者都舍入的输出，应分别为 <strong>44.25、45.5、45.0、46.5</strong>。注意权重中的 <code>6</code> 也会舍入为 <code>6.125</code>，最后的 <code>46.5</code> 还包含 BF16 写回时的舍入。</p>
-<p>激活行和权重行分别分组、分别计算尺度，因此同一个 <code>1.5</code> 会面对不同格距：在激活中变成 <code>2</code>，在权重中变成 <code>1.75</code>。可以对照 <a href="cpu.html">CPU 算例</a> 逐步验算。</p>
-<h2 id="看清两次投影">看清两次投影</h2>
-<p>本手册中的<strong>穿刺</strong>，指只改变选定计算位置的数值表示，再观察影响。这里的 HiF4 采用<strong>伪量化</strong>：先按 HiF4 规则舍入，再由 BF16 承载这些舍入值并执行 <code>F.linear</code>，不是原生 HiF4 硬件矩阵乘。</p>
-<p>路由选中专家后，数据依次经过：</p>
-<p><code>x[5120] → w13 → gate/up[2×2304] → 带限幅的 SwiGLU → h[2304] → w2/down → y[5120]</code>。</p>
-<p>第一次投影 <code>w13</code> 同时算出 gate 和 up；门控为每个 token 生成一行中间激活；第二次投影 <code>w2</code> 也叫 down，把中间激活映射回隐藏层宽度。两次投影各有一份权重和一份输入激活，共四个需要区分的数值对象。两处激活都在前向时实时做 HiF4 舍入；离线实现中的两份权重则提前完成舍入。</p>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>阶段</th>
-<th>离线实现要做什么</th>
-<th>对照阅读</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>转换</td>
-<td>按 MXFP4 尺度解码发布 checkpoint 中的权重，按 HiF4 规则舍入，在服务启动前把编码和尺度写入磁盘分片</td>
-<td><a href="offline.html">权重格式与转换</a></td>
-</tr>
-<tr>
-<td>加载</td>
-<td>核对源权重及尺度的指纹，按全局专家到本卡槽位的映射把编码写入 NPU 显存，尺度保存在主机锁页内存</td>
-<td><a href="weights.html">转换脚本与加载器</a></td>
-</tr>
-<tr>
-<td>前向</td>
-<td>将命中专家的尺度传到 NPU，把卡上编码临时展开为 BF16 权重，再与实时舍入后的 BF16 激活执行 <code>F.linear</code></td>
-<td><a href="coding.html">手写离线实现</a></td>
-</tr>
-</tbody>
-</table></div>
-<p><strong>在线与离线只描述权重转换发生的时机。</strong> <a href="source.html">在线参考实现</a>在每次前向现场完成 MXFP4 解码和 HiF4 权重舍入；离线实现把这部分静态工作提前。两条路径的激活都仍须实时舍入。回放时应固定同一专家、同一原始权重、同一激活和专家映射，再比较展开权重与两次投影输出。</p>
-<p><strong>原生组</strong>特指路由专家使用 MXFP4 权重、MXFP8 输入激活的 W4A8 路径。两组都从已经量化的 MXFP4 checkpoint 出发，因此这里研究的是“已有 MXFP4 权重再转 HiF4”，不是从高精度原始权重直接量化到 HiF4。</p>
-<p>进阶练习：<a href="design.html">只改第二次投影（down／w2）的输入激活</a>，保持其他权重、激活和门控路径不变，观察第一处数值差异出现在哪里。</p>
-<h2 id="练习做一次可复核的对照">练习：做一次可复核的对照</h2>
-<ol>
-<li><strong>固定比较条件。</strong> 记录模型与代码版本、服务启动命令、题库和提示词、采样参数、随机种子、上下文及输出预算。两组对外都可以叫 <code>dsv41</code>，所以服务别名不适合作为组别证据；启动命令、日志和输出目录必须分开保存。</li>
-<li><strong>确认实际执行路径。</strong> 原生组核对 W4A8 分支；离线 HiF4 组确认 <code>enable_dsv41_hif4_routed_w4a4=true</code>，并检查 <code>Loaded offline routed HiF4 weights for</code> 是否按预期出现在各 rank 的各层日志中。只设置权重目录或看到共用的投影日志，都不足以证明离线路径生效。</li>
-<li><strong>追踪一题判分。</strong> 在 <a href="aisbench.html">AISBench 判分练习</a>中，将模型原文、评分器提取的答案（GPQA 为选项）、标准答案和得分按题号对齐。分别检查 HTTP 是否成功、生成是否结束、答案是否提取、判分是否正确。</li>
-<li><strong>成对处理截断。</strong> 若任一侧触达输出上限并决定提高预算，取双方截断题号的并集，只让这些题在相同的新预算下<a href="paired.html">成对重答</a>，其他题沿用首轮。保留固定预算与补测后两套记录，并标明哪些题使用了新预算。</li>
-<li><strong>按题而不是只看总分。</strong> 将题目分为“两组都对、仅原生对、仅 HiF4 对、两组都错”，列出变对和变错题号。若还要比较提取答案或原始文本的变化，应另列类别，不要把它们与判分变化混为一谈。</li>
-</ol>
-<h2 id="动手验证从权重到投影">动手验证：从权重到投影</h2>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>验证层级</th>
-<th>你要做什么</th>
-<th>这一步验证什么</th>
-<th>尚未覆盖什么</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>文件完整性</td>
-<td>对自己生成的分片检查文件清单、大小和 SHA-256；需要时从存储介质重新读取</td>
-<td>文件是否与清单一致、是否完整</td>
-<td>展开后的数值和投影输出是否正确</td>
-</tr>
-<tr>
-<td>抽样数值回放</td>
-<td>用<a data-source="implementation/offline_hif4/verify_loading.py" aria-haspopup="dialog" data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/implementation/offline_hif4/verify_loading.py" href="../implementation/offline_hif4/verify_loading.py">四卡回放脚本</a>固定层、专家、真实权重和合成输入，比较在线重建与离线展开的 BF16 位模式，再比较两次投影输出</td>
-<td>所选样本上的转换、加载和投影是否逐位一致</td>
-<td>未抽到的专家、真实请求分布和端到端答题表现</td>
-</tr>
-<tr>
-<td>整模型启动</td>
-<td>按 rank 和层号核对加载日志，再发一条短请求，保存原文、token 用量和结束原因</td>
-<td>服务是否加载目标权重并实际生成</td>
-<td>数值全覆盖和任务质量仍需分别验证</td>
-</tr>
-<tr>
-<td>单题判分</td>
-<td>沿请求、原文、提取答案和评分明细逐项追踪</td>
-<td>一道题的分数如何从原始响应产生</td>
-<td>完整对照和量化误差归因仍需另做</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="继续练习">继续练习</h2>
+<h2 id="从哪里开始">从哪里开始</h2>
 <ul>
-<li><strong>Indexer 联合穿刺。</strong> 分别理解 <a href="indexer.html">Indexer 的 Q 量化与 K 缓存量化</a>。设计仅专家、仅 Indexer、两者联合的对照，练习区分单模块影响与联合影响。</li>
-<li><strong>NPU 局部图。</strong> 用<a href="graph.html">局部图练习</a>分别测量 gate/up 和 down 的分组投影耗时，再另外设计端到端输出吞吐实验，说明两种计时口径各自的覆盖范围。</li>
-<li><strong>Agent 评测方法。</strong> 用 <a href="agent.html">BFCL 与 DeepSWE 教学流程</a>练习工具选择与参数判分，并学习如何在任务镜像中运行代码测试、保存环境失败和任务验收记录。</li>
+<li><strong>只有普通电脑</strong>　从<a href="intro.html">一个 token</a>读起，先手算点积，再用 <a href="cpu.html">CPU 算例</a>核对四种权重和激活组合。</li>
+<li><strong>已有四卡推理环境</strong>　打开<a href="workflow.html">从插件到配对答卷</a>，完成插件接入、回放、服务启动、发题和补测。还缺容器或模型目录时，先做<a href="lab.html">环境准备</a>。</li>
+<li><strong>想自己写实现</strong>　先读<a href="source.html">两次投影的源码</a>，再<a href="coding.html">手写离线加载与前向</a>，最后尝试<a href="design.html">只改 down 的输入</a>。</li>
 </ul>
-<h2 id="参考资料">参考资料</h2>
-<p><a href="precision.html">HiF4 格式与论文</a>介绍三级分组尺度、模型精度配置和论文阅读入口。阅读论文时，另外记录原文的模型、量化范围、基准和指标，不要把论文设置与本手册的教学示例混为同一组实验。</p>
+<h2 id="先选要比较的两组">先选要比较的两组</h2>
+<p>打开<a href="precision.html">模型结构图</a>，找到注意力里的 Indexer 和 MoE 里的路由专家。默认与 <code>native</code> 对照。验证在线和离线是否等价时，直接比较两条 HiF4 路径。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>想回答的问题</th>
+<th>配方</th>
+<th>要检查的变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>专家数值格式改变后，哪些题的判分变化？</td>
+<td><code>expert-offline</code></td>
+<td>w13 和 w2 的权重及各自输入都按 HiF4 舍入</td>
+</tr>
+<tr>
+<td>把权重转换提前，结果还能对齐吗？</td>
+<td><code>expert-online</code> 对 <code>expert-offline</code></td>
+<td>用同一专家、同一输入回放，比较两次投影输出</td>
+</tr>
+<tr>
+<td>只改历史位置的选择会怎样？</td>
+<td><code>indexer</code></td>
+<td>改 Indexer 的 Q 与缓存 K，保留原生专家</td>
+</tr>
+<tr>
+<td>两处一起改会怎样？</td>
+<td><code>joint</code></td>
+<td>离线专家与 Indexer 同时开启，单独报告联合影响</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="做完怎样验收">做完怎样验收</h2>
+<ol>
+<li><strong>核对运行配置。</strong> 保存两组启动参数、模型版本和分支日志。按<a href="baseline.html">建立对照</a>查清服务实际执行了哪些分支。</li>
+<li><strong>核对数值。</strong> 按<a href="offline.html">离线权重</a>检查分片，再比较抽样专家的输出。文件校验、投影数值和模型答题表现分别记录。</li>
+<li><strong>核对答卷。</strong> 按<a href="aisbench.html">单题判分</a>把原文、提取答案和标准答案对齐。遇到截断时按<a href="paired.html">成对补测</a>处理，分别列出变对与变错的题号。</li>
+</ol>
+<h2 id="延伸练习">延伸练习</h2>
+<p><a href="memory.html">四卡容量与算子</a> · <a href="cache.html">主机缓存</a> · <a href="graph.html">NPU 局部图</a> · <a href="agent.html">Agent 评测</a></p>
 </article>
 <footer><span></span><a href="workflow.html"><small>下一篇 →</small>从插件到配对答卷</a></footer>
 </main>
-<aside><strong>本页目录</strong><a href="#按目标选择路线">按目标选择路线</a><a href="#先算一次点积">先算一次点积</a><a href="#看清两次投影">看清两次投影</a><a href="#练习做一次可复核的对照">练习：做一次可复核的对照</a><a href="#动手验证从权重到投影">动手验证：从权重到投影</a><a href="#继续练习">继续练习</a><a href="#参考资料">参考资料</a>
+<aside><strong>本页目录</strong><a href="#从哪里开始">从哪里开始</a><a href="#先选要比较的两组">先选要比较的两组</a><a href="#做完怎样验收">做完怎样验收</a><a href="#延伸练习">延伸练习</a>
 <hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/README.md" href="../README.md">Markdown 原文 ↗</a>
 <a href="#top">回到顶部 ↑</a></aside>
 </div>

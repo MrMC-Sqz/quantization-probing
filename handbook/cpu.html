@@ -30,8 +30,8 @@
 <strong>基础与数值</strong>
 <a href="intro.html"><small>02</small>从 token 到专家</a>
 <a href="cpu.html" aria-current="page"><small>03</small>在 CPU 上验算舍入</a>
-<a href="precision.html"><small>04</small>精度格式与论文</a>
-<a href="memory.html"><small>05</small>四卡容量与精度</a>
+<a href="precision.html"><small>04</small>模型结构与量化位置</a>
+<a href="memory.html"><small>05</small>四卡容量与算子</a>
 <strong>对照与评测</strong>
 <a href="baseline.html"><small>06</small>建立原生对照</a>
 <a href="aisbench.html"><small>07</small>追踪一次判分</a>
@@ -120,7 +120,7 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 </details>
 <p>刚才我们只动了一次点积。真实模型里，一个专家先做 gate/up 投影，中间算出一组新数，再做 down 投影。接着看<a href="source.html">这两次乘法分别在哪里舍入</a>。</p>
 </article>
-<footer><a href="intro.html"><small>← 上一篇</small>从 token 到专家</a><a href="precision.html"><small>下一篇 →</small>精度格式与论文</a></footer>
+<footer><a href="intro.html"><small>← 上一篇</small>从 token 到专家</a><a href="precision.html"><small>下一篇 →</small>模型结构与量化位置</a></footer>
 </main>
 <aside><strong>本页目录</strong><a href="#换用-hif4-后乘法看到了什么">换用 HiF4 后，乘法看到了什么？</a><a href="#在电脑上跑一遍">在电脑上跑一遍</a>
 <hr><a data-pages-href="https://github.com/MrMC-Sqz/quantization-probing/blob/main/docs/06-%E5%9C%A8CPU%E4%B8%8A%E7%9C%8B%E6%87%82%E4%B8%80%E6%AC%A1%E7%A9%BF%E5%88%BA.md" href="../docs/06-%E5%9C%A8CPU%E4%B8%8A%E7%9C%8B%E6%87%82%E4%B8%80%E6%AC%A1%E7%A9%BF%E5%88%BA.md">Markdown 原文 ↗</a>

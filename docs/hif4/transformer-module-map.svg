@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1130" viewBox="0 0 1440 1130" role="img" aria-labelledby="title desc">
+<title id="title">DeepSeek-V4.1-Flash-1017 · 联合 HiF4 伪量化</title>
+<desc id="desc">从左下角词嵌入沿箭头向上读。虚线展开一个解码层内的混合专家和注意力模块，再展开到投影与索引函数及算子。</desc>
+<style>text{font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;fill:#20212a}.code{font-family:Menlo,Consolas,monospace}.note{fill:#51566a}.idx{fill:#6a4baa}</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#252532"/></marker>
+<marker id="v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#7759b6"/></marker>
+</defs><rect width="1440" height="1130" fill="white"/>
+<g id="heading">
+<text x="30" y="44" text-anchor="start" font-size="32" font-weight="650" class="">DeepSeek-V4.1-Flash-1017</text>
+<text x="1410" y="43" text-anchor="end" font-size="20" font-weight="500" class="note">联合 HiF4 伪量化   /   joint     ·     从左下角沿箭头向上读</text>
+<path d="M30 66H1410" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="169" y="106" text-anchor="middle" font-size="20" font-weight="600" class="">词表分数</text>
+<text x="862" y="106" text-anchor="middle" font-size="22" font-weight="550" class="">解码层展开　 /　模块 → 函数 → 算子</text>
+</g><g id="backbone">
+<rect x="27" y="255" width="284" height="659" rx="16" fill="#fafafa" stroke="#252532" stroke-width="1.8" stroke-dasharray="none"/>
+<text x="169" y="289" text-anchor="middle" font-size="22" font-weight="600" class="">Decoder  × 40</text>
+<text x="169" y="318" text-anchor="middle" font-size="17" font-weight="400" class="note">模型主干 · 展开其中一层</text>
+<rect x="60.0" y="1007.0" width="218" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="1032.46" text-anchor="middle" font-size="19" font-weight="500" class="">词嵌入 · 5,120 维</text>
+<rect x="67.0" y="940.0" width="204" height="38" rx="6" fill="#f6f7fa" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="965.46" text-anchor="middle" font-size="19" font-weight="500" class="">展开多路残差</text>
+<rect x="56.0" y="847.0" width="226" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="872.46" text-anchor="middle" font-size="19" font-weight="500" class="">Engram · 按层启用</text>
+<rect x="62.0" y="769.0" width="214" height="38" rx="6" fill="#f6f7fa" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="794.46" text-anchor="middle" font-size="19" font-weight="500" class="">hc_pre + RMSNorm</text>
+<rect x="78.0" y="691.0" width="182" height="38" rx="6" fill="#fff0bd" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="716.46" text-anchor="middle" font-size="19" font-weight="500" class="">Attention</text>
+<rect x="89.0" y="615.0" width="160" height="38" rx="6" fill="#f6f7fa" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="640.46" text-anchor="middle" font-size="19" font-weight="500" class="">hc_post</text>
+<rect x="62.0" y="526.0" width="214" height="38" rx="6" fill="#f6f7fa" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="551.46" text-anchor="middle" font-size="19" font-weight="500" class="">hc_pre + RMSNorm</text>
+<rect x="78.0" y="448.0" width="182" height="38" rx="6" fill="#ffd8d4" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="473.46" text-anchor="middle" font-size="19" font-weight="500" class="">MoE</text>
+<rect x="89.0" y="370.0" width="160" height="38" rx="6" fill="#f6f7fa" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="395.46" text-anchor="middle" font-size="19" font-weight="500" class="">hc_post</text>
+<rect x="54.0" y="196.0" width="230" height="38" rx="6" fill="#f6f7fa" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="221.46" text-anchor="middle" font-size="19" font-weight="500" class="">hc_collapse + Norm</text>
+<rect x="91.0" y="132.0" width="156" height="38" rx="6" fill="#ffdec8" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="169" y="157.46" text-anchor="middle" font-size="19" font-weight="500" class="">LM Head</text>
+<path d="M169 1067V1045" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 1007V978" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 940V885" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 847V807" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 769V729" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 691V653" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 615V564" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 526V486" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 448V408" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 370V331" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 255V234" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 196V170" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M169 132V119" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="169" y="1092" text-anchor="middle" font-size="20" font-weight="550" class="">Token ID</text>
+<path d="M169 825H45V634H89" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<circle cx="169" cy="825" r="4" fill="#252532"/>
+<path d="M169 590H45V389H89" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<circle cx="169" cy="590" r="4" fill="#252532"/>
+<path d="M260 448L365 135" fill="none" stroke="#93929a" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<path d="M260 486L365 555" fill="none" stroke="#93929a" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<path d="M260 691L365 582" fill="none" stroke="#93929a" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<path d="M260 729L365 1050" fill="none" stroke="#93929a" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="5 6"/>
+</g><g id="experts">
+<rect x="365" y="134" width="1044" height="423" rx="15" fill="#ffffff" stroke="#252532" stroke-width="1.9" stroke-dasharray="8 6"/>
+<text x="384" y="168" text-anchor="start" font-size="23" font-weight="650" class="">MoE</text>
+<text x="1385" y="170" text-anchor="end" font-size="18" font-weight="500" class="note">混合专家    /    路由专家 W4A4 · HiF4     /     共享专家沿用原配置</text>
+<rect x="781" y="193" width="606" height="342" rx="11" fill="#fffafa" stroke="#c47674" stroke-width="1.35" stroke-dasharray="5 4"/>
+<text x="1084" y="224" text-anchor="middle" font-size="20" font-weight="600" class="">每次投影的内部调用   ·   离线权重</text>
+<rect x="921.5" y="249.0" width="325" height="38" rx="6" fill="#ffd8d4" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1084" y="274.12" text-anchor="middle" font-size="18" font-weight="500" class="code">F.linear(x, W)  ·  BF16</text>
+<rect x="802.0" y="331.0" width="262" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="933" y="355.78" text-anchor="middle" font-size="17" font-weight="500" class="code">fake_quant_hif4_bf16</text>
+<rect x="1106.0" y="331.0" width="250" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1231" y="355.78" text-anchor="middle" font-size="17" font-weight="500" class="code">expand → _expand</text>
+<path d="M933 331V310H1018V287" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M1231 331V310H1153V287" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="933" y="391" text-anchor="middle" font-size="17" font-weight="400" class="note">当前投影的激活</text>
+<text x="1231" y="391" text-anchor="middle" font-size="17" font-weight="400" class="note">命中专家的编码和尺度</text>
+<rect x="907.0" y="416.0" width="354" height="38" rx="6" fill="#ffdec8" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1084" y="441.46" text-anchor="middle" font-size="19" font-weight="500" class="code">grouped_linear</text>
+<path d="M933 416V398" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M1231 416V398" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="924.0" y="485.0" width="320" height="36" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1084" y="508.78" text-anchor="middle" font-size="17" font-weight="500" class="code">_project(ctx, x, key)</text>
+<path d="M1084 485V454" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="476.0" y="494.0" width="208" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="580" y="519.46" text-anchor="middle" font-size="19" font-weight="500" class="">子层输入  x</text>
+<path d="M580 494V477H446V354" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M580 477H634V461" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<circle cx="580" cy="477" r="4" fill="#252532"/>
+<rect x="385.0" y="314.0" width="122" height="40" rx="6" fill="#e6ddff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="446" y="340.46" text-anchor="middle" font-size="19" font-weight="500" class="">共享专家</text>
+<rect x="523.5" y="423.0" width="221" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="634" y="448.12" text-anchor="middle" font-size="18" font-weight="500" class="">查表或门控选专家</text>
+<rect x="516.5" y="352.0" width="235" height="38" rx="6" fill="#ffd8d4" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="634" y="377.12" text-anchor="middle" font-size="18" font-weight="500" class="code">apply_gmm1 · w13</text>
+<rect x="516.5" y="283.0" width="235" height="38" rx="6" fill="#fff0bd" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="634" y="308.12" text-anchor="middle" font-size="18" font-weight="500" class="code">npu_swiglu</text>
+<rect x="516.5" y="214.0" width="235" height="38" rx="6" fill="#ffd8d4" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="634" y="239.12" text-anchor="middle" font-size="18" font-weight="500" class="code">apply_gmm2 · w2</text>
+<path d="M634 423V390" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M634 352V321" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M634 283V252" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M446 314V194H521" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M634 214V194H549" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<circle cx="535" cy="194" r="13" fill="white" stroke="#292936" stroke-width="1.7"/>
+<text x="535" y="201" text-anchor="middle" font-size="22" font-weight="500" class="">+</text>
+<path d="M535 181V151" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M752 233H767V503H924" fill="none" stroke="#b06463" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="4 4" marker-end="url(#a)"/>
+<path d="M752 371H767" fill="none" stroke="#b06463" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="690" y="197" text-anchor="middle" font-size="16" font-weight="400" class="note">合并输出</text>
+</g><g id="attention">
+<rect x="365" y="581" width="1044" height="468" rx="15" fill="#ffffff" stroke="#252532" stroke-width="1.9" stroke-dasharray="8 6"/>
+<text x="388" y="618" text-anchor="start" font-size="24" font-weight="650" class="">Attention   /   注意力</text>
+<text x="1385" y="617" text-anchor="end" font-size="18" font-weight="500" class="note">示例层自行打分，使用滑动窗口与压缩历史</text>
+<rect x="455.0" y="650.0" width="300" height="38" rx="6" fill="#ffdec8" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="605" y="675.12" text-anchor="middle" font-size="18" font-weight="500" class="">输出投影  ·  _project_output</text>
+<rect x="403.0" y="729.0" width="404" height="38" rx="6" fill="#fff0bd" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="605" y="754.46" text-anchor="middle" font-size="19" font-weight="500" class="">稀疏注意力  ·  _forward_attention</text>
+<path d="M605 729V688" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M605 650V629" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="403.5" y="831.0" width="135" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="471" y="856.12" text-anchor="middle" font-size="18" font-weight="500" class="">当前 Q</text>
+<rect x="552.0" y="831.0" width="136" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="620" y="856.12" text-anchor="middle" font-size="18" font-weight="500" class="">窗口 KV</text>
+<rect x="700.5" y="831.0" width="137" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="769" y="856.12" text-anchor="middle" font-size="18" font-weight="500" class="">压缩 KV</text>
+<path d="M471 831V767" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M620 831V767" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M769 831V767" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="413.5" y="923.0" width="413" height="38" rx="6" fill="#ffdec8" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="620" y="948.46" text-anchor="middle" font-size="19" font-weight="500" class="">主注意力投影与缓存准备</text>
+<path d="M471 923V869" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M620 923V869" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M769 923V869" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="656" y="902" text-anchor="middle" font-size="16" font-weight="600" class="note">SWA</text>
+<text x="806" y="902" text-anchor="middle" font-size="16" font-weight="600" class="note">CSA</text>
+<text x="488" y="1005" text-anchor="middle" font-size="17" font-weight="500" class="note">位置示意</text>
+<rect x="541" y="986" width="21" height="21" rx="2" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="568" y="986" width="21" height="21" rx="2" fill="#b39ce4" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="595" y="986" width="21" height="21" rx="2" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="622" y="986" width="21" height="21" rx="2" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="649" y="986" width="21" height="21" rx="2" fill="#b39ce4" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="676" y="986" width="21" height="21" rx="2" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="703" y="986" width="21" height="21" rx="2" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="730" y="986" width="21" height="21" rx="2" fill="#b39ce4" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="757" y="986" width="21" height="21" rx="2" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<rect x="784" y="986" width="21" height="21" rx="2" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="675" y="1033" text-anchor="middle" font-size="16" font-weight="400" class="idx">着色位置由 Indexer 选中</text>
+<rect x="879" y="642" width="508" height="382" rx="10" fill="#fbfaff" stroke="#7759b6" stroke-width="1.35" stroke-dasharray="6 4"/>
+<text x="1133" y="673" text-anchor="middle" font-size="21" font-weight="600" class="idx">Indexer   /   select   ·   A4C4 HiF4</text>
+<rect x="961.5" y="696.0" width="343" height="38" rx="6" fill="#e6ddff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1133" y="721.12" text-anchor="middle" font-size="18" font-weight="500" class="code">best  →  torch.argsort</text>
+<path d="M961 715H844V748H807" fill="none" stroke="#7759b6" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#v)"/>
+<rect x="851" y="679" width="96" height="29" rx="4" fill="#ffffff" stroke="none" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="899" y="700" text-anchor="middle" font-size="16" font-weight="600" class="idx">位置编号</text>
+<rect x="908.5" y="769.0" width="449" height="40" rx="6" fill="#e6ddff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1133" y="794.78" text-anchor="middle" font-size="17" font-weight="500" class="code">scores  →  torch.mm + _weighted_relu</text>
+<path d="M1133 769V734" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1145" y="756" text-anchor="start" font-size="16" font-weight="400" class="idx">可见范围与候选块过滤</text>
+<rect x="900.0" y="851.0" width="218" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1009" y="875.78" text-anchor="middle" font-size="17" font-weight="500" class="code">quantize_query</text>
+<rect x="1151.0" y="851.0" width="212" height="38" rx="6" fill="#ffffff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1257" y="875.78" text-anchor="middle" font-size="17" font-weight="500" class="code">read_keys</text>
+<path d="M1009 851V809" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M1257 851V809" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1151.0" y="921.0" width="212" height="36" rx="6" fill="#e6ddff" stroke="#737684" stroke-width="1.35" stroke-dasharray="none"/>
+<text x="1257" y="944.78" text-anchor="middle" font-size="17" font-weight="500" class="code">write_keys</text>
+<path d="M1257 921V889" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1009" y="948" text-anchor="middle" font-size="18" font-weight="500" class="">当前查询 Q</text>
+<path d="M1009 925V889" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1257" y="990" text-anchor="middle" font-size="18" font-weight="500" class="">索引键 K</text>
+<path d="M1257 971V957" fill="none" stroke="#252532" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1009" y="990" text-anchor="middle" font-size="16" font-weight="400" class="note">投影与 RoPE 后</text>
+</g><g id="legend">
+<text x="365" y="1082" text-anchor="start" font-size="18" font-weight="400" class="note">实线表示数据流，虚线表示展开或调用。为便于阅读，省略通信、部分归一化和可选的路由系数。</text>
+<text x="365" y="1110" text-anchor="start" font-size="16" font-weight="400" class="note">vLLM-Ascend  ·  c12397a08     /     DeepseekV41DecoderLayer.forward     /     HiF4RoutedReference     /     indexer_hif4.py</text>
+</g></svg>

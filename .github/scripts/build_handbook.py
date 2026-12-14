@@ -21,8 +21,8 @@ BOOK = [
     ("导读", "workflow", "从插件到配对答卷", "docs/从专家到Indexer的动手流程.md"),
     ("基础与数值", "intro", "从 token 到专家", "docs/从零*"),
     ("基础与数值", "cpu", "在 CPU 上验算舍入", "docs/06-*"),
-    ("基础与数值", "precision", "精度格式与论文", "docs/hif4/README.md"),
-    ("基础与数值", "memory", "四卡容量与精度", "docs/hif4/four-card.md"),
+    ("基础与数值", "precision", "模型结构与量化位置", "docs/hif4/README.md"),
+    ("基础与数值", "memory", "四卡容量与算子", "docs/hif4/four-card.md"),
     ("对照与评测", "baseline", "建立原生对照", "docs/01-*"),
     ("对照与评测", "aisbench", "追踪一次判分", "docs/02-*"),
     ("对照与评测", "paired", "截断与成对补测", "docs/03-*"),
@@ -131,9 +131,9 @@ def render(src, key, name):
 <a href="cpu.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><path d="M3 26h42M7 21v10m34-10v10M18 23v6m12-6v6"/><circle cx="24" cy="12" r="4"/><path d="M29 12h12l-5-5m5 5-5 5"/></svg>
 <b>CPU 验算</b><span>先手算，再用 PyTorch 核对四种 W/A 组合</span></a>
-<a href="baseline.html">
+<a href="precision.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><rect x="5" y="6" width="38" height="28" rx="5"/><path d="M12 15l3 3 5-6m-8 13 3 3 5-6m6-7h10m-10 10h10"/></svg>
-<b>对照与判分</b><span>练习配置对齐、逐题判分与成对补测</span></a>
+<b>模型结构</b><span>从解码层追到专家与 Indexer 的算子</span></a>
 <a href="lab.html">
 <svg aria-hidden="true" viewBox="0 0 48 40"><rect x="9" y="5" width="30" height="30" rx="5"/><path d="M17 1v4m7-4v4m7-4v4M17 35v4m7-4v4m7-4v4M5 13h4m-4 7h4m-4 7h4m30-14h4m-4 7h4m-4 7h4M16 12h16v16H16zM16 20h16m-8-8v16"/></svg>
 <b>四卡实操</b><span>准备四张 Ascend 950DT，练习加载、回放与推理</span></a>
